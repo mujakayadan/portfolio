@@ -12,12 +12,12 @@ Live site: [mujakayadan.com](https://mujakayadan.com)
   - Responsive 3D components
 
 - **Modern Tech Stack**
-  - React 19 with TypeScript for type safety
+  - React 19 with TypeScript 7 for type safety
   - Three.js with React Three Fiber for 3D graphics
   - Framer Motion for smooth animations
   - Tailwind CSS for styling
   - Vite 8 for fast development and building
-  - Biome and Vitest 4 for linting, formatting, and testing
+  - Biome and Vitest 5 for linting, formatting, and testing
 
 - **YARBA Integration**
   - Portfolio content loaded from the YARBA API
