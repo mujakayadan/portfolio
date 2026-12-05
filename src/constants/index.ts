@@ -1,4 +1,4 @@
-import type { NavLink } from '../types/portfolio';
+import type { NavLink } from "../types/portfolio";
 
 export type {
   AboutBullet,
@@ -11,19 +11,19 @@ export type {
   ProjectTag,
   SkillCategory,
   TechItem,
-} from '../types/portfolio';
+} from "../types/portfolio";
 
 export const navLinks: NavLink[] = [
-  { id: 'about', title: 'About' },
-  { id: 'education', title: 'Education' },
-  { id: 'work', title: 'Work' },
-  { id: 'skills', title: 'Skills' },
-  { id: 'projects', title: 'Projects' },
-  { id: 'contact', title: 'Contact' },
+  { id: "about", title: "About" },
+  { id: "education", title: "Education" },
+  { id: "work", title: "Work" },
+  { id: "skills", title: "Skills" },
+  { id: "projects", title: "Projects" },
+  { id: "contact", title: "Contact" },
   {
-    id: 'blog',
-    title: 'Blog',
+    id: "blog",
+    title: "Blog",
     isExternal: true,
-    path: 'https://blog.mujakayadan.com',
+    path: "https://blog.mujakayadan.com",
   },
 ];

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from "react";
 
 interface UseInViewCanvasOptions {
   rootMargin?: string;
@@ -6,7 +6,7 @@ interface UseInViewCanvasOptions {
 }
 
 const useInViewCanvas = (options: UseInViewCanvasOptions = {}) => {
-  const { rootMargin = '100px', threshold = 0 } = options;
+  const { rootMargin = "100px", threshold = 0 } = options;
   const ref = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
 

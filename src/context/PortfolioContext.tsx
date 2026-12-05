@@ -1,9 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-
-import { fetchPortfolioContent } from '../services/portfolioApi';
-import type { PortfolioData } from '../types/portfolio';
-import { mapYarbaPortfolio } from '../utils/mapYarbaPortfolio';
-import { mockYarbaPortfolioContent } from '../fixtures/portfolioContent';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { mockYarbaPortfolioContent } from "../fixtures/portfolioContent";
+import { fetchPortfolioContent } from "../services/portfolioApi";
+import type { PortfolioData } from "../types/portfolio";
+import { mapYarbaPortfolio } from "../utils/mapYarbaPortfolio";
 
 interface PortfolioContextValue {
   data: PortfolioData | null;
@@ -13,11 +12,11 @@ interface PortfolioContextValue {
 
 const PortfolioContext = createContext<PortfolioContextValue | undefined>(undefined);
 
-const useMockInTests = import.meta.env.MODE === 'test';
+const useMockInTests = import.meta.env.MODE === "test";
 
 export const PortfolioProvider = ({ children }: { children: ReactNode }) => {
   const [data, setData] = useState<PortfolioData | null>(() =>
-    useMockInTests ? mapYarbaPortfolio(mockYarbaPortfolioContent) : null
+    useMockInTests ? mapYarbaPortfolio(mockYarbaPortfolioContent) : null,
   );
   const [loading, setLoading] = useState(!useMockInTests);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +39,7 @@ export const PortfolioProvider = ({ children }: { children: ReactNode }) => {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load portfolio data.');
+          setError(err instanceof Error ? err.message : "Failed to load portfolio data.");
           setData(null);
         }
       } finally {
@@ -63,7 +62,7 @@ export const PortfolioProvider = ({ children }: { children: ReactNode }) => {
       loading,
       error,
     }),
-    [data, loading, error]
+    [data, loading, error],
   );
 
   if (loading) {
@@ -79,7 +78,7 @@ export const PortfolioProvider = ({ children }: { children: ReactNode }) => {
       <div className="min-h-screen bg-primary flex items-center justify-center px-6">
         <div className="max-w-lg text-center">
           <h1 className="text-white text-2xl font-bold mb-3">Unable to load portfolio</h1>
-          <p className="text-secondary">{error ?? 'Portfolio data is unavailable.'}</p>
+          <p className="text-secondary">{error ?? "Portfolio data is unavailable."}</p>
         </div>
       </div>
     );
@@ -91,7 +90,7 @@ export const PortfolioProvider = ({ children }: { children: ReactNode }) => {
 export const usePortfolio = (): PortfolioData => {
   const context = useContext(PortfolioContext);
   if (!context?.data) {
-    throw new Error('usePortfolio must be used within PortfolioProvider after data loads.');
+    throw new Error("usePortfolio must be used within PortfolioProvider after data loads.");
   }
   return context.data;
 };

@@ -1,5 +1,5 @@
 export interface PortfolioChatHistoryMessage {
-  role: 'user' | 'assistant';
+  role: "user" | "assistant";
   content: string;
 }
 
@@ -19,7 +19,7 @@ export class PortfolioChatApiError extends Error {
 
   constructor(message: string, status: number) {
     super(message);
-    this.name = 'PortfolioChatApiError';
+    this.name = "PortfolioChatApiError";
     this.status = status;
   }
 }
@@ -27,15 +27,15 @@ export class PortfolioChatApiError extends Error {
 const REQUEST_TIMEOUT_MS = 60000;
 
 export const sendPortfolioChatMessage = async (
-  payload: PortfolioChatRequest
+  payload: PortfolioChatRequest,
 ): Promise<PortfolioChatResponse> => {
-  const apiUrl = import.meta.env.VITE_YARBA_API_URL?.replace(/\/$/, '');
+  const apiUrl = import.meta.env.VITE_YARBA_API_URL?.replace(/\/$/, "");
   const subdomain = import.meta.env.VITE_YARBA_PORTFOLIO_SUBDOMAIN?.trim().toLowerCase();
 
   if (!apiUrl || !subdomain) {
     throw new PortfolioChatApiError(
-      'Chat API is not configured. Set VITE_YARBA_API_URL and VITE_YARBA_PORTFOLIO_SUBDOMAIN.',
-      0
+      "Chat API is not configured. Set VITE_YARBA_API_URL and VITE_YARBA_PORTFOLIO_SUBDOMAIN.",
+      0,
     );
   }
 
@@ -44,10 +44,10 @@ export const sendPortfolioChatMessage = async (
 
   try {
     const response = await fetch(`${apiUrl}/api/v1/public/portfolio/chat`, {
-      method: 'POST',
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
+        "Content-Type": "application/json",
+        Accept: "application/json",
       },
       body: JSON.stringify({
         subdomain,
@@ -62,7 +62,7 @@ export const sendPortfolioChatMessage = async (
       const detail = await response.text();
       throw new PortfolioChatApiError(
         detail || `Chat request failed (${response.status})`,
-        response.status
+        response.status,
       );
     }
 
@@ -71,12 +71,12 @@ export const sendPortfolioChatMessage = async (
     if (error instanceof PortfolioChatApiError) {
       throw error;
     }
-    if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new PortfolioChatApiError('Chat request timed out.', 408);
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new PortfolioChatApiError("Chat request timed out.", 408);
     }
     throw new PortfolioChatApiError(
-      error instanceof Error ? error.message : 'Unable to send chat message.',
-      0
+      error instanceof Error ? error.message : "Unable to send chat message.",
+      0,
     );
   } finally {
     window.clearTimeout(timeoutId);

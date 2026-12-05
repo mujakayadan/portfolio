@@ -1,13 +1,12 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowDown } from '@fortawesome/free-solid-svg-icons';
-
-import { styles } from '../styles';
-import { github } from '../assets';
-import { type ProjectEntry } from '../constants';
-import { usePortfolio } from '../context/PortfolioContext';
-import { SectionWrapper } from '../hoc';
+import { faArrowDown } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { motion } from "framer-motion";
+import { useState } from "react";
+import { github } from "../assets";
+import type { ProjectEntry } from "../constants";
+import { usePortfolio } from "../context/PortfolioContext";
+import { SectionWrapper } from "../hoc";
+import { styles } from "../styles";
 
 type ProjectCardProps = ProjectEntry;
 
@@ -28,7 +27,7 @@ const ProjectCard = ({
           <div className="absolute inset-0 flex justify-end m-3 card-img_hover">
             <button
               type="button"
-              onClick={() => window.open(source_code_link, '_blank')}
+              onClick={() => window.open(source_code_link, "_blank")}
               className="black-gradient w-10 h-10 rounded-full flex justify-center items-center cursor-pointer border-0"
               aria-label={`View ${name} source code`}
             >
@@ -44,7 +43,7 @@ const ProjectCard = ({
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {tags.map(tag => (
+        {tags.map((tag) => (
           <p key={tag.name} className={`text-[14px] ${tag.color}`}>
             #{tag.name}
           </p>
@@ -77,7 +76,7 @@ const Projects = () => {
   const hasMoreProjects = visibleProjects < projects.length;
 
   const loadMore = () => {
-    setVisibleProjects(current => Math.min(current + 6, projects.length));
+    setVisibleProjects((current) => Math.min(current + 6, projects.length));
   };
 
   return (
@@ -88,8 +87,8 @@ const Projects = () => {
       </div>
 
       <div className="mt-20 flex flex-wrap gap-7 justify-center">
-        {projects.slice(0, visibleProjects).map((project, index) => (
-          <ProjectCard key={`${project.name}-${index}`} {...project} />
+        {projects.slice(0, visibleProjects).map((project) => (
+          <ProjectCard key={project.name} {...project} />
         ))}
       </div>
 
@@ -117,4 +116,4 @@ const Projects = () => {
   );
 };
 
-export default SectionWrapper(Projects, 'projects');
+export default SectionWrapper(Projects, "projects");

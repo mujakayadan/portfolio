@@ -1,17 +1,16 @@
-import { useState, useEffect, useRef } from 'react';
-import { motion, useAnimation, useInView } from 'framer-motion';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { EffectCoverflow, Autoplay, Pagination } from 'swiper/modules';
+import { motion, useAnimation, useInView } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { Autoplay, EffectCoverflow, Pagination } from "swiper/modules";
+import { Swiper, SwiperSlide } from "swiper/react";
+import type { AwardEntry } from "../constants";
+import { usePortfolio } from "../context/PortfolioContext";
+import { SectionWrapper } from "../hoc";
+import { styles } from "../styles";
+import { fadeIn } from "../utils/motion";
 
-import { styles } from '../styles';
-import { type AwardEntry } from '../constants';
-import { usePortfolio } from '../context/PortfolioContext';
-import { SectionWrapper } from '../hoc';
-import { fadeIn } from '../utils/motion';
-
-import 'swiper/css';
-import 'swiper/css/effect-coverflow';
-import 'swiper/css/pagination';
+import "swiper/css";
+import "swiper/css/effect-coverflow";
+import "swiper/css/pagination";
 
 type AwardCardProps = AwardEntry;
 
@@ -38,7 +37,7 @@ const Awards = () => {
 
   useEffect(() => {
     if (isInView) {
-      mainControls.start('visible');
+      mainControls.start("visible");
     }
   }, [isInView, mainControls]);
 
@@ -48,10 +47,10 @@ const Awards = () => {
     };
 
     checkMobile();
-    window.addEventListener('resize', checkMobile);
+    window.addEventListener("resize", checkMobile);
 
     return () => {
-      window.removeEventListener('resize', checkMobile);
+      window.removeEventListener("resize", checkMobile);
     };
   }, []);
 
@@ -80,14 +79,14 @@ const Awards = () => {
       </motion.div>
 
       <motion.div
-        variants={fadeIn('up', 'spring', 0.5, 0.75)}
+        variants={fadeIn("up", "spring", 0.5, 0.75)}
         initial="hidden"
         whileInView="show"
         viewport={{ once: true, amount: 0.25 }}
         className="mt-20 flex flex-col items-center"
       >
         <Swiper
-          effect={isMobile ? undefined : 'coverflow'}
+          effect={isMobile ? undefined : "coverflow"}
           grabCursor
           centeredSlides
           slidesPerView={1}
@@ -125,8 +124,8 @@ const Awards = () => {
             },
           }}
         >
-          {awards.map((certification, index) => (
-            <SwiperSlide key={`certification-${index}`}>
+          {awards.map((certification) => (
+            <SwiperSlide key={`${certification.title}-${certification.date}`}>
               <AwardCard {...certification} />
             </SwiperSlide>
           ))}
@@ -200,4 +199,4 @@ const Awards = () => {
   );
 };
 
-export default SectionWrapper(Awards, 'awards');
+export default SectionWrapper(Awards, "awards");

@@ -1,12 +1,12 @@
-import React, { Suspense, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Preload, useGLTF } from '@react-three/drei';
-import { Mesh } from 'three';
-
-import useIsMobile from '../../hooks/useIsMobile';
-import useInViewCanvas from '../../hooks/useInViewCanvas';
-import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
-import CanvasLoader from '../Loader';
+import { OrbitControls, Preload, useGLTF } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import type React from "react";
+import { Suspense, useRef } from "react";
+import type { Mesh } from "three";
+import useInViewCanvas from "../../hooks/useInViewCanvas";
+import useIsMobile from "../../hooks/useIsMobile";
+import usePrefersReducedMotion from "../../hooks/usePrefersReducedMotion";
+import CanvasLoader from "../Loader";
 
 interface ComputersProps {
   isMobile: boolean;
@@ -14,7 +14,7 @@ interface ComputersProps {
 }
 
 const Computers: React.FC<ComputersProps> = ({ isMobile, reducedMotion }) => {
-  const computer = useGLTF('./desktop_pc/scene.gltf');
+  const computer = useGLTF("./desktop_pc/scene.gltf");
   const meshRef = useRef<Mesh>(null);
   const { invalidate } = useThree();
 
@@ -57,8 +57,8 @@ const ComputersCanvas: React.FC = () => {
       {inView && (
         <Canvas
           className="w-full h-full"
-          frameloop={reducedMotion ? 'never' : 'demand'}
-          shadows={!isMobile ? 'percentage' : false}
+          frameloop={reducedMotion ? "never" : "demand"}
+          shadows={!isMobile ? "percentage" : false}
           dpr={isMobile ? [1, 1.5] : [1, 2]}
           camera={isMobile ? { position: [0, 0, 22], fov: 45 } : { position: [20, 3, 5], fov: 25 }}
           gl={{ preserveDrawingBuffer: true }}

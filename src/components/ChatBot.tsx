@@ -1,44 +1,45 @@
-import { useState, useRef, useEffect, type ChangeEvent, type FormEvent } from 'react';
-import ReactMarkdown from 'react-markdown';
-import './ChatBot.css';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faComment, faTimes, faExpand, faCompress } from '@fortawesome/free-solid-svg-icons';
+import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import "./ChatBot.css";
+import { faComment, faCompress, faExpand, faTimes } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-import { chat_background, notificationSound } from '../assets';
+import { chat_background, notificationSound } from "../assets";
 import {
   PortfolioChatApiError,
-  sendPortfolioChatMessage,
   type PortfolioChatHistoryMessage,
-} from '../services/portfolioChatApi';
+  sendPortfolioChatMessage,
+} from "../services/portfolioChatApi";
 
 interface ChatMessage {
-  role: 'user' | 'assistant';
+  id: string;
+  role: "user" | "assistant";
   content: string;
   isCalendarRelated?: boolean;
   isLoading?: boolean;
 }
 
-const CONVERSATION_STORAGE_KEY = 'portfolio_chat_conversation_id';
+const CONVERSATION_STORAGE_KEY = "portfolio_chat_conversation_id";
 
 const processMessageContent = (content: string) =>
-  content.replace(/(https?:\/\/[^\s]+)/g, '[$1]($1)');
+  content.replace(/(https?:\/\/[^\s]+)/g, "[$1]($1)");
 
 const isSchedulingRelated = (content: string) => {
   const lowered = content.toLowerCase();
   return (
-    lowered.includes('calendly.com') ||
-    lowered.includes('schedule') ||
-    lowered.includes('appointment') ||
-    lowered.includes('book a call') ||
-    lowered.includes('book a meeting')
+    lowered.includes("calendly.com") ||
+    lowered.includes("schedule") ||
+    lowered.includes("appointment") ||
+    lowered.includes("book a call") ||
+    lowered.includes("book a meeting")
   );
 };
 
 const buildHistory = (messages: ChatMessage[]): PortfolioChatHistoryMessage[] =>
   messages
-    .filter(message => message.role === 'user' || message.role === 'assistant')
-    .filter(message => !message.isLoading)
-    .map(message => ({
+    .filter((message) => message.role === "user" || message.role === "assistant")
+    .filter((message) => !message.isLoading)
+    .map((message) => ({
       role: message.role,
       content: message.content,
     }));
@@ -48,39 +49,36 @@ const ChatBot = () => {
   const [showWelcome, setShowWelcome] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
-      role: 'assistant',
+      id: "welcome",
+      role: "assistant",
       content:
         "Hi! I'm Muja's AI assistant. Feel free to ask me anything about my experience, skills, or projects!",
     },
   ]);
-  const [inputMessage, setInputMessage] = useState('');
+  const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef(new Audio(notificationSound));
   const [conversationId, setConversationId] = useState<string | null>(() =>
-    sessionStorage.getItem(CONVERSATION_STORAGE_KEY)
+    sessionStorage.getItem(CONVERSATION_STORAGE_KEY),
   );
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  useEffect(() => {
+    if (messages.length > 0) {
+      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages.length]);
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  useEffect(() => {
-    const hasPlayed = sessionStorage.getItem('notificationPlayed');
+    const hasPlayed = sessionStorage.getItem("notificationPlayed");
     if (!hasPlayed) {
       const timer = setTimeout(() => {
         if (!isOpen) {
           setShowWelcome(true);
-          audioRef.current.play().catch(err => {
-            console.log('Audio play failed:', err);
-          });
-          sessionStorage.setItem('notificationPlayed', 'true');
+          audioRef.current.play().catch(() => {});
+          sessionStorage.setItem("notificationPlayed", "true");
         }
       }, 10000);
 
@@ -91,7 +89,7 @@ const ChatBot = () => {
   const autoResizeTextarea = () => {
     const textarea = textareaRef.current;
     if (textarea) {
-      textarea.style.height = 'auto';
+      textarea.style.height = "auto";
       textarea.style.height = `${Math.min(textarea.scrollHeight, 150)}px`;
     }
   };
@@ -106,12 +104,15 @@ const ChatBot = () => {
     if (!inputMessage.trim() || isLoading) return;
 
     const userMessage = inputMessage.trim();
-    setInputMessage('');
+    setInputMessage("");
     if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = "auto";
     }
 
-    const nextMessages: ChatMessage[] = [...messages, { role: 'user', content: userMessage }];
+    const nextMessages: ChatMessage[] = [
+      ...messages,
+      { id: crypto.randomUUID(), role: "user", content: userMessage },
+    ];
     setMessages(nextMessages);
 
     try {
@@ -125,10 +126,11 @@ const ChatBot = () => {
 
       const processedResponse = processMessageContent(data.response);
 
-      setMessages(prev => [
+      setMessages((prev) => [
         ...prev,
         {
-          role: 'assistant',
+          id: crypto.randomUUID(),
+          role: "assistant",
           content: processedResponse,
           isCalendarRelated: isSchedulingRelated(processedResponse),
         },
@@ -136,12 +138,15 @@ const ChatBot = () => {
       setConversationId(data.conversation_id);
       sessionStorage.setItem(CONVERSATION_STORAGE_KEY, data.conversation_id);
     } catch (error) {
-      console.error('Error:', error);
+      console.error("Error:", error);
       const fallbackMessage =
         error instanceof PortfolioChatApiError && error.status === 403
-          ? 'The chat assistant is not available right now.'
-          : 'Sorry, I had trouble responding. Please try again in a moment.';
-      setMessages(prev => [...prev, { role: 'assistant', content: fallbackMessage }]);
+          ? "The chat assistant is not available right now."
+          : "Sorry, I had trouble responding. Please try again in a moment.";
+      setMessages((prev) => [
+        ...prev,
+        { id: crypto.randomUUID(), role: "assistant", content: fallbackMessage },
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -180,7 +185,7 @@ const ChatBot = () => {
         type="button"
         onClick={toggleChat}
         aria-expanded={isOpen}
-        aria-label={isOpen ? 'Close chat' : 'Open chat with Virtual Muja'}
+        aria-label={isOpen ? "Close chat" : "Open chat with Virtual Muja"}
         className="w-20 h-20 md:w-24 md:h-24 rounded-full cursor-pointer hover:scale-110 transition-all duration-300 items-center justify-center relative chat-button-pulse flex bg-transparent border-0 p-0"
       >
         <img
@@ -197,8 +202,8 @@ const ChatBot = () => {
         <div
           className={`fixed md:right-5 bg-white shadow-xl flex flex-col z-50 transition-all duration-300 ${
             isExpanded
-              ? 'inset-0 md:inset-auto md:bottom-24 md:w-[48rem] md:h-[36rem] md:rounded-lg'
-              : 'inset-0 md:inset-auto md:bottom-24 md:w-96 h-full md:h-[500px] md:rounded-lg'
+              ? "inset-0 md:inset-auto md:bottom-24 md:w-[48rem] md:h-[36rem] md:rounded-lg"
+              : "inset-0 md:inset-auto md:bottom-24 md:w-96 h-full md:h-[500px] md:rounded-lg"
           }`}
         >
           <div className="sticky top-0 w-full bg-tertiary p-4 border-b flex justify-between items-center">
@@ -207,7 +212,7 @@ const ChatBot = () => {
                 type="button"
                 onClick={toggleSize}
                 className="w-8 h-8 rounded-full bg-[rgba(255,255,255,0.2)] hover:bg-[rgba(255,255,255,0.3)] flex items-center justify-center"
-                title={isExpanded ? 'Compress window' : 'Expand window'}
+                title={isExpanded ? "Compress window" : "Expand window"}
               >
                 <FontAwesomeIcon
                   icon={isExpanded ? faCompress : faExpand}
@@ -232,18 +237,18 @@ const ChatBot = () => {
             aria-label="Chat messages"
             className="flex-1 overflow-y-auto p-4 bg-gray-50"
           >
-            {messages.map((message, index) => (
+            {messages.map((message) => (
               <div
-                key={index}
-                className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'} mb-4`}
+                key={message.id}
+                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"} mb-4`}
               >
                 <div
                   className={`max-w-[80%] break-words ${
-                    message.role === 'user'
-                      ? 'bg-chat-accent text-white rounded-2xl rounded-tr-sm'
-                      : 'bg-gray-200 text-gray-800 rounded-2xl rounded-tl-sm'
-                  } ${message.isCalendarRelated ? 'calendar-message' : ''}`}
-                  style={{ padding: '0.75rem 1rem' }}
+                    message.role === "user"
+                      ? "bg-chat-accent text-white rounded-2xl rounded-tr-sm"
+                      : "bg-gray-200 text-gray-800 rounded-2xl rounded-tl-sm"
+                  } ${message.isCalendarRelated ? "calendar-message" : ""}`}
+                  style={{ padding: "0.75rem 1rem" }}
                 >
                   {message.isLoading ? (
                     <div className="loading-message">
@@ -253,16 +258,16 @@ const ChatBot = () => {
                   ) : (
                     <ReactMarkdown
                       components={{
-                        a: ({ ...props }) => (
+                        a: ({ href, children, ...props }) => (
                           <a
                             {...props}
+                            href={href}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-blue-600 hover:text-blue-800 underline"
-                            onClick={e => {
-                              e.stopPropagation();
-                            }}
-                          />
+                          >
+                            {children}
+                          </a>
                         ),
                         p: ({ children }) => <p className="whitespace-pre-wrap">{children}</p>,
                       }}
@@ -292,8 +297,8 @@ const ChatBot = () => {
               ref={textareaRef}
               value={inputMessage}
               onChange={handleInputChange}
-              onKeyDown={e => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
                   handleSubmit(e);
                 }
@@ -308,14 +313,14 @@ const ChatBot = () => {
               disabled={!inputMessage.trim() || isLoading}
               className={`px-4 py-2 rounded-lg ${
                 inputMessage.trim() && !isLoading
-                  ? 'bg-tertiary text-white hover:bg-secondary'
-                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                  ? "bg-tertiary text-white hover:bg-secondary"
+                  : "bg-gray-300 text-gray-500 cursor-not-allowed"
               } transition-colors duration-300`}
             >
               {isLoading ? (
                 <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
-                'Send'
+                "Send"
               )}
             </button>
           </div>

@@ -1,29 +1,30 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
-import './App.css';
+import type React from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import "./App.css";
 
-import { PortfolioProvider } from './context/PortfolioContext';
-import { About, Contact, Hero, Navbar } from './components';
+import { About, Contact, Hero, Navbar } from "./components";
+import { PortfolioProvider } from "./context/PortfolioContext";
 
-const Education = lazy(() => import('./components/Education'));
-const Experience = lazy(() => import('./components/Experience'));
-const Tech = lazy(() => import('./components/Tech'));
-const Projects = lazy(() => import('./components/Projects'));
-const Awards = lazy(() => import('./components/Awards'));
-const ChatBot = lazy(() => import('./components/ChatBot'));
-const StarsCanvas = lazy(() => import('./components/canvas/Stars'));
+const Education = lazy(() => import("./components/Education"));
+const Experience = lazy(() => import("./components/Experience"));
+const Tech = lazy(() => import("./components/Tech"));
+const Projects = lazy(() => import("./components/Projects"));
+const Awards = lazy(() => import("./components/Awards"));
+const ChatBot = lazy(() => import("./components/ChatBot"));
+const StarsCanvas = lazy(() => import("./components/canvas/Stars"));
 
 const App: React.FC = () => {
   const [showChat, setShowChat] = useState(false);
 
   useEffect(() => {
     const schedule =
-      typeof requestIdleCallback !== 'undefined'
+      typeof requestIdleCallback !== "undefined"
         ? requestIdleCallback
         : (cb: () => void) => setTimeout(cb, 2000);
 
     const id = schedule(() => setShowChat(true));
     return () => {
-      if (typeof cancelIdleCallback !== 'undefined' && typeof id === 'number') {
+      if (typeof cancelIdleCallback !== "undefined" && typeof id === "number") {
         cancelIdleCallback(id);
       }
     };

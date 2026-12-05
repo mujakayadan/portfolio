@@ -4,16 +4,16 @@ import {
   getCompanyIcon,
   getProjectImage,
   getProjectTags,
-} from '../config/assetMap';
-import type { AboutBullet, PortfolioData } from '../types/portfolio';
-import type { YarbaPortfolioContent } from '../types/yarbaPortfolio';
+} from "../config/assetMap";
+import type { AboutBullet, PortfolioData } from "../types/portfolio";
+import type { YarbaPortfolioContent } from "../types/yarbaPortfolio";
 
-const ABOUT_EMOJIS = ['👨‍💻', '🎓', '🛠', '🔧', '💡', '📚', '🚀', '🌍'];
+const ABOUT_EMOJIS = ["👨‍💻", "🎓", "🛠", "🔧", "💡", "📚", "🚀", "🌍"];
 
 const splitSummary = (summary: string): string[] =>
   summary
     .split(/\n+|(?<=[.!?])\s+/)
-    .map(part => part.trim())
+    .map((part) => part.trim())
     .filter(Boolean);
 
 const buildAboutBullets = (content: YarbaPortfolioContent): AboutBullet[] => {
@@ -31,9 +31,9 @@ const buildAboutBullets = (content: YarbaPortfolioContent): AboutBullet[] => {
   content.publications.forEach((publication, index) => {
     bullets.push({
       emoji: ABOUT_EMOJIS[(bullets.length + index) % ABOUT_EMOJIS.length],
-      text: `Published research on "${publication.name}"${publication.time ? ` (${publication.time})` : ''}.`,
+      text: `Published research on "${publication.name}"${publication.time ? ` (${publication.time})` : ""}.`,
       link: publication.link
-        ? { href: publication.link, label: publication.publisher || 'View publication' }
+        ? { href: publication.link, label: publication.publisher || "View publication" }
         : undefined,
     });
   });
@@ -43,19 +43,19 @@ const buildAboutBullets = (content: YarbaPortfolioContent): AboutBullet[] => {
 
 const firstName = (fullName: string | null | undefined): string => {
   if (!fullName?.trim()) {
-    return 'there';
+    return "there";
   }
   return fullName.trim().split(/\s+/)[0] ?? fullName;
 };
 
 export const mapYarbaPortfolio = (content: YarbaPortfolioContent): PortfolioData => {
-  const fullName = content.personal.full_name?.trim() || 'Portfolio';
+  const fullName = content.personal.full_name?.trim() || "Portfolio";
   const typedItems =
     content.career_summary.job_titles.length > 0
       ? content.career_summary.job_titles
       : content.career_summary.default_job_title
         ? [content.career_summary.default_job_title]
-        : ['Professional'];
+        : ["Professional"];
 
   return {
     displayName: firstName(content.personal.full_name),
@@ -67,13 +67,13 @@ export const mapYarbaPortfolio = (content: YarbaPortfolioContent): PortfolioData
     github: content.personal.github,
     phone: content.personal.phone,
     aboutBullets: buildAboutBullets(content),
-    education: content.education.map(edu => {
-      const title = [edu.degree_type, edu.degree].filter(Boolean).join(' ').trim() || 'Education';
+    education: content.education.map((edu) => {
+      const title = [edu.degree_type, edu.degree].filter(Boolean).join(" ").trim() || "Education";
       return {
         title,
         company_name: edu.university_name,
         icon: getCompanyIcon(edu.university_name),
-        iconBg: '#fff',
+        iconBg: "#fff",
         date: edu.time,
         location: edu.location,
         description: title,
@@ -81,31 +81,31 @@ export const mapYarbaPortfolio = (content: YarbaPortfolioContent): PortfolioData
         points: edu.transcript,
       };
     }),
-    experiences: content.work_experience.map(exp => ({
+    experiences: content.work_experience.map((exp) => ({
       title: exp.job_title,
       company_name: exp.company,
       icon: getCompanyIcon(exp.company),
-      iconBg: '#fff',
+      iconBg: "#fff",
       iconInset: normalizeCompany(exp.company),
       date: exp.time,
       location: exp.location,
-      description: exp.responsibilities[0] ?? '',
+      description: exp.responsibilities[0] ?? "",
       points: exp.responsibilities,
     })),
-    projects: content.projects.map(project => ({
+    projects: content.projects.map((project) => ({
       name: project.name,
-      description: project.bullet_points.join(' '),
+      description: project.bullet_points.join(" "),
       tags: getProjectTags(project.name, project.bullet_points),
       image: getProjectImage(project.name),
       live_project_link: project.link ?? undefined,
       source_code_link: project.link ?? undefined,
     })),
-    awards: content.awards.map(award => ({
+    awards: content.awards.map((award) => ({
       title: award.name,
-      type: 'Award',
+      type: "Award",
       icon: getAwardIcon(award.name),
-      iconBg: '#fff',
-      date: '',
+      iconBg: "#fff",
+      date: "",
       description: award.explanation,
     })),
   };
@@ -113,5 +113,5 @@ export const mapYarbaPortfolio = (content: YarbaPortfolioContent): PortfolioData
 
 const normalizeCompany = (company: string): boolean => {
   const key = company.toLowerCase();
-  return key.includes('virac') || key.includes('radio-astronomy');
+  return key.includes("virac") || key.includes("radio-astronomy");
 };

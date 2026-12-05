@@ -1,10 +1,9 @@
-import { useState, useCallback, useMemo, useTransition, useRef, useEffect, memo } from 'react';
-import { motion, AnimatePresence, useAnimation, useInView } from 'framer-motion';
-
-import { styles } from '../styles';
-import { type ExperienceEntry } from '../constants';
-import { usePortfolio } from '../context/PortfolioContext';
-import { SectionWrapper } from '../hoc';
+import { AnimatePresence, motion, useAnimation, useInView } from "framer-motion";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import type { ExperienceEntry } from "../constants";
+import { usePortfolio } from "../context/PortfolioContext";
+import { SectionWrapper } from "../hoc";
+import { styles } from "../styles";
 
 interface ExperienceCardProps {
   experience: ExperienceEntry;
@@ -22,20 +21,20 @@ const ExperienceCard = memo(({ experience, isActive, onClick, index }: Experienc
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.35, delay: index * 0.05 }}
       className={`flex min-w-0 items-center rounded-lg p-4 cursor-pointer transition-all duration-300 ${
-        isActive ? 'bg-tertiary' : 'bg-black-100'
+        isActive ? "bg-tertiary" : "bg-black-100"
       }`}
       onClick={onClick}
     >
       <div
         className={`mr-4 flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full ${
-          iconInset ? 'p-2' : ''
+          iconInset ? "p-2" : ""
         }`}
-        style={iconInset ? { backgroundColor: experience.iconBg ?? '#fff' } : undefined}
+        style={iconInset ? { backgroundColor: experience.iconBg ?? "#fff" } : undefined}
       >
         <img
           src={experience.icon}
           alt={experience.company_name}
-          className={`h-full w-full ${iconInset ? 'object-contain' : 'object-cover'}`}
+          className={`h-full w-full ${iconInset ? "object-contain" : "object-cover"}`}
         />
       </div>
       <div className="min-w-0">
@@ -45,7 +44,7 @@ const ExperienceCard = memo(({ experience, isActive, onClick, index }: Experienc
     </motion.div>
   );
 });
-ExperienceCard.displayName = 'ExperienceCard';
+ExperienceCard.displayName = "ExperienceCard";
 
 interface ExperienceDetailsProps {
   experience: ExperienceEntry;
@@ -57,7 +56,7 @@ const ExperienceDetails = memo(({ experience }: ExperienceDetailsProps) => {
 
   const handleShowMore = () => {
     if (expandedPoints) {
-      setVisiblePoints(prev => Math.min(prev + 5, experience.points.length));
+      setVisiblePoints((prev) => Math.min(prev + 5, experience.points.length));
     } else {
       setExpandedPoints(true);
     }
@@ -74,7 +73,7 @@ const ExperienceDetails = memo(({ experience }: ExperienceDetailsProps) => {
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -20 }}
-      transition={{ duration: 0.2, ease: 'easeInOut' }}
+      transition={{ duration: 0.2, ease: "easeInOut" }}
       className="bg-tertiary p-8 rounded-lg"
     >
       <h3 className="text-white text-[24px] font-bold mb-4">{experience.title}</h3>
@@ -90,22 +89,16 @@ const ExperienceDetails = memo(({ experience }: ExperienceDetailsProps) => {
 
       {expandedPoints ? (
         <ul className="list-disc ml-5 space-y-2">
-          {experience.points.slice(0, visiblePoints).map((point, index) => (
-            <li
-              key={`experience-point-${index}`}
-              className="text-white-100 text-[14px] pl-1 tracking-wider"
-            >
+          {experience.points.slice(0, visiblePoints).map((point) => (
+            <li key={point} className="text-white-100 text-[14px] pl-1 tracking-wider">
               {point}
             </li>
           ))}
         </ul>
       ) : (
         <ul className="list-disc ml-5 space-y-2">
-          {experience.points.slice(0, 4).map((point, index) => (
-            <li
-              key={`experience-point-${index}`}
-              className="text-white-100 text-[14px] pl-1 tracking-wider"
-            >
+          {experience.points.slice(0, 4).map((point) => (
+            <li key={point} className="text-white-100 text-[14px] pl-1 tracking-wider">
               {point}
             </li>
           ))}
@@ -145,7 +138,7 @@ const ExperienceDetails = memo(({ experience }: ExperienceDetailsProps) => {
     </motion.div>
   );
 });
-ExperienceDetails.displayName = 'ExperienceDetails';
+ExperienceDetails.displayName = "ExperienceDetails";
 
 const Experience = () => {
   const { experiences } = usePortfolio();
@@ -163,12 +156,12 @@ const Experience = () => {
 
   const currentExperience = useMemo(
     () => experiences[activeExperience],
-    [experiences, activeExperience]
+    [experiences, activeExperience],
   );
 
   useEffect(() => {
     if (isInView) {
-      mainControls.start('visible');
+      mainControls.start("visible");
     }
   }, [isInView, mainControls]);
 
@@ -205,7 +198,7 @@ const Experience = () => {
           <div className="flex flex-col gap-4">
             {experiences.map((experience, index) => (
               <ExperienceCard
-                key={`experience-${index}`}
+                key={`${experience.title}-${experience.company_name}-${experience.date}`}
                 experience={experience}
                 isActive={index === activeExperience}
                 onClick={() => handleExperienceClick(index)}
@@ -229,4 +222,4 @@ const Experience = () => {
   );
 };
 
-export default SectionWrapper(Experience, 'work');
+export default SectionWrapper(Experience, "work");

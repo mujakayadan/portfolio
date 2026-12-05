@@ -15,7 +15,7 @@ const CanvasLoader: React.FC = () => {
 
   return (
     <Html
-      as='div'
+      as="div"
       center
       className="w-full h-full flex justify-center items-center bg-black bg-opacity-80"
     >
@@ -25,17 +25,15 @@ const CanvasLoader: React.FC = () => {
           <div className="absolute top-0 left-0 w-full h-full border-4 border-transparent border-t-blue-500 rounded-full animate-spin"></div>
         </div>
         <div className="w-48 h-2 bg-gray-700 rounded-full overflow-hidden">
-          <div 
+          <div
             className="h-full bg-gradient-to-r from-purple-500 to-blue-500 transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
           ></div>
         </div>
-        <p className="mt-4 text-lg font-bold text-white">
-          Loading... {progress.toFixed(0)}%
-        </p>
+        <p className="mt-4 text-lg font-bold text-white">Loading... {progress.toFixed(0)}%</p>
       </div>
     </Html>
   );
 };
 
-export default CanvasLoader; 
+export default CanvasLoader;

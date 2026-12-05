@@ -1,8 +1,8 @@
-import type { ComponentType } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from "framer-motion";
+import type { ComponentType } from "react";
 
-import { styles } from '../styles';
-import { staggerContainer } from '../utils/motion';
+import { styles } from "../styles";
+import { staggerContainer } from "../utils/motion";
 
 const SectionWrapper = (Component: ComponentType, idName: string) => {
   const Wrapped = () => (

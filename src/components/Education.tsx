@@ -1,13 +1,13 @@
-import { useRef, useEffect, useState } from 'react';
-import { VerticalTimeline, VerticalTimelineElement } from 'react-vertical-timeline-component';
-import { motion, useAnimation, useInView } from 'framer-motion';
+import { motion, useAnimation, useInView } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { VerticalTimeline, VerticalTimelineElement } from "react-vertical-timeline-component";
 
-import 'react-vertical-timeline-component/style.min.css';
+import "react-vertical-timeline-component/style.min.css";
 
-import { styles } from '../styles';
-import { type EducationEntry } from '../constants';
-import { usePortfolio } from '../context/PortfolioContext';
-import { SectionWrapper } from '../hoc';
+import type { EducationEntry } from "../constants";
+import { usePortfolio } from "../context/PortfolioContext";
+import { SectionWrapper } from "../hoc";
+import { styles } from "../styles";
 
 interface EducationCardProps {
   education: EducationEntry;
@@ -19,10 +19,10 @@ const EducationCard = ({ education: edu }: EducationCardProps) => {
   return (
     <VerticalTimelineElement
       contentStyle={{
-        background: '#1d1836',
-        color: '#fff',
+        background: "#1d1836",
+        color: "#fff",
       }}
-      contentArrowStyle={{ borderRight: '7px solid  #232631' }}
+      contentArrowStyle={{ borderRight: "7px solid  #232631" }}
       date={edu.date}
       iconStyle={{ background: edu.iconBg }}
       icon={
@@ -49,11 +49,8 @@ const EducationCard = ({ education: edu }: EducationCardProps) => {
           <div className="mt-4">
             <p className="text-white text-[16px] font-semibold mb-2">Courses:</p>
             <ul className="list-disc ml-5 space-y-2">
-              {edu.points.slice(0, edu.points.length - 1).map((point, index) => (
-                <li
-                  key={`education-point-${index}`}
-                  className="text-white-100 text-[14px] pl-1 tracking-wider"
-                >
+              {edu.points.slice(0, edu.points.length - 1).map((point) => (
+                <li key={point} className="text-white-100 text-[14px] pl-1 tracking-wider">
                   {point}
                 </li>
               ))}
@@ -66,7 +63,7 @@ const EducationCard = ({ education: edu }: EducationCardProps) => {
           onClick={() => setShowAllCourses(!showAllCourses)}
           className="mt-4 text-[14px] text-secondary hover:text-white transition-colors duration-200"
         >
-          {showAllCourses ? 'Hide Courses' : `Show Courses (${edu.points.length - 1})`}
+          {showAllCourses ? "Hide Courses" : `Show Courses (${edu.points.length - 1})`}
         </button>
       </div>
     </VerticalTimelineElement>
@@ -81,7 +78,7 @@ const Education = () => {
 
   useEffect(() => {
     if (isInView) {
-      mainControls.start('visible');
+      mainControls.start("visible");
     }
   }, [isInView, mainControls]);
 
@@ -111,8 +108,8 @@ const Education = () => {
 
       <div className="mt-20 flex flex-col">
         <VerticalTimeline>
-          {education.map((edu, index) => (
-            <EducationCard key={`experience-${index}`} education={edu} />
+          {education.map((edu) => (
+            <EducationCard key={`${edu.title}-${edu.date}`} education={edu} />
           ))}
         </VerticalTimeline>
       </div>
@@ -120,4 +117,4 @@ const Education = () => {
   );
 };
 
-export default SectionWrapper(Education, 'education');
+export default SectionWrapper(Education, "education");
