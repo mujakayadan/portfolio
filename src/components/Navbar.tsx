@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { type CSSProperties, type MouseEvent, useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { logo } from "../assets";
 import { type NavLink, navLinks } from "../constants";
 import { usePortfolio } from "../context/PortfolioContext";
@@ -7,6 +8,9 @@ import { styles } from "../styles";
 
 const Navbar = () => {
   const { fullName } = usePortfolio();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isHomePage = location.pathname === "/";
   const [active, setActive] = useState("");
   const [toggle, setToggle] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -65,13 +69,18 @@ const Navbar = () => {
     setActive(nav.title);
     if (nav.isExternal && nav.path) {
       window.open(nav.path, "_self");
-    } else {
+    } else if (isHomePage) {
       const element = document.getElementById(nav.id);
       element?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      navigate(`/#${nav.id}`);
     }
   };
 
-  const getNavHref = (nav: NavLink) => (nav.isExternal && nav.path ? nav.path : `#${nav.id}`);
+  const getNavHref = (nav: NavLink) => {
+    if (nav.isExternal && nav.path) return nav.path;
+    return isHomePage ? `#${nav.id}` : `/#${nav.id}`;
+  };
 
   return (
     <nav
@@ -87,6 +96,9 @@ const Navbar = () => {
           className="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer"
           onClick={() => {
             setActive("");
+            if (!isHomePage) {
+              navigate("/");
+            }
             window.scrollTo(0, 0);
           }}
         >
