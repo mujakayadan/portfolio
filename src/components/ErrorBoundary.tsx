@@ -1,4 +1,4 @@
-import { Component, ErrorInfo, ReactNode } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from "react";
 
 interface Props {
   children: ReactNode;
@@ -19,8 +19,8 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    console.error('Error:', error);
-    console.error('Error Info:', errorInfo);
+    console.error("Error:", error);
+    console.error("Error Info:", errorInfo);
   }
 
   render(): ReactNode {

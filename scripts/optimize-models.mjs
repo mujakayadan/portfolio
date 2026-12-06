@@ -1,18 +1,15 @@
-import { execSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { execSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const root = join(__dirname, '..');
+const root = join(__dirname, "..");
 
-const models = [
-  'public/desktop_pc/scene.gltf',
-  'public/planet/scene.gltf',
-];
+const models = ["public/desktop_pc/scene.gltf", "public/planet/scene.gltf"];
 
 const run = (command) => {
-  execSync(command, { cwd: root, stdio: 'inherit' });
+  execSync(command, { cwd: root, stdio: "inherit" });
 };
 
 for (const modelPath of models) {
@@ -23,21 +20,21 @@ for (const modelPath of models) {
   }
 
   const modelDir = dirname(absoluteModel);
-  const backupDir = join(modelDir, '_backup');
-  const tempOutput = join(modelDir, 'scene.optimized.gltf');
+  const backupDir = join(modelDir, "_backup");
+  const tempOutput = join(modelDir, "scene.optimized.gltf");
 
   console.log(`\nOptimizing ${modelPath}...`);
 
   mkdirSync(backupDir, { recursive: true });
-  cpSync(absoluteModel, join(backupDir, 'scene.gltf'), { force: true });
+  cpSync(absoluteModel, join(backupDir, "scene.gltf"), { force: true });
 
-  const binPath = join(modelDir, 'scene.bin');
+  const binPath = join(modelDir, "scene.bin");
   if (existsSync(binPath)) {
-    cpSync(binPath, join(backupDir, 'scene.bin'), { force: true });
+    cpSync(binPath, join(backupDir, "scene.bin"), { force: true });
   }
 
   run(
-    `npx gltf-transform optimize "${absoluteModel}" "${tempOutput}" --compress draco --texture-size 1024`
+    `npx gltf-transform optimize "${absoluteModel}" "${tempOutput}" --compress draco --texture-size 1024`,
   );
 
   rmSync(absoluteModel, { force: true });
@@ -47,4 +44,4 @@ for (const modelPath of models) {
   console.log(`Optimized ${modelPath} (backup in ${backupDir})`);
 }
 
-console.log('\nModel optimization complete.');
+console.log("\nModel optimization complete.");

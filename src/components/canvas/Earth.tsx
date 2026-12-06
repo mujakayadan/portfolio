@@ -1,13 +1,14 @@
-import React, { Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Preload, useGLTF } from '@react-three/drei';
+import { OrbitControls, Preload, useGLTF } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
+import type React from "react";
+import { Suspense } from "react";
 
-import useInViewCanvas from '../../hooks/useInViewCanvas';
-import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion';
-import CanvasLoader from '../Loader';
+import useInViewCanvas from "../../hooks/useInViewCanvas";
+import usePrefersReducedMotion from "../../hooks/usePrefersReducedMotion";
+import CanvasLoader from "../Loader";
 
 const Earth: React.FC = () => {
-  const earth = useGLTF('./planet/scene.gltf');
+  const earth = useGLTF("./planet/scene.gltf");
 
   return <primitive object={earth.scene} scale={2.25} position-y={0} rotation-y={0} />;
 };
@@ -20,7 +21,7 @@ const EarthCanvas: React.FC = () => {
     <div ref={ref} className="w-full h-full">
       {inView && (
         <Canvas
-          frameloop={reducedMotion ? 'never' : 'demand'}
+          frameloop={reducedMotion ? "never" : "demand"}
           dpr={[1, 2]}
           gl={{ preserveDrawingBuffer: true }}
           camera={{

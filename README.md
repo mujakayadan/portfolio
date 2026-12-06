@@ -1,6 +1,6 @@
 # React Three.js Portfolio
 
-A modern, interactive portfolio website built with React, Three.js, and TypeScript. Features stunning 3D animations, interactive components, and a responsive design.
+A modern, interactive portfolio website built with React, Three.js, and TypeScript. Features interactive 3D animations, responsive components, and a YARBA-powered content and chat integration.
 
 Live site: [mujakayadan.com](https://mujakayadan.com)
 
@@ -12,11 +12,12 @@ Live site: [mujakayadan.com](https://mujakayadan.com)
   - Responsive 3D components
 
 - **Modern Tech Stack**
-  - React 18 with TypeScript for type safety
+  - React 19 with TypeScript 7 for type safety
   - Three.js with React Three Fiber for 3D graphics
   - Framer Motion for smooth animations
   - Tailwind CSS for styling
-  - Vite for fast development and building
+  - Vite 8 for fast development and building
+  - Biome and Vitest 5 for linting, formatting, and testing
 
 - **YARBA Integration**
   - Portfolio content loaded from the YARBA API
@@ -33,7 +34,7 @@ Live site: [mujakayadan.com](https://mujakayadan.com)
 ### Prerequisites
 
 - Node.js 24+ (see `.nvmrc`)
-- npm
+- pnpm (`>= 11`, managed via `packageManager` in `package.json`)
 - Git
 
 ### Installation
@@ -41,14 +42,14 @@ Live site: [mujakayadan.com](https://mujakayadan.com)
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/mujakayadan/react-threejs-portfolio.git
-cd react-threejs-portfolio
+git clone https://github.com/mujakayadan/portfolio.git
+cd portfolio
 ```
 
 2. Install dependencies:
 
 ```bash
-npm install
+pnpm install
 ```
 
 3. Configure environment variables:
@@ -62,7 +63,7 @@ Edit `.env` with your values. See [Environment Variables](#environment-variables
 4. Start the development server:
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 5. Open [http://localhost:5173](http://localhost:5173) in your browser
@@ -71,11 +72,11 @@ npm run dev
 
 Copy `.env.example` to `.env` for local development.
 
-| Variable | Purpose |
-|----------|---------|
-| `VITE_YARBA_API_URL` | YARBA API base URL for portfolio content and chat |
-| `VITE_YARBA_PORTFOLIO_TOKEN` | Token for fetching live portfolio sections |
-| `VITE_YARBA_PORTFOLIO_SUBDOMAIN` | YARBA site subdomain used by the chat assistant |
+| Variable                         | Purpose                                           |
+| -------------------------------- | ------------------------------------------------- |
+| `VITE_YARBA_API_URL`             | YARBA API base URL for portfolio content and chat |
+| `VITE_YARBA_PORTFOLIO_TOKEN`     | Token for fetching live portfolio sections        |
+| `VITE_YARBA_PORTFOLIO_SUBDOMAIN` | YARBA site subdomain used by the chat assistant   |
 
 Production builds receive these values from GitHub Actions secrets during deploy.
 
@@ -96,15 +97,17 @@ Required for `.github/workflows/deploy.yml`:
 
 ### Available Scripts
 
-- `npm run dev` - Start development server
-- `npm run build` - Create production build
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint
-- `npm run lint:fix` - Fix ESLint issues
-- `npm run test` - Run Vitest tests
-- `npm run ts:check` - Run TypeScript type checking
-- `npm run format` - Format code with Prettier
-- `npm run validate` - Run all checks (types, lint, test, build)
+- `pnpm run dev` - Start development server
+- `pnpm run build` - Type-check and create production build (`tsc && vite build`)
+- `pnpm run preview` - Preview production build
+- `pnpm run lint` - Run Biome lint and format check (`biome check .`)
+- `pnpm run format` - Format and fix code with Biome (`biome check --write .`)
+- `pnpm run typecheck` - Run TypeScript type checking (`tsc --noEmit`)
+- `pnpm test` - Run Vitest tests (`vitest run`)
+- `pnpm run test:watch` - Run Vitest in watch mode
+- `pnpm run optimize:models` - Optimize 3D models (`node scripts/optimize-models.mjs`)
+- `pnpm run check` - Run Biome CI, typecheck, and tests (`biome ci . && pnpm run typecheck && pnpm test`)
+- `pnpm run validate` - Run all checks and build (`pnpm run check && pnpm run build`)
 
 ### Project Structure
 
@@ -115,19 +118,24 @@ muja-kayadan-portfolio/
 │   ├── components/      # React components
 │   │   └── canvas/      # Three.js canvas components
 │   ├── config/          # Skills and asset configuration
+│   ├── constants/       # Static constants
 │   ├── context/         # Portfolio context provider
+│   ├── fixtures/        # Fallback portfolio content fixtures
+│   ├── hoc/             # Higher-order components
+│   ├── hooks/           # Custom React hooks
 │   ├── services/        # API clients (portfolio, chat)
 │   ├── test/            # Vitest tests
+│   ├── three/           # Three.js utilities
+│   ├── types/           # TypeScript type definitions
 │   └── utils/           # Utility functions
 ├── public/              # Public assets and 3D models
-├── design/              # Architecture diagrams
+├── scripts/             # Asset optimization scripts
 └── .github/workflows/   # CI and deploy pipelines
 ```
 
 ### Key Components
 
 - **3D Components**
-  - `Ball.tsx`: Interactive 3D ball component
   - `Earth.tsx`: 3D Earth model component
   - `Stars.tsx`: Background stars effect
   - `Computers.tsx`: 3D computer model
@@ -144,42 +152,46 @@ muja-kayadan-portfolio/
 ### Type Checking
 
 ```bash
-npm run ts:check
+pnpm run typecheck
 ```
 
-### Linting
+### Linting & Formatting
 
-ESLint configuration lives in `.eslintrc.js`.
+Biome configuration lives in `biome.json`.
 
 ```bash
-npm run lint
-npm run lint:fix
+pnpm run lint
+pnpm run format
 ```
 
 ### Testing
 
 ```bash
-npm run test
+pnpm test
+```
+
+### Full Check
+
+```bash
+pnpm run check
 ```
 
 ### Pre-commit Hooks
 
-Husky and lint-staged run ESLint and Prettier before commits.
+Husky runs `biome check --staged --write` before commits via `.husky/pre-commit`.
 
 ## Deployment
 
 Production deploys automatically to AWS S3 + CloudFront on pushes to `main` via `.github/workflows/deploy.yml`.
 
-CI runs on every push and pull request via `.github/workflows/ci.yml` (type check, lint, test, build).
+CI runs on every push and pull request via `.github/workflows/ci.yml` (`pnpm run check` and `pnpm run build`).
 
 ### Manual Build
 
 ```bash
-npm run build
-npm run preview
+pnpm run build
+pnpm run preview
 ```
-
-See `design/aws_architecture.mmd` for the current architecture diagram.
 
 ## Troubleshooting
 
@@ -194,7 +206,7 @@ See `design/aws_architecture.mmd` for the current architecture diagram.
 
 **Build issues**
 
-- Clear `dist/` and run `npm ci` before `npm run build`
+- Clear `dist/` and run `pnpm install --frozen-lockfile` before `pnpm run build`
 
 ## Contributing
 

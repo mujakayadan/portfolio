@@ -1,11 +1,35 @@
-import { useEffect, useState, useRef } from 'react';
-import { motion, useAnimation, useInView, type Variants } from 'framer-motion';
+import { motion, useAnimation, useInView, type Variants } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 
-import { techCategories, techCategoryOrder, type TechCategoryKey } from '../config/skills';
-import { SectionWrapper } from '../hoc';
-import type { TechItem } from '../types/portfolio';
+import { type TechCategoryKey, techCategories, techCategoryOrder } from "../config/skills";
+import { SectionWrapper } from "../hoc";
+import type { TechItem } from "../types/portfolio";
 
 type TechRows = Record<TechCategoryKey, TechItem[][]>;
+
+const calculateRows = (width: number, techArray: TechItem[]) => {
+  const dynamicRows: TechItem[][] = [];
+  let startIndex = 0;
+  let rowSize = 6;
+
+  if (width < 500) {
+    return [
+      techArray.slice(0, 3),
+      techArray.slice(3, 5),
+      techArray.slice(5, 8),
+      techArray.slice(8, 10),
+    ];
+  }
+
+  while (startIndex < techArray.length) {
+    const endIndex = startIndex + rowSize;
+    dynamicRows.push(techArray.slice(startIndex, endIndex));
+    startIndex += rowSize;
+    rowSize = rowSize === 6 ? 5 : 6;
+  }
+
+  return dynamicRows;
+};
 
 const Tech = () => {
   const [rows, setRows] = useState<TechRows>({
@@ -25,33 +49,9 @@ const Tech = () => {
 
   useEffect(() => {
     if (isInView) {
-      mainControls.start('visible');
+      mainControls.start("visible");
     }
   }, [isInView, mainControls]);
-
-  const calculateRows = (width: number, techArray: TechItem[]) => {
-    const dynamicRows: TechItem[][] = [];
-    let startIndex = 0;
-    let rowSize = 6;
-
-    if (width < 500) {
-      return [
-        techArray.slice(0, 3),
-        techArray.slice(3, 5),
-        techArray.slice(5, 8),
-        techArray.slice(8, 10),
-      ];
-    }
-
-    while (startIndex < techArray.length) {
-      const endIndex = startIndex + rowSize;
-      dynamicRows.push(techArray.slice(startIndex, endIndex));
-      startIndex += rowSize;
-      rowSize = rowSize === 6 ? 5 : 6;
-    }
-
-    return dynamicRows;
-  };
 
   useEffect(() => {
     const calculateRowsForAllCategories = () => {
@@ -67,8 +67,8 @@ const Tech = () => {
 
     calculateRowsForAllCategories();
 
-    window.addEventListener('resize', calculateRowsForAllCategories);
-    return () => window.removeEventListener('resize', calculateRowsForAllCategories);
+    window.addEventListener("resize", calculateRowsForAllCategories);
+    return () => window.removeEventListener("resize", calculateRowsForAllCategories);
   }, []);
 
   const hexagonVariants = (delay: number): Variants => ({
@@ -79,7 +79,7 @@ const Tech = () => {
       transition: {
         delay,
         duration: 0.5,
-        type: 'spring',
+        type: "spring",
       },
     },
     hover: {
@@ -91,12 +91,12 @@ const Tech = () => {
 
   const categoryTitleStyle = {
     fontFamily: "'', cursive",
-    fontSize: '26px',
-    background: 'linear-gradient(90deg, #915EFF, #00BFFF)',
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-    backgroundClip: 'text',
-    filter: 'drop-shadow(0 0 10px #915EFF)',
+    fontSize: "26px",
+    background: "linear-gradient(90deg, #915EFF, #00BFFF)",
+    WebkitBackgroundClip: "text",
+    WebkitTextFillColor: "transparent",
+    backgroundClip: "text",
+    filter: "drop-shadow(0 0 10px #915EFF)",
   } as const;
 
   const renderCategory = (categoryName: TechCategoryKey, categoryRows: TechItem[][]) => (
@@ -121,8 +121,8 @@ const Tech = () => {
       <div className="honeycomb-grid">
         {categoryRows?.map((row, rowIndex) => (
           <div
-            key={`${categoryName}-row-${rowIndex}`}
-            className={`honeycomb-row ${rowIndex % 2 === 1 ? 'staggered-row' : ''}`}
+            key={row.map((t) => t.name).join("-")}
+            className={`honeycomb-row ${rowIndex % 2 === 1 ? "staggered-row" : ""}`}
           >
             {row.map((tech, techIndex) => (
               <motion.div
@@ -132,13 +132,13 @@ const Tech = () => {
                 initial="hidden"
                 animate="visible"
                 whileHover="hover"
-                onClick={() => window.open(tech.url, '_blank')}
-                style={{ cursor: 'pointer', position: 'relative' }}
+                onClick={() => window.open(tech.url, "_blank")}
+                style={{ cursor: "pointer", position: "relative" }}
               >
                 <img
                   src={tech.icon}
                   alt={tech.name}
-                  style={{ userSelect: 'none' }}
+                  style={{ userSelect: "none" }}
                   draggable={false}
                 />
                 <div className="tech-name-overlay">{tech.name}</div>
@@ -169,10 +169,10 @@ const Tech = () => {
             Skills.
           </h2>
         </div>
-        {techCategoryOrder.map(categoryName => renderCategory(categoryName, rows[categoryName]))}
+        {techCategoryOrder.map((categoryName) => renderCategory(categoryName, rows[categoryName]))}
       </div>
     </section>
   );
 };
 
-export default SectionWrapper(Tech, 'skills');
+export default SectionWrapper(Tech, "skills");

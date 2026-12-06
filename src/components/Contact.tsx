@@ -1,32 +1,31 @@
 import {
-  useRef,
-  useState,
-  useCallback,
-  useEffect,
-  Suspense,
-  lazy,
-  type ChangeEvent,
-  type FormEvent,
-} from 'react';
-import { motion } from 'framer-motion';
-import { Toaster, toast } from 'react-hot-toast';
-import Confetti from 'react-confetti';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faUser,
-  faEnvelope,
   faComment,
+  faEnvelope,
   faPaperPlane,
   faPhone,
-} from '@fortawesome/free-solid-svg-icons';
+  faUser,
+} from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { motion } from "framer-motion";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import Confetti from "react-confetti";
+import { Toaster, toast } from "react-hot-toast";
+import { usePortfolio } from "../context/PortfolioContext";
+import { SectionWrapper } from "../hoc";
+import { styles } from "../styles";
+import { buildContactMailtoUrl } from "../utils/buildContactMailto";
+import { slideIn } from "../utils/motion";
 
-import { styles } from '../styles';
-import { usePortfolio } from '../context/PortfolioContext';
-import { SectionWrapper } from '../hoc';
-import { slideIn } from '../utils/motion';
-import { buildContactMailtoUrl } from '../utils/buildContactMailto';
-
-const EarthCanvas = lazy(() => import('./canvas/Earth'));
+const EarthCanvas = lazy(() => import("./canvas/Earth"));
 
 interface ContactForm {
   name: string;
@@ -38,9 +37,9 @@ const Contact = () => {
   const { fullName, displayName, phone, email: ownerEmail } = usePortfolio();
   const formRef = useRef<HTMLFormElement>(null);
   const [form, setForm] = useState<ContactForm>({
-    name: '',
-    email: '',
-    message: '',
+    name: "",
+    email: "",
+    message: "",
   });
 
   const [success, setSuccess] = useState(false);
@@ -50,17 +49,17 @@ const Contact = () => {
     height: window.innerHeight,
   });
 
-  const detectSize = () => {
-    setWindowDimension({
-      width: window.innerWidth,
-      height: window.innerHeight,
-    });
-  };
-
   useEffect(() => {
-    window.addEventListener('resize', detectSize);
+    const detectSize = () => {
+      setWindowDimension({
+        width: window.innerWidth,
+        height: window.innerHeight,
+      });
+    };
+
+    window.addEventListener("resize", detectSize);
     return () => {
-      window.removeEventListener('resize', detectSize);
+      window.removeEventListener("resize", detectSize);
     };
   }, []);
 
@@ -73,17 +72,17 @@ const Contact = () => {
     e.preventDefault();
 
     if (!form.name || !form.email || !form.message) {
-      toast.error('Please fill all fields before submitting.', {
+      toast.error("Please fill all fields before submitting.", {
         duration: 3000,
-        position: 'bottom-right',
+        position: "bottom-right",
       });
       return;
     }
 
     if (!ownerEmail) {
-      toast.error('Email contact is unavailable right now. Try the chat widget instead.', {
+      toast.error("Email contact is unavailable right now. Try the chat widget instead.", {
         duration: 4000,
-        position: 'bottom-right',
+        position: "bottom-right",
       });
       return;
     }
@@ -95,10 +94,10 @@ const Contact = () => {
     });
 
     setSuccess(true);
-    setForm({ name: '', email: '', message: '' });
-    toast.success('Opening your email app… finish sending there.', {
+    setForm({ name: "", email: "", message: "" });
+    toast.success("Opening your email app… finish sending there.", {
       duration: 4000,
-      position: 'bottom-right',
+      position: "bottom-right",
     });
     setShowConfetti(true);
     setTimeout(() => {
@@ -117,11 +116,11 @@ const Contact = () => {
         position="bottom-right"
         reverseOrder={false}
         toastOptions={{
-          className: '',
+          className: "",
           style: {
-            border: '1px solid #713200',
-            padding: '16px',
-            color: '#713200',
+            border: "1px solid #713200",
+            padding: "16px",
+            color: "#713200",
           },
         }}
       />
@@ -135,14 +134,14 @@ const Contact = () => {
         />
       )}
       <motion.div
-        variants={slideIn('left', 'tween', 0.2, 1)}
+        variants={slideIn("left", "tween", 0.2, 1)}
         className="flex-[0.75] bg-black-100 p-8 rounded-2xl"
       >
         <div className="flex justify-between items-center mb-4">
           <p className={styles.sectionSubText}>Get in touch</p>
           {phone && (
             <a
-              href={`tel:${phone.replace(/[^\d+]/g, '')}`}
+              href={`tel:${phone.replace(/[^\d+]/g, "")}`}
               className="text-purple-500 hover:text-purple-400 transition-colors duration-300 flex items-center"
             >
               <FontAwesomeIcon icon={faPhone} className="mr-2" />
@@ -154,7 +153,7 @@ const Contact = () => {
 
         {ownerEmail && (
           <p className="mt-4 text-secondary text-sm">
-            Prefer email directly?{' '}
+            Prefer email directly?{" "}
             <a
               href={`mailto:${ownerEmail}`}
               className="text-purple-400 hover:text-purple-300 transition-colors"
@@ -240,7 +239,7 @@ const Contact = () => {
       </motion.div>
 
       <motion.div
-        variants={slideIn('right', 'tween', 0.2, 1)}
+        variants={slideIn("right", "tween", 0.2, 1)}
         className="xl:flex-1 xl:h-auto md:h-[500px] h-[350px] xl:pr-8"
       >
         <Suspense fallback={null}>
@@ -251,4 +250,4 @@ const Contact = () => {
   );
 };
 
-export default SectionWrapper(Contact, 'contact');
+export default SectionWrapper(Contact, "contact");

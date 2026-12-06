@@ -7,6 +7,6 @@ export const subscribeToMobileQuery = (callback: (matches: boolean) => void) => 
   callback(mediaQuery.matches);
 
   const handler = (event: MediaQueryListEvent) => callback(event.matches);
-  mediaQuery.addEventListener('change', handler);
-  return () => mediaQuery.removeEventListener('change', handler);
+  mediaQuery.addEventListener("change", handler);
+  return () => mediaQuery.removeEventListener("change", handler);
 };

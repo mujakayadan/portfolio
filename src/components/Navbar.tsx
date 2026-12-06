@@ -1,14 +1,13 @@
-import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
-import { motion } from 'framer-motion';
-
-import { styles } from '../styles';
-import { navLinks, type NavLink } from '../constants';
-import { usePortfolio } from '../context/PortfolioContext';
-import { logo } from '../assets';
+import { motion } from "framer-motion";
+import { type CSSProperties, type MouseEvent, useEffect, useState } from "react";
+import { logo } from "../assets";
+import { type NavLink, navLinks } from "../constants";
+import { usePortfolio } from "../context/PortfolioContext";
+import { styles } from "../styles";
 
 const Navbar = () => {
   const { fullName } = usePortfolio();
-  const [active, setActive] = useState('');
+  const [active, setActive] = useState("");
   const [toggle, setToggle] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -17,58 +16,58 @@ const Navbar = () => {
       setScrolled(window.scrollY > 100);
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const menuIconStyle: CSSProperties = {
-    position: 'relative',
-    width: '28px',
-    height: '20px',
-    display: 'flex',
-    justifyContent: 'center',
-    cursor: 'pointer',
-    flexDirection: 'column',
-    alignItems: 'center',
+    position: "relative",
+    width: "28px",
+    height: "20px",
+    display: "flex",
+    justifyContent: "center",
+    cursor: "pointer",
+    flexDirection: "column",
+    alignItems: "center",
   };
 
   const barCommonStyle: CSSProperties = {
-    background: 'white',
-    display: 'block',
-    height: '2px',
-    width: '18px',
-    borderRadius: '2px',
-    position: 'absolute',
-    transition: 'all 0.2s ease-out',
+    background: "white",
+    display: "block",
+    height: "2px",
+    width: "18px",
+    borderRadius: "2px",
+    position: "absolute",
+    transition: "all 0.2s ease-out",
   };
 
   const topBarStyle: CSSProperties = {
     ...barCommonStyle,
-    top: toggle ? '50%' : '5px',
-    transform: toggle ? 'rotate(-45deg)' : 'none',
+    top: toggle ? "50%" : "5px",
+    transform: toggle ? "rotate(-45deg)" : "none",
   };
 
   const middleBarStyle: CSSProperties = {
     ...barCommonStyle,
     opacity: toggle ? 0 : 1,
-    top: '50%',
-    transition: 'opacity 0.2s ease-out',
+    top: "50%",
+    transition: "opacity 0.2s ease-out",
   };
 
   const bottomBarStyle: CSSProperties = {
     ...barCommonStyle,
-    top: toggle ? '50%' : '15px',
-    transform: toggle ? 'rotate(45deg)' : 'none',
+    top: toggle ? "50%" : "15px",
+    transform: toggle ? "rotate(45deg)" : "none",
   };
 
   const handleNavClick = (nav: NavLink, event?: MouseEvent<HTMLAnchorElement>) => {
     event?.preventDefault();
     setActive(nav.title);
     if (nav.isExternal && nav.path) {
-      window.open(nav.path, '_self');
+      window.open(nav.path, "_self");
     } else {
       const element = document.getElementById(nav.id);
-      element?.scrollIntoView({ behavior: 'smooth' });
+      element?.scrollIntoView({ behavior: "smooth" });
     }
   };
 
@@ -79,7 +78,7 @@ const Navbar = () => {
       className={`${
         styles.paddingX
       } safe-top safe-x w-full flex items-center py-4 sm:py-5 fixed top-0 z-20 transition-all duration-300 ${
-        scrolled ? 'bg-primary shadow-lg' : 'bg-transparent'
+        scrolled ? "bg-primary shadow-lg" : "bg-transparent"
       }`}
     >
       <div className="w-full flex justify-between items-center max-w-7xl mx-auto">
@@ -87,7 +86,7 @@ const Navbar = () => {
           type="button"
           className="flex items-center gap-2 bg-transparent border-0 p-0 cursor-pointer"
           onClick={() => {
-            setActive('');
+            setActive("");
             window.scrollTo(0, 0);
           }}
         >
@@ -102,15 +101,15 @@ const Navbar = () => {
               className="block text-[22px] sm:text-[26px]"
               style={{
                 fontFamily: "'Dancing Script', cursive",
-                background: 'linear-gradient(90deg, #915EFF, #00BFFF)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text',
+                background: "linear-gradient(90deg, #915EFF, #00BFFF)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
               }}
             >
-              {'</'}
+              {"</"}
               {fullName}
-              {'>'}
+              {">"}
             </span>
           </motion.p>
         </button>
@@ -125,9 +124,9 @@ const Navbar = () => {
             >
               <a
                 href={getNavHref(nav)}
-                onClick={event => handleNavClick(nav, event)}
+                onClick={(event) => handleNavClick(nav, event)}
                 className={`${
-                  active === nav.title ? 'text-white' : 'text-secondary'
+                  active === nav.title ? "text-white" : "text-secondary"
                 } hover:text-white text-[18px] font-medium cursor-pointer transition-colors duration-300`}
               >
                 {nav.title}
@@ -142,7 +141,7 @@ const Navbar = () => {
             style={menuIconStyle}
             onClick={() => setToggle(!toggle)}
             aria-expanded={toggle}
-            aria-label={toggle ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={toggle ? "Close navigation menu" : "Open navigation menu"}
             className="bg-transparent border-0 p-0"
           >
             <span style={topBarStyle} />
@@ -152,7 +151,7 @@ const Navbar = () => {
 
           <motion.div
             className={`${
-              !toggle ? 'hidden' : 'flex'
+              !toggle ? "hidden" : "flex"
             } p-6 black-gradient absolute top-[calc(env(safe-area-inset-top,0px)+4.5rem)] right-0 mx-4 my-2 min-w-[140px] z-10 rounded-xl`}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: toggle ? 1 : 0, scale: toggle ? 1 : 0.95 }}
@@ -166,12 +165,12 @@ const Navbar = () => {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.3, delay: index * 0.1 }}
                   className={`font-poppins font-medium cursor-pointer text-[16px] ${
-                    active === nav.title ? 'text-white' : 'text-secondary'
+                    active === nav.title ? "text-white" : "text-secondary"
                   }`}
                 >
                   <a
                     href={getNavHref(nav)}
-                    onClick={event => {
+                    onClick={(event) => {
                       setToggle(false);
                       handleNavClick(nav, event);
                     }}

@@ -1,8 +1,7 @@
-import { EarthCanvas, ComputersCanvas, StarsCanvas } from './canvas';
-import Hero from './Hero';
-import Navbar from './Navbar';
-import About from './About';
-import Contact from './Contact';
-import CanvasLoader from './Loader';
+import About from "./About";
+import Contact from "./Contact";
+import Hero from "./Hero";
+import CanvasLoader from "./Loader";
+import Navbar from "./Navbar";
 
-export { Hero, Navbar, About, Contact, CanvasLoader, EarthCanvas, ComputersCanvas, StarsCanvas };
+export { About, CanvasLoader, Contact, Hero, Navbar };
