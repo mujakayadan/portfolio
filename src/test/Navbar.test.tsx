@@ -1,15 +1,18 @@
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import Navbar from "../components/Navbar";
 import { PortfolioProvider } from "../context/PortfolioContext";
 
 describe("Navbar", () => {
-  it("renders navigation links with href anchors", () => {
+  it("renders navigation links with href anchors on the home route", () => {
     render(
-      <PortfolioProvider>
-        <Navbar />
-      </PortfolioProvider>,
+      <MemoryRouter initialEntries={["/"]}>
+        <PortfolioProvider>
+          <Navbar />
+        </PortfolioProvider>
+      </MemoryRouter>,
     );
 
     const aboutLinks = screen.getAllByRole("link", { name: "About" });
@@ -19,5 +22,21 @@ describe("Navbar", () => {
     expect(contactLinks[0]).toHaveAttribute("href", "#contact");
 
     expect(screen.getByRole("button", { name: /open navigation menu/i })).toBeInTheDocument();
+  });
+
+  it("prefixes section anchors with / on nested project routes", () => {
+    render(
+      <MemoryRouter initialEntries={["/projects/demo-project"]}>
+        <PortfolioProvider>
+          <Navbar />
+        </PortfolioProvider>
+      </MemoryRouter>,
+    );
+
+    const aboutLinks = screen.getAllByRole("link", { name: "About" });
+    expect(aboutLinks[0]).toHaveAttribute("href", "/#about");
+
+    const projectsLinks = screen.getAllByRole("link", { name: "Projects" });
+    expect(projectsLinks[0]).toHaveAttribute("href", "/#projects");
   });
 });
