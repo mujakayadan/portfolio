@@ -1,14 +1,18 @@
 import { faArrowDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { github } from "../assets";
 import type { ProjectEntry } from "../constants";
 import { usePortfolio } from "../context/PortfolioContext";
 import { SectionWrapper } from "../hoc";
 import { styles } from "../styles";
+import { slugify } from "../utils/slugify";
 
 type ProjectCardProps = ProjectEntry;
+
+const READ_MORE_CHAR_THRESHOLD = 160;
 
 const ProjectCard = ({
   name,
@@ -17,57 +21,89 @@ const ProjectCard = ({
   image,
   source_code_link,
   live_project_link,
-}: ProjectCardProps) => (
-  <div className="w-full sm:w-[360px]">
-    <div className="bg-tertiary p-5 rounded-2xl w-full transition-transform duration-300 hover:[transform:perspective(1000px)_rotateX(4deg)_rotateY(-4deg)]">
-      <div className="relative w-full h-[230px]">
-        <img src={image} alt={name} className="w-full h-full object-cover rounded-2xl" />
+}: ProjectCardProps) => {
+  const descriptionRef = useRef<HTMLParagraphElement>(null);
+  const [isOverflowing, setIsOverflowing] = useState(false);
 
-        {source_code_link && (
-          <div className="absolute inset-0 flex justify-end m-3 card-img_hover">
-            <button
-              type="button"
-              onClick={() => window.open(source_code_link, "_blank")}
-              className="black-gradient w-10 h-10 rounded-full flex justify-center items-center cursor-pointer border-0"
-              aria-label={`View ${name} source code`}
-            >
-              <img src={github} alt="github" className="w-1/2 h-1/2 object-contain" />
-            </button>
-          </div>
-        )}
-      </div>
+  useEffect(() => {
+    const checkOverflow = () => {
+      const element = descriptionRef.current;
+      if (element) {
+        setIsOverflowing(element.scrollHeight > element.clientHeight);
+      }
+    };
 
-      <div className="mt-5">
-        <h3 className="text-white font-bold text-[24px]">{name}</h3>
-        <p className="mt-2 text-secondary text-[14px]">{description}</p>
-      </div>
+    checkOverflow();
+    window.addEventListener("resize", checkOverflow);
+    return () => window.removeEventListener("resize", checkOverflow);
+  }, []);
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {tags.map((tag) => (
-          <p key={tag.name} className={`text-[14px] ${tag.color}`}>
-            #{tag.name}
+  const showReadMore = isOverflowing || description.length > READ_MORE_CHAR_THRESHOLD;
+
+  return (
+    <div className="w-full sm:w-[360px] flex">
+      <div className="bg-tertiary p-5 rounded-2xl w-full h-full flex flex-col transition-transform duration-300 hover:[transform:perspective(1000px)_rotateX(4deg)_rotateY(-4deg)]">
+        <div className="relative w-full h-[230px] shrink-0">
+          <img src={image} alt={name} className="w-full h-full object-cover rounded-2xl" />
+
+          {source_code_link && (
+            <div className="absolute inset-0 flex justify-end m-3 card-img_hover">
+              <button
+                type="button"
+                onClick={() => window.open(source_code_link, "_blank")}
+                className="black-gradient w-10 h-10 rounded-full flex justify-center items-center cursor-pointer border-0"
+                aria-label={`View ${name} source code`}
+              >
+                <img src={github} alt="github" className="w-1/2 h-1/2 object-contain" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-5 flex-1 flex flex-col">
+          <h3 className="text-white font-bold text-[24px]">{name}</h3>
+          <p ref={descriptionRef} className="mt-2 text-secondary text-[14px] line-clamp-4">
+            {description}
           </p>
-        ))}
-      </div>
+          {showReadMore && (
+            <Link
+              to={`/projects/${slugify(name)}`}
+              className="mt-2 inline-flex items-center gap-1 text-[14px] font-medium text-[#915EFF] hover:text-white transition-colors self-start"
+            >
+              Read more →
+            </Link>
+          )}
+        </div>
 
-      {live_project_link && (
-        <a
-          href={live_project_link}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-block mt-3"
-        >
-          <button
-            type="button"
-            className="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-md font-medium transition-all duration-300"
-          >
-            Live Project
-          </button>
-        </a>
-      )}
+        <div className="mt-auto pt-4">
+          <div className="flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <p key={tag.name} className={`text-[14px] ${tag.color}`}>
+                #{tag.name}
+              </p>
+            ))}
+          </div>
+
+          {live_project_link && (
+            <a
+              href={live_project_link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block mt-3"
+            >
+              <button
+                type="button"
+                className="bg-primary hover:bg-primary-dark text-white px-4 py-2 rounded-md font-medium transition-all duration-300"
+              >
+                Live Project
+              </button>
+            </a>
+          )}
+        </div>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const Projects = () => {
   const { projects } = usePortfolio();
@@ -86,7 +122,7 @@ const Projects = () => {
         <p className={styles.sectionSubText}>My work</p>
       </div>
 
-      <div className="mt-20 flex flex-wrap gap-7 justify-center">
+      <div className="mt-20 flex flex-wrap gap-7 justify-center items-stretch">
         {projects.slice(0, visibleProjects).map((project) => (
           <ProjectCard key={project.name} {...project} />
         ))}
