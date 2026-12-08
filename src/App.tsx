@@ -35,10 +35,51 @@ const PortfolioHome: React.FC = () => {
 
   useEffect(() => {
     if (!hash) return;
-    const element = document.getElementById(hash.slice(1));
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
+
+    const targetId = decodeURIComponent(hash.slice(1));
+    if (!targetId) return;
+
+    let cancelled = false;
+    let rafId = 0;
+
+    const tryScroll = (): boolean => {
+      if (cancelled) return true;
+      const element = document.getElementById(targetId);
+      if (!element) return false;
+
+      rafId = requestAnimationFrame(() => {
+        if (!cancelled) {
+          element.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+      return true;
+    };
+
+    if (tryScroll()) {
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(rafId);
+      };
     }
+
+    const observer = new MutationObserver(() => {
+      if (tryScroll()) {
+        observer.disconnect();
+      }
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    const timeoutId = window.setTimeout(() => {
+      observer.disconnect();
+    }, 5000);
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      window.clearTimeout(timeoutId);
+      observer.disconnect();
+    };
   }, [hash]);
 
   return (
