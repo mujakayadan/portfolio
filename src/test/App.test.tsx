@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import App from "../App";
@@ -21,6 +21,7 @@ vi.mock("../components/ChatBot", () => ({
 
 describe("App", () => {
   it("renders navbar and hero content", async () => {
+    window.history.pushState({}, "", "/");
     render(<App />);
 
     expect(screen.getAllByText(/Muja Kayadan/).length).toBeGreaterThan(0);
@@ -31,5 +32,27 @@ describe("App", () => {
     expect(await screen.findByTestId("stars-canvas")).toBeInTheDocument();
     expect(await screen.findByText(/Skills\./i)).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Awards" })).toBeInTheDocument();
+  });
+
+  it("scrolls to a lazy-loaded #hash section once mounted on initial load", async () => {
+    const scrollIntoViewMock = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewMock;
+
+    window.history.pushState({}, "", "/#projects");
+    render(<App />);
+
+    const projectsHeading = await screen.findByRole("heading", { name: /Projects\./i });
+    const projectsSection = projectsHeading.closest("section");
+    expect(projectsSection).not.toBeNull();
+    expect(projectsSection?.querySelector("#projects")).not.toBeNull();
+
+    await waitFor(() => {
+      expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: "smooth" });
+    });
+
+    const calledOnProjects = scrollIntoViewMock.mock.instances.some(
+      (instance) => (instance as HTMLElement).id === "projects",
+    );
+    expect(calledOnProjects).toBe(true);
   });
 });
