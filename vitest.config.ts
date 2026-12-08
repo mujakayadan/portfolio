@@ -9,7 +9,7 @@ export default mergeConfig(
       environment: "jsdom",
       setupFiles: ["./src/test/setup.ts"],
       globals: true,
-      exclude: [...configDefaults.exclude, "blog-mujakayadan/**"],
+      exclude: [...configDefaults.exclude, "blog/**"],
     },
   }),
 );
