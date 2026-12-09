@@ -126,7 +126,7 @@ const Navbar = () => {
           </motion.p>
         </button>
 
-        <ul className="list-none hidden sm:flex flex-row gap-10">
+        <ul className="list-none hidden sm:flex flex-row items-center gap-8 lg:gap-10">
           {navLinks.map((nav, index) => (
             <motion.li
               key={nav.id}
@@ -134,15 +134,45 @@ const Navbar = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: index * 0.1 }}
             >
-              <a
-                href={getNavHref(nav)}
-                onClick={(event) => handleNavClick(nav, event)}
-                className={`${
-                  active === nav.title ? "text-white" : "text-secondary"
-                } hover:text-white text-[18px] font-medium cursor-pointer transition-colors duration-300`}
-              >
-                {nav.title}
-              </a>
+              {nav.isExternal ? (
+                <a
+                  href={getNavHref(nav)}
+                  onClick={(event) => handleNavClick(nav, event)}
+                  className="group relative inline-flex items-center p-[1px] rounded-full bg-gradient-to-r from-[#915EFF] to-[#00BFFF] shadow-[0_0_16px_rgba(145,94,255,0.35)] hover:shadow-[0_0_24px_rgba(0,191,255,0.5)] transition-shadow duration-300 cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#050816]/90 group-hover:bg-[#050816]/60 text-white text-[16px] font-semibold transition-colors duration-300">
+                    <span className="relative flex h-2 w-2" aria-hidden="true">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00BFFF] opacity-75" />
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#00BFFF]" />
+                    </span>
+                    <span>{nav.title}</span>
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      className="w-3.5 h-3.5 text-[#00BFFF] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    >
+                      <path
+                        d="M4.5 11.5L11.5 4.5M11.5 4.5H6M11.5 4.5V10"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </a>
+              ) : (
+                <a
+                  href={getNavHref(nav)}
+                  onClick={(event) => handleNavClick(nav, event)}
+                  className={`${
+                    active === nav.title ? "text-white" : "text-secondary"
+                  } hover:text-white text-[18px] font-medium cursor-pointer transition-colors duration-300`}
+                >
+                  {nav.title}
+                </a>
+              )}
             </motion.li>
           ))}
         </ul>
@@ -186,8 +216,21 @@ const Navbar = () => {
                       setToggle(false);
                       handleNavClick(nav, event);
                     }}
+                    className={
+                      nav.isExternal
+                        ? "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#915EFF]/70 bg-gradient-to-r from-[#915EFF]/20 to-[#00BFFF]/20 text-white font-semibold"
+                        : undefined
+                    }
                   >
-                    {nav.title}
+                    {nav.isExternal && (
+                      <span className="h-2 w-2 rounded-full bg-[#00BFFF]" aria-hidden="true" />
+                    )}
+                    <span>{nav.title}</span>
+                    {nav.isExternal && (
+                      <span className="text-[#00BFFF] text-sm" aria-hidden="true">
+                        ↗
+                      </span>
+                    )}
                   </a>
                 </motion.li>
               ))}
