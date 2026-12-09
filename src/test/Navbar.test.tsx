@@ -21,6 +21,10 @@ describe("Navbar", () => {
     const contactLinks = screen.getAllByRole("link", { name: "Contact" });
     expect(contactLinks[0]).toHaveAttribute("href", "#contact");
 
+    const blogLinks = screen.getAllByRole("link", { name: "Blog" });
+    expect(blogLinks[0]).toHaveAttribute("href", "https://blog.mujakayadan.com");
+    expect(blogLinks[0].className).toContain("rounded-full");
+
     expect(screen.getByRole("button", { name: /open navigation menu/i })).toBeInTheDocument();
   });
 
