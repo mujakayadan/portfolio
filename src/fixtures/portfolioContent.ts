@@ -2,25 +2,25 @@ import type { YarbaPortfolioContent } from "../types/yarbaPortfolio";
 
 export const mockYarbaPortfolioContent: YarbaPortfolioContent = {
   personal: {
-    full_name: "Muja Kayadan",
+    fullName: "Muja Kayadan",
     email: "mujakayadan@outlook.com",
     phone: "(641) 233-9607",
     linkedin: "https://www.linkedin.com/in/muja-kayadan/",
     github: "https://github.com/mujakayadan",
     website: "https://mujakayadan.com",
-    profile_picture_url: null,
+    profilePictureUrl: null,
   },
-  career_summary: {
-    job_titles: ["Software Engineer", "Machine Learning Engineer"],
-    default_job_title: "Software Engineer",
-    default_summary:
+  careerSummary: {
+    jobTitles: ["Software Engineer", "Machine Learning Engineer"],
+    defaultJobTitle: "Software Engineer",
+    defaultSummary:
       "I'm a Software Engineer with experience in software development, machine learning, and computer vision.",
-    years_of_experience: "4+",
+    yearsOfExperience: "4+",
   },
-  life_story: null,
-  work_experience: [
+  lifeStory: null,
+  workExperience: [
     {
-      job_title: "AI/ML Engineer",
+      jobTitle: "AI/ML Engineer",
       company: "Tesla Inc.",
       location: "Palo Alto, CA",
       time: "Aug 2025 - Present",
@@ -29,9 +29,9 @@ export const mockYarbaPortfolioContent: YarbaPortfolioContent = {
   ],
   education: [
     {
-      degree_type: "Master's Degree in",
+      degreeType: "Master's Degree in",
       degree: "Computer Science",
-      university_name: "Maharishi International University",
+      universityName: "Maharishi International University",
       time: "2023 - 2025",
       location: "Iowa, USA",
       gpa: "3.83",
@@ -47,7 +47,7 @@ export const mockYarbaPortfolioContent: YarbaPortfolioContent = {
   projects: [
     {
       name: "Yet Another Resume Builder App (YARBA)",
-      bullet_points: ["FastAPI backend with MongoDB and React frontend."],
+      bulletPoints: ["FastAPI backend with MongoDB and React frontend."],
       date: "2024",
       link: "https://www.yarba.app/",
     },

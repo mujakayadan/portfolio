@@ -1,22 +1,22 @@
 export interface YarbaPersonalInfo {
-  full_name: string | null;
+  fullName: string | null;
   email: string | null;
   phone: string | null;
   linkedin: string | null;
   github: string | null;
   website: string | null;
-  profile_picture_url: string | null;
+  profilePictureUrl?: string | null;
 }
 
 export interface YarbaCareerSummary {
-  job_titles: string[];
-  default_job_title: string;
-  default_summary: string;
-  years_of_experience: string;
+  jobTitles: string[];
+  defaultJobTitle: string;
+  defaultSummary: string;
+  yearsOfExperience: string;
 }
 
 export interface YarbaWorkExperience {
-  job_title: string;
+  jobTitle: string;
   company: string;
   location: string;
   time: string;
@@ -24,9 +24,9 @@ export interface YarbaWorkExperience {
 }
 
 export interface YarbaEducation {
-  degree_type: string;
+  degreeType: string;
   degree: string;
-  university_name: string;
+  universityName: string;
   time: string;
   location: string;
   gpa: string;
@@ -40,7 +40,7 @@ export interface YarbaSkillCategory {
 
 export interface YarbaProject {
   name: string;
-  bullet_points: string[];
+  bulletPoints: string[];
   date: string;
   link: string | null;
 }
@@ -59,9 +59,9 @@ export interface YarbaPublication {
 
 export interface YarbaPortfolioContent {
   personal: YarbaPersonalInfo;
-  career_summary: YarbaCareerSummary;
-  life_story: string | null;
-  work_experience: YarbaWorkExperience[];
+  careerSummary: YarbaCareerSummary;
+  lifeStory: string | null;
+  workExperience: YarbaWorkExperience[];
   education: YarbaEducation[];
   skills: YarbaSkillCategory[];
   projects: YarbaProject[];

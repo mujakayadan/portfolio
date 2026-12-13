@@ -19,7 +19,7 @@ describe("fetchPortfolioContent", () => {
     vi.stubEnv("VITE_YARBA_API_URL", "https://api.example.com");
     vi.stubEnv("VITE_YARBA_PORTFOLIO_TOKEN", "pst_test_token");
 
-    const payload = { personal: { full_name: "Test User" } };
+    const payload = { personal: { fullName: "Test User" } };
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
