@@ -5,6 +5,7 @@ import { faComment, faCompress, faExpand, faTimes } from "@fortawesome/free-soli
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 import { chat_background, notificationSound } from "../assets";
+import { trackActivity } from "../services/activityLogger";
 import {
   PortfolioChatApiError,
   type PortfolioChatHistoryMessage,
@@ -153,7 +154,11 @@ const ChatBot = () => {
   };
 
   const toggleChat = () => {
-    setIsOpen(!isOpen);
+    const next = !isOpen;
+    if (next) {
+      trackActivity({ event: "chat_open" });
+    }
+    setIsOpen(next);
     setShowWelcome(false);
   };
 

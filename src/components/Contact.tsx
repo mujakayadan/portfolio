@@ -21,6 +21,7 @@ import Confetti from "react-confetti";
 import { Toaster, toast } from "react-hot-toast";
 import { usePortfolio } from "../context/PortfolioContext";
 import { SectionWrapper } from "../hoc";
+import { trackActivity } from "../services/activityLogger";
 import { styles } from "../styles";
 import { buildContactMailtoUrl } from "../utils/buildContactMailto";
 import { slideIn } from "../utils/motion";
@@ -92,6 +93,7 @@ const Contact = () => {
       visitorEmail: form.email,
       message: form.message,
     });
+    trackActivity({ event: "contact_submit" });
 
     setSuccess(true);
     setForm({ name: "", email: "", message: "" });

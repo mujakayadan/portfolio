@@ -5,6 +5,7 @@ import "./App.css";
 
 import { About, Contact, Hero, Navbar } from "./components";
 import { PortfolioProvider } from "./context/PortfolioContext";
+import { trackActivity } from "./services/activityLogger";
 
 const Education = lazy(() => import("./components/Education"));
 const Experience = lazy(() => import("./components/Experience"));
@@ -119,9 +120,20 @@ const PortfolioHome: React.FC = () => {
   );
 };
 
+const RouteActivityTracker: React.FC = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    trackActivity({ event: "page_view", path: pathname });
+  }, [pathname]);
+
+  return null;
+};
+
 const App: React.FC = () => (
   <PortfolioProvider>
     <BrowserRouter>
+      <RouteActivityTracker />
       <Suspense fallback={null}>
         <Routes>
           <Route path="/" element={<PortfolioHome />} />
