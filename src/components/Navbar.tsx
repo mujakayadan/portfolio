@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { logo } from "../assets";
 import { type NavLink, navLinks } from "../constants";
 import { usePortfolio } from "../context/PortfolioContext";
+import { trackActivity } from "../services/activityLogger";
 import { styles } from "../styles";
 
 const Navbar = () => {
@@ -68,6 +69,7 @@ const Navbar = () => {
     event?.preventDefault();
     setActive(nav.title);
     if (nav.isExternal && nav.path) {
+      trackActivity({ event: "blog_cta_click", target: nav.path });
       window.open(nav.path, "_self");
     } else if (isHomePage) {
       const element = document.getElementById(nav.id);

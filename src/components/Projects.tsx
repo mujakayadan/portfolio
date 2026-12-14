@@ -7,6 +7,7 @@ import { github } from "../assets";
 import type { ProjectEntry } from "../constants";
 import { usePortfolio } from "../context/PortfolioContext";
 import { SectionWrapper } from "../hoc";
+import { trackActivity } from "../services/activityLogger";
 import { styles } from "../styles";
 import { slugify } from "../utils/slugify";
 
@@ -50,7 +51,14 @@ const ProjectCard = ({
             <div className="absolute inset-0 flex justify-end m-3 card-img_hover">
               <button
                 type="button"
-                onClick={() => window.open(source_code_link, "_blank")}
+                onClick={() => {
+                  trackActivity({
+                    event: "project_click",
+                    target: slugify(name),
+                    metadata: { kind: "repo", name },
+                  });
+                  window.open(source_code_link, "_blank");
+                }}
                 className="black-gradient w-10 h-10 rounded-full flex justify-center items-center cursor-pointer border-0"
                 aria-label={`View ${name} source code`}
               >
@@ -68,6 +76,13 @@ const ProjectCard = ({
           {showReadMore && (
             <Link
               to={`/projects/${slugify(name)}`}
+              onClick={() =>
+                trackActivity({
+                  event: "project_click",
+                  target: slugify(name),
+                  metadata: { kind: "detail", name },
+                })
+              }
               className="mt-2 inline-flex items-center gap-1 text-[14px] font-medium text-[#915EFF] hover:text-white transition-colors self-start"
             >
               Read more →
@@ -89,6 +104,13 @@ const ProjectCard = ({
               href={live_project_link}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() =>
+                trackActivity({
+                  event: "project_click",
+                  target: slugify(name),
+                  metadata: { kind: "live", name },
+                })
+              }
               className="inline-block mt-3"
             >
               <button
