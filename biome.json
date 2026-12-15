@@ -12,7 +12,7 @@
       "!dist",
       "!public",
       "!src/assets/**/*.svg",
-      "!blog-mujakayadan",
+      "!blog",
       "!**/*.md",
       "!**/*.MD",
       "!**/*.yml",
