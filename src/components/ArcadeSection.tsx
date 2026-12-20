@@ -10,7 +10,7 @@ export type ArcadeTabId = "loss-golf" | "firewall" | "dijkstra" | "bst" | "trivi
 
 export interface ArcadeSectionProps {
   defaultTab?: ArcadeTabId;
-  embedded?: boolean;
+
   content: YarbaPortfolioContent | null;
 }
 
@@ -63,7 +63,7 @@ const TRIVIA_TAB: TabDef = {
 
 export function ArcadeSection({
   defaultTab = "loss-golf",
-  embedded = false,
+
   content,
 }: ArcadeSectionProps) {
   const hasTrivia = useMemo(() => buildTriviaQuestions(content).length > 0, [content]);
@@ -75,9 +75,7 @@ export function ArcadeSection({
   return (
     <section
       aria-label="MUJA//OS Control-Plane Arcade"
-      className={`rounded-2xl border border-slate-800/90 bg-[#070B14] text-slate-100 shadow-2xl ${
-        embedded ? "p-4 sm:p-6" : "p-5 sm:p-8"
-      }`}
+      className={`rounded-2xl border border-slate-800/90 bg-[#070B14] text-slate-100 shadow-2xl p-5 sm:p-8`}
     >
       {/* Top Bar */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/90 pb-5">
@@ -95,21 +93,12 @@ export function ArcadeSection({
           </p>
         </div>
 
-        {embedded ? (
-          <a
-            href="/arcade"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0B1120] px-3.5 py-2 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#00E5FF]/60 hover:text-[#00E5FF]"
-          >
-            Open Fullscreen Arcade ↗
-          </a>
-        ) : (
-          <a
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0B1120] px-3.5 py-2 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#00E5FF]/60 hover:text-[#00E5FF]"
-          >
-            ← Back to Portfolio
-          </a>
-        )}
+        <a
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#0B1120] px-3.5 py-2 font-mono text-xs font-semibold text-slate-200 transition hover:border-[#00E5FF]/60 hover:text-[#00E5FF]"
+        >
+          ← Back to Portfolio
+        </a>
       </div>
 
       {/* Tabs */}

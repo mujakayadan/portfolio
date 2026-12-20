@@ -300,7 +300,7 @@ describe("fetchPublicRepos", () => {
       makeRepo({ name: "forked-repo", fork: true }),
     ];
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(JSON.stringify(payload), {
+      new Response(JSON.stringify(payload.map((repo) => ({ ...repo, owner: { id: 1 } }))), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       }),
@@ -311,6 +311,7 @@ describe("fetchPublicRepos", () => {
       "https://api.github.com/users/adalovelace/repos?per_page=100&sort=pushed",
       expect.objectContaining({ method: "GET" }),
     );
+    expect(result[0]).not.toHaveProperty("owner");
     expect(result.map((r) => r.name)).toEqual(["own-repo"]);
   });
 

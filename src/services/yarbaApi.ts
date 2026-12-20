@@ -36,7 +36,40 @@ export async function fetchPortfolioContent(
       signal: controller.signal,
     });
     if (!response.ok) return null;
-    return (await response.json()) as YarbaPortfolioContent;
+    const {
+      personal,
+      career_summary,
+      life_story,
+      work_experience,
+      education,
+      skills,
+      projects,
+      awards,
+      publications,
+    } = (await response.json()) as YarbaPortfolioContent;
+    if (
+      !personal ||
+      typeof personal !== "object" ||
+      ![work_experience, education, skills, projects, awards, publications].every(Array.isArray) ||
+      projects.some(
+        (project) => typeof project?.name !== "string" || !Array.isArray(project.bullet_points),
+      ) ||
+      skills.some((group) => typeof group?.category !== "string" || !Array.isArray(group.skills)) ||
+      work_experience.some((job) => !Array.isArray(job?.responsibilities)) ||
+      education.some((degree) => !Array.isArray(degree?.transcript))
+    )
+      return null;
+    return {
+      personal,
+      career_summary,
+      life_story,
+      work_experience,
+      education,
+      skills,
+      projects,
+      awards,
+      publications,
+    };
   } catch {
     return null;
   } finally {

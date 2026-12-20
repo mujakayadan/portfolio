@@ -118,6 +118,7 @@ jobs:
       - name: Build
         run: pnpm --dir portfolio run build
         env:
+          PUBLIC_CALL_API_URL: ${{ vars.PUBLIC_CALL_API_URL }}
           PUBLIC_YARBA_API_URL: ${{ secrets.PUBLIC_YARBA_API_URL }}
           PUBLIC_YARBA_PORTFOLIO_SUBDOMAIN: ${{ secrets.PUBLIC_YARBA_PORTFOLIO_SUBDOMAIN }}
           PUBLIC_YARBA_PORTFOLIO_TOKEN: ${{ secrets.PUBLIC_YARBA_PORTFOLIO_TOKEN }}

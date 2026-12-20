@@ -121,14 +121,6 @@ function buildBootEntry(content: YarbaPortfolioContent | null, repos: GithubRepo
   };
 }
 
-function safeAvatarSrc(raw: string | null | undefined): string {
-  const httpUrl = safeHttpUrl(raw);
-  if (httpUrl) return httpUrl;
-  const trimmed = typeof raw === "string" ? raw.trim() : "";
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
-  return "/logo.webp";
-}
-
 function dispatchCallEvent(): void {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("muja:call"));
@@ -153,7 +145,7 @@ export const TerminalHero = ({ content, repos, paperCount }: TerminalHeroProps) 
   const personal = content?.personal ?? null;
   const githubUrl = safeHttpUrl(personal?.github);
   const linkedinUrl = safeHttpUrl(personal?.linkedin);
-  const avatarSrc = safeAvatarSrc(personal?.profile_picture_url);
+
   const summaryText = content?.career_summary?.default_summary.trim() || null;
 
   const executeCommand = (rawCommand: string) => {
@@ -393,6 +385,7 @@ export const TerminalHero = ({ content, repos, paperCount }: TerminalHeroProps) 
         },
       ];
     } else if (cmd === "sudo hire muja") {
+      inputRef.current?.closest("dialog")?.close();
       const contactEl = typeof document !== "undefined" ? document.getElementById("contact") : null;
       if (contactEl && typeof contactEl.scrollIntoView === "function") {
         contactEl.scrollIntoView({ behavior: "smooth" });
@@ -475,241 +468,113 @@ export const TerminalHero = ({ content, repos, paperCount }: TerminalHeroProps) 
     }
   };
 
-  const displayName = facts?.fullName || "MUJA//OS";
-  const displayHeadline = facts?.headlineTitle || "control-plane offline";
-  const topLanguage = facts?.topLanguages[0]?.language || null;
-
   return (
-    <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-14 sm:pb-20">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-        {/* Left column: live identity & control-plane telemetry */}
-        <div className="lg:col-span-6 space-y-6">
-          <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-full border border-[#00E5FF]/30 bg-[#0B1120]/80 backdrop-blur-sm font-mono text-[11px] tracking-wider text-[#00E5FF]">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                content
-                  ? "bg-[#10B981] shadow-[0_0_8px_#10B981]"
-                  : "bg-amber-400 shadow-[0_0_8px_#F59E0B]"
-              }`}
-            />
-            <span>
-              {content ? "MUJA//OS // CONTROL PLANE ONLINE" : "MUJA//OS // SNAPSHOT DEGRADED"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <div className="relative shrink-0">
-              <div className="absolute -inset-0.5 rounded-full bg-gradient-to-tr from-[#00E5FF] via-[#8B5CF6] to-[#10B981] opacity-75 blur-[2px]" />
-              <img
-                src={avatarSrc}
-                alt={displayName}
-                width={76}
-                height={76}
-                className="relative w-16 h-16 sm:w-[76px] sm:h-[76px] rounded-full object-cover border border-[#070B14] bg-[#0B1120]"
-              />
-            </div>
-            <div>
-              <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-slate-50 leading-[1.08]">
-                {displayName}
-              </h1>
-              <p className="mt-1.5 font-mono text-xs sm:text-sm text-[#00E5FF] tracking-wide">
-                {displayHeadline}
-              </p>
-            </div>
-          </div>
-
-          {summaryText && (
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-              {summaryText}
-            </p>
-          )}
-
-          {/* Telemetry strip sourced strictly from YARBA + GitHub */}
-          <div className="grid grid-cols-3 gap-3 max-w-md pt-1">
-            <div className="rounded-lg border border-slate-800/90 bg-[#0B1120]/75 backdrop-blur-sm px-3 py-2.5">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                Uptime
-              </div>
-              <div className="mt-0.5 font-mono text-lg font-semibold text-[#10B981]">
-                {facts?.yearsOfExperience ? `${facts.yearsOfExperience} yr` : "—"}
-              </div>
-            </div>
-            <div className="rounded-lg border border-slate-800/90 bg-[#0B1120]/75 backdrop-blur-sm px-3 py-2.5">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                Roles
-              </div>
-              <div className="mt-0.5 font-mono text-lg font-semibold text-[#00E5FF]">
-                {facts ? `${facts.roleCount}` : "—"}
-              </div>
-            </div>
-            <div className="rounded-lg border border-slate-800/90 bg-[#0B1120]/75 backdrop-blur-sm px-3 py-2.5">
-              <div className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                Public Repos
-              </div>
-              <div className="mt-0.5 font-mono text-lg font-semibold text-[#A78BFA]">
-                {ownRepos.length}
-              </div>
-            </div>
-          </div>
-
-          {topLanguage && (
-            <p className="font-mono text-[11px] text-slate-400">
-              Primary repo language: <span className="text-slate-200">{topLanguage}</span>
-              {facts?.companyCount ? ` · ${facts.companyCount} companies indexed` : ""}
-            </p>
-          )}
-
-          {/* Primary actions */}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={dispatchCallEvent}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#00E5FF] text-[#070B14] font-mono text-xs font-semibold tracking-wide hover:bg-[#38EDFF] transition-colors shadow-[0_0_20px_rgba(0,229,255,0.22)] cursor-pointer"
-            >
-              <span>INIT_CALL</span>
-            </button>
-            <a
-              href="/system"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#8B5CF6]/60 bg-[#8B5CF6]/15 text-slate-100 font-mono text-xs font-semibold tracking-wide hover:bg-[#8B5CF6]/25 transition-colors"
-            >
-              <span>TRACE_SYSTEM</span>
-            </a>
-            {githubUrl && (
-              <a
-                href={githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700/80 bg-[#0B1120]/80 text-slate-200 font-mono text-xs hover:border-[#00E5FF]/50 hover:text-[#00E5FF] transition-colors"
-              >
-                GitHub
-              </a>
-            )}
-            {linkedinUrl && (
-              <a
-                href={linkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-700/80 bg-[#0B1120]/80 text-slate-200 font-mono text-xs hover:border-[#00E5FF]/50 hover:text-[#00E5FF] transition-colors"
-              >
-                LinkedIn
-              </a>
-            )}
-          </div>
+    <div className="rounded-xl border border-[#00E5FF]/25 bg-[#0B1120]/85 backdrop-blur-md shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_0_1px_rgba(139,92,246,0.12)] overflow-hidden">
+      {/* Terminal window chrome */}
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-800/90 bg-[#070B14]/80">
+        <div className="flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]/80" />
+          <span className="ml-2 font-mono text-[11px] text-slate-400">{PROMPT}:~</span>
         </div>
-
-        {/* Right column: interactive control-plane CLI */}
-        <div className="lg:col-span-6">
-          <div className="rounded-xl border border-[#00E5FF]/25 bg-[#0B1120]/85 backdrop-blur-md shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_0_1px_rgba(139,92,246,0.12)] overflow-hidden">
-            {/* Terminal window chrome */}
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-slate-800/90 bg-[#070B14]/80">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#10B981]/80" />
-                <span className="ml-2 font-mono text-[11px] text-slate-400">{PROMPT}:~</span>
-              </div>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-[#00E5FF]/80">
-                {"control-plane // tty0"}
-              </span>
-            </div>
-
-            {/* Output log */}
-            <div
-              ref={outputRef}
-              aria-live="polite"
-              className="h-60 sm:h-64 overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed space-y-3 scifi-scrollbar"
-            >
-              {entries.length === 0 ? (
-                <p className="text-slate-500">
-                  Buffer cleared. Type <span className="text-[#00E5FF]">help</span> to inspect
-                  available commands.
-                </p>
-              ) : (
-                entries.map((entry) => (
-                  <div key={entry.id} className="space-y-1">
-                    <div className="flex items-center gap-2 text-slate-400">
-                      <span className="text-[#10B981]">{PROMPT}$</span>
-                      <span className="text-slate-100">{entry.command}</span>
-                    </div>
-                    <div className="pl-4 space-y-0.5 whitespace-pre-wrap">
-                      {entry.lines.map((line) => {
-                        if (!line.href) {
-                          return (
-                            <div key={line.id} className={toneClass(line.tone)}>
-                              {line.text}
-                            </div>
-                          );
-                        }
-                        const isExternal = safeHttpUrl(line.href) !== null;
-                        return (
-                          <div key={line.id}>
-                            <a
-                              href={line.href}
-                              target={isExternal ? "_blank" : undefined}
-                              rel={isExternal ? "noopener noreferrer" : undefined}
-                              className={`${toneClass(line.tone)} underline decoration-current/40 underline-offset-2 hover:decoration-current`}
-                            >
-                              {line.text}
-                            </a>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-
-            {/* Quick-action command chips */}
-            <div className="px-4 py-2 border-t border-slate-800/80 bg-[#070B14]/60 flex flex-wrap gap-1.5">
-              {QUICK_COMMANDS.map((cmd) => (
-                <button
-                  key={cmd}
-                  type="button"
-                  onClick={() => {
-                    executeCommand(cmd);
-                    inputRef.current?.focus();
-                  }}
-                  className="px-2 py-0.5 rounded border border-slate-700/80 bg-[#0B1120] font-mono text-[11px] text-slate-300 hover:border-[#00E5FF]/60 hover:text-[#00E5FF] transition-colors cursor-pointer"
-                >
-                  {cmd}
-                </button>
-              ))}
-            </div>
-
-            {/* Interactive CLI prompt */}
-            <form
-              onSubmit={handleSubmit}
-              className="flex items-center gap-2 px-4 py-2.5 border-t border-slate-800/90 bg-[#070B14]/90"
-            >
-              <label htmlFor="terminal-hero-input" className="sr-only">
-                Interactive terminal command
-              </label>
-              <span className="font-mono text-xs text-[#10B981] select-none shrink-0">
-                {PROMPT}$
-              </span>
-              <input
-                ref={inputRef}
-                id="terminal-hero-input"
-                type="text"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="help | git log | repos | trace | call"
-                autoComplete="off"
-                spellCheck={false}
-                className="flex-1 min-w-0 bg-transparent font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="px-2.5 py-1 rounded bg-[#00E5FF]/15 border border-[#00E5FF]/40 font-mono text-[11px] text-[#00E5FF] hover:bg-[#00E5FF]/25 transition-colors cursor-pointer"
-              >
-                RUN
-              </button>
-            </form>
-          </div>
-        </div>
+        <span className="font-mono text-[10px] uppercase tracking-widest text-[#00E5FF]/80">
+          {"control-plane // tty0"}
+        </span>
       </div>
+
+      {/* Output log */}
+      <div
+        ref={outputRef}
+        aria-live="polite"
+        className="h-60 sm:h-64 overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed space-y-3 scifi-scrollbar"
+      >
+        {entries.length === 0 ? (
+          <p className="text-slate-500">
+            Buffer cleared. Type <span className="text-[#00E5FF]">help</span> to inspect available
+            commands.
+          </p>
+        ) : (
+          entries.map((entry) => (
+            <div key={entry.id} className="space-y-1">
+              <div className="flex items-center gap-2 text-slate-400">
+                <span className="text-[#10B981]">{PROMPT}$</span>
+                <span className="text-slate-100">{entry.command}</span>
+              </div>
+              <div className="pl-4 space-y-0.5 whitespace-pre-wrap">
+                {entry.lines.map((line) => {
+                  if (!line.href) {
+                    return (
+                      <div key={line.id} className={toneClass(line.tone)}>
+                        {line.text}
+                      </div>
+                    );
+                  }
+                  const isExternal = safeHttpUrl(line.href) !== null;
+                  return (
+                    <div key={line.id}>
+                      <a
+                        href={line.href}
+                        target={isExternal ? "_blank" : undefined}
+                        rel={isExternal ? "noopener noreferrer" : undefined}
+                        className={`${toneClass(line.tone)} underline decoration-current/40 underline-offset-2 hover:decoration-current`}
+                      >
+                        {line.text}
+                      </a>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* Quick-action command chips */}
+      <div className="px-4 py-2 border-t border-slate-800/80 bg-[#070B14]/60 flex flex-wrap gap-1.5">
+        {QUICK_COMMANDS.map((cmd) => (
+          <button
+            key={cmd}
+            type="button"
+            onClick={() => {
+              executeCommand(cmd);
+              inputRef.current?.focus();
+            }}
+            className="px-2 py-0.5 rounded border border-slate-700/80 bg-[#0B1120] font-mono text-[11px] text-slate-300 hover:border-[#00E5FF]/60 hover:text-[#00E5FF] transition-colors cursor-pointer"
+          >
+            {cmd}
+          </button>
+        ))}
+      </div>
+
+      {/* Interactive CLI prompt */}
+      <form
+        onSubmit={handleSubmit}
+        className="flex items-center gap-2 px-4 py-2.5 border-t border-slate-800/90 bg-[#070B14]/90"
+      >
+        <label htmlFor="terminal-hero-input" className="sr-only">
+          Interactive terminal command
+        </label>
+        <span className="font-mono text-xs text-[#10B981] select-none shrink-0">{PROMPT}$</span>
+        <input
+          ref={inputRef}
+          id="terminal-hero-input"
+          type="text"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="help | git log | repos | trace | call"
+          autoComplete="off"
+          spellCheck={false}
+          className="flex-1 min-w-0 bg-transparent font-mono text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none"
+        />
+        <button
+          type="submit"
+          className="px-2.5 py-1 rounded bg-[#00E5FF]/15 border border-[#00E5FF]/40 font-mono text-[11px] text-[#00E5FF] hover:bg-[#00E5FF]/25 transition-colors cursor-pointer"
+        >
+          RUN
+        </button>
+      </form>
     </div>
   );
 };

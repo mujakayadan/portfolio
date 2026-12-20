@@ -4,7 +4,7 @@
 
 ## Surfaces
 
-- **Portfolio (`/`)**: Obsidian control-plane view hydrated from live YARBA `snake_case` content and GitHub public repositories, with an interactive terminal hero, ambient service animations, and the `ops-persona` incoming-call chat interface.
+- **Portfolio (`/`)** highlights three YARBA projects, with a searchable index of the full collection, recent GitHub repositories, and links to research. Visitors can explore a rotating mathematical ribbon, open the keyboard terminal, or join an AI video call. Games run on `/arcade`.
 - **System Topology (`/system`)**: Interactive architecture explainer mapping YARBA API endpoints, the 10 upstream paper repositories, Zenodo DOIs, GitHub public repos, zero-dep LaTeX AST ingestion, Astro 7 SSG, AWS S3 + CloudFront edge delivery, and end-to-end request tracing.
 - **CS Arcade (`/arcade`)**: Interactive engineering lab featuring original browser experiments and live YARBA-driven trivia.
 - **Research Papers & Blog (`/papers`, `/papers/<slug>`, `/posts/<slug>`)**: Warm editorial reading surface with full-text LaTeX-to-Markdown conversion (`scripts/latex-ast.mjs`, `scripts/import-papers.mjs`), KaTeX math rendering, BibTeX & DOI extraction, PDF figures (`poppler-utils`), and Google Scholar `citation_*` metadata.
@@ -12,7 +12,7 @@
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Current-state topology, Mermaid diagrams, API contracts, and edge config.
-- [`docs/TODO.md`](docs/TODO.md) — Roadmap for GitHub-augmented YARBA chat, live voice endpoint, telemetry proxy, `blog.mujakayadan.com` 301 redirect, and repo archival.
+- [`docs/TODO.md`](docs/TODO.md) — Roadmap for GitHub-augmented YARBA chat, voice evaluation, telemetry proxy, `blog.mujakayadan.com` 301 redirect, and repo archival.
 - [`infra/cloudfront-telemetry-proxy.md`](infra/cloudfront-telemetry-proxy.md) — Exact AWS CloudFront `/_t` telemetry proxy and `blog.mujakayadan.com` `301` redirect runbook.
 
 ## Local Development
@@ -24,6 +24,14 @@ pnpm run dev
 ```
 
 The Plenum study comes from `../plenum/paper` or `PLENUM_PAPER_DIR`. CI and deployment check out `mujakayadan/feat/experiment-papers` from `mujakayadan/plenum`. Publishing a paper update there dispatches `paper-updated` to this repository.
+
+## Project demos and AI calls
+
+Select a demo below a featured project to try an occupancy grid on a synthetic wall scan, rank real portfolio bullets by keyword overlap, or solve a pinned-rook chess puzzle. Each demo includes a narrated tour. The browser uses a silent studio video and a sheet of twelve mouth positions driven by predicted phonemes, word timing and measured audio energy. To regenerate tracks, install FFmpeg and run `uv run --with cmudict==1.1.3 python scripts/align-speech.py`. Local builds without `PUBLIC_CALL_API_URL` support tours and YARBA text chat.
+
+**Talk** requests the microphone for one question. A pause, **Send now**, or 15 seconds ends recording. Hiding the tab or hanging up discards an active recording. The production API sends speech to ElevenLabs and can send questions to Amazon Bedrock. The app keeps quota counters only. Provider processing policies apply. The browser plays an approved voice clip and shows captions. Some detailed answers appear as text with a spoken introduction.
+
+Run `uv run --with boto3==1.45.5 python -B -m unittest discover -s infra/call` from the repository root. Deploy the API separately with `uv run --with boto3==1.45.5 python infra/call/deploy.py` using AWS credentials, YARBA_PORTFOLIO_TOKEN and, on initial setup, ELEVENLABS_API_KEY. Set the GitHub Actions variable PUBLIC_CALL_API_URL to the printed endpoint. Only the production origins are enabled. See [service limits](docs/ARCHITECTURE.md).
 
 ## Verification
 

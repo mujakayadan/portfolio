@@ -103,8 +103,6 @@ describe("TerminalHero", () => {
 
     expect(screen.queryByText(/indexed publications/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/\b12\b/)).not.toBeInTheDocument();
-    expect(screen.getByText("6+ yr")).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
   });
 
   it("supports whoami, uptime, ps, git log, ls projects, cat, repos, skills, trace, and papers", () => {
@@ -155,15 +153,14 @@ describe("TerminalHero", () => {
     expect(screen.getByRole("link", { name: /\/papers/ })).toHaveAttribute("href", "/papers");
   });
 
-  it("dispatches muja:call custom event from the call command and button", () => {
+  it("dispatches muja:call custom event from the call command", () => {
     const listener = vi.fn();
     window.addEventListener("muja:call", listener);
 
     render(<TerminalHero content={sampleContent} repos={sampleRepos} paperCount={12} />);
     runCommand("call");
-    fireEvent.click(screen.getByRole("button", { name: "INIT_CALL" }));
 
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener).toHaveBeenCalledTimes(1);
     window.removeEventListener("muja:call", listener);
   });
 
@@ -221,7 +218,7 @@ describe("TerminalHero", () => {
     expect(screen.getByText(/sh: wat: command not found\./)).toBeInTheDocument();
   });
 
-  it("sanitizes unsafe API-sourced URLs and protocol-relative avatars", () => {
+  it("sanitizes unsafe API-sourced URLs", () => {
     const unsafeContent: YarbaPortfolioContent = {
       ...sampleContent,
       personal: {
@@ -249,7 +246,6 @@ describe("TerminalHero", () => {
 
     render(<TerminalHero content={unsafeContent} repos={unsafeRepos} paperCount={12} />);
 
-    expect(screen.getByRole("img", { name: "Ada Lovelace" })).toHaveAttribute("src", "/logo.webp");
     expect(screen.queryByRole("link", { name: "GitHub" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "LinkedIn" })).not.toBeInTheDocument();
 
