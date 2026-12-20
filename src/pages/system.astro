@@ -1,0 +1,79 @@
+---
+import { SystemMap } from "../components/system/SystemMap";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="System Architecture — MUJA//OS"
+  description="Interactive control-plane topology of mujakayadan.com: YARBA API contracts, 9 upstream LaTeX paper repositories, zero-dep AST ingestion, Astro 7 SSG, AWS S3 & CloudFront edge routing, and ops-persona assets."
+  site="portfolio"
+  activeSection="system"
+>
+  <div class="bg-[#070B14] min-h-[calc(100vh-8rem)] py-8 sm:py-12 scifi-grid-bg">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <header class="space-y-3 max-w-3xl">
+        <div class="telemetry-badge">
+          <span class="h-1.5 w-1.5 rounded-full bg-[#00E5FF]" aria-hidden="true"></span>
+          <span>MUJA//OS // SYSTEM TOPOLOGY</span>
+        </div>
+        <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-slate-100 tracking-tight">
+          Live Control-Plane Architecture
+        </h1>
+        <p class="text-sm sm:text-base text-slate-400 leading-relaxed">
+          Every upstream repository, API contract, build gate, and edge route backing
+          <code class="font-mono text-[#67E8F9] mx-1">mujakayadan.com</code> — rendered as an
+          interactive pipeline. Inspect any node or trace a packet across the stack.
+        </p>
+      </header>
+
+      <SystemMap client:load />
+
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+        <article class="scifi-panel rounded-xl p-5 space-y-2">
+          <p class="font-mono text-[10px] uppercase tracking-wider text-[#00E5FF]">
+            01 // API CONTRACT
+          </p>
+          <h2 class="text-base font-semibold text-slate-100">Typed YARBA Contracts</h2>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Content (<code class="font-mono text-slate-300">YarbaPortfolioContent</code>) and
+            chat payloads use <code class="font-mono text-slate-300">snake_case</code>, while
+            <code class="font-mono text-slate-300">PopularArticleItem</code>
+            (<code class="font-mono text-slate-300">pdfDownloads</code>,
+            <code class="font-mono text-slate-300">doiClicks</code>,
+            <code class="font-mono text-slate-300">repoClicks</code>) and telemetry
+            <code class="font-mono text-slate-300">sessionId</code> use
+            <code class="font-mono text-slate-300">camelCase</code>. Telemetry routes via
+            <code class="font-mono text-slate-300">PUBLIC_TELEMETRY_PROXY_PATH</code> when
+            configured, and schema drift checks run through
+            <code class="font-mono text-slate-300">scripts/generate-yarba-types.mjs</code>.
+          </p>
+        </article>
+
+        <article class="scifi-panel rounded-xl p-5 space-y-2">
+          <p class="font-mono text-[10px] uppercase tracking-wider text-[#8B5CF6]">
+            02 // RESEARCH CI
+          </p>
+          <h2 class="text-base font-semibold text-slate-100">Reusable LaTeX Gate</h2>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            All 9 upstream paper repos run <code class="font-mono text-slate-300">validate-paper-reusable</code> on
+            pull requests and trigger <code class="font-mono text-slate-300">notify-paper-updated</code> dispatches
+            into Astro 7 SSG with KaTeX throwOnError checks.
+          </p>
+        </article>
+
+        <article class="scifi-panel rounded-xl p-5 space-y-2">
+          <p class="font-mono text-[10px] uppercase tracking-wider text-[#10B981]">
+            03 // EDGE DELIVERY
+          </p>
+          <h2 class="text-base font-semibold text-slate-100">S3 + CloudFront</h2>
+          <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+            Static builds sync to S3 behind CloudFront <code class="font-mono text-slate-300">E1P8GRHWEERZVK</code> with
+            <code class="font-mono text-slate-300">mujakayadan-dir-index</code>, plus documented
+            <code class="font-mono text-slate-300">/_t</code> telemetry proxy and
+            <code class="font-mono text-slate-300">blog.mujakayadan.com</code> 301 redirect.
+          </p>
+        </article>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

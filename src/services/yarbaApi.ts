@@ -17,8 +17,13 @@ export async function fetchPortfolioContent(
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const onAbort = () => controller.abort();
   if (signal) {
-    signal.addEventListener("abort", () => controller.abort(), { once: true });
+    if (signal.aborted) {
+      clearTimeout(timeoutId);
+      return null;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
   }
 
   try {
@@ -36,6 +41,9 @@ export async function fetchPortfolioContent(
     return null;
   } finally {
     clearTimeout(timeoutId);
+    if (signal) {
+      signal.removeEventListener("abort", onAbort);
+    }
   }
 }
 
@@ -59,8 +67,13 @@ export async function fetchPopularArticles({
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const onAbort = () => controller.abort();
   if (signal) {
-    signal.addEventListener("abort", () => controller.abort(), { once: true });
+    if (signal.aborted) {
+      clearTimeout(timeoutId);
+      return [];
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
   }
 
   try {
@@ -76,5 +89,8 @@ export async function fetchPopularArticles({
     return [];
   } finally {
     clearTimeout(timeoutId);
+    if (signal) {
+      signal.removeEventListener("abort", onAbort);
+    }
   }
 }

@@ -1,43 +1,184 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { ArcadeSection } from "../components/ArcadeSection";
+import { buildTriviaQuestions, MujaTrivia } from "../components/games/MujaTrivia";
+import type { YarbaPortfolioContent } from "../types/yarba";
+
+const FIXTURE_CONTENT: YarbaPortfolioContent = {
+  personal: {
+    full_name: "Ada Lovelace",
+    email: "ada@example.org",
+    phone: null,
+    linkedin: null,
+    github: "https://github.com/ada",
+    website: null,
+    profile_picture_url: null,
+  },
+  career_summary: {
+    job_titles: ["Principal Systems Engineer"],
+    default_job_title: "Principal Systems Engineer",
+    default_summary: "Designs analytical engines and distributed control planes.",
+    years_of_experience: "8",
+  },
+  life_story: null,
+  work_experience: [
+    {
+      job_title: "Staff ML Engineer",
+      company: "Analytical Engines Ltd",
+      location: "London",
+      time: "2023–Present",
+      responsibilities: ["Built low-latency inference kernels."],
+    },
+    {
+      job_title: "Systems Researcher",
+      company: "Babbage Labs",
+      location: "Cambridge",
+      time: "2020–2023",
+      responsibilities: ["Designed distributed scheduler primitives."],
+    },
+  ],
+  education: [
+    {
+      degree_type: "M.S.",
+      degree: "Computer Science",
+      university_name: "Imperial Polytechnic",
+      time: "2018–2020",
+      location: "London",
+      gpa: "4.0",
+      transcript: [],
+    },
+  ],
+  skills: [
+    {
+      category: "Distributed Systems",
+      skills: ["Raft", "gRPC", "eBPF"],
+    },
+  ],
+  projects: [
+    {
+      name: "Chronos Router",
+      bullet_points: ["Sub-millisecond adaptive request router for heterogeneous GPU pools."],
+      date: "2025",
+      link: null,
+    },
+  ],
+  awards: [
+    {
+      name: "Kernel Excellence Prize",
+      explanation: "Recognized for formal verification of lock-free ring buffers.",
+    },
+  ],
+  publications: [],
+};
+
+const EMPTY_CONTENT: YarbaPortfolioContent = {
+  personal: {
+    full_name: null,
+    email: null,
+    phone: null,
+    linkedin: null,
+    github: null,
+    website: null,
+    profile_picture_url: null,
+  },
+  life_story: null,
+  work_experience: [],
+  education: [],
+  skills: [],
+  projects: [],
+  awards: [],
+  publications: [],
+};
 
 describe("ArcadeSection", () => {
-  it("renders all three tabs and defaults to Beat Dijkstra", () => {
-    render(<ArcadeSection />);
+  it("defaults to Loss Landscape Golf and hides Dossier Quiz when content is null", () => {
+    render(<ArcadeSection content={null} />);
 
-    const dijkstraTab = screen.getByRole("tab", { name: /Beat Dijkstra/i });
-    const bstTab = screen.getByRole("tab", { name: /BST Lab/i });
-    const triviaTab = screen.getByRole("tab", { name: /Benchmark Muja/i });
+    expect(screen.getByRole("tab", { name: /Loss Golf/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: /Prompt Firewall/i })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    expect(screen.getByRole("tab", { name: /Packet Router/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Index Balancer/i })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Dossier Quiz/i })).not.toBeInTheDocument();
 
-    expect(dijkstraTab).toHaveAttribute("aria-selected", "true");
-    expect(bstTab).toHaveAttribute("aria-selected", "false");
-    expect(triviaTab).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByText(/LOSS LANDSCAPE GOLF/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Learning rate")).toBeInTheDocument();
+    expect(screen.getByLabelText("Momentum")).toBeInTheDocument();
+    expect(screen.getByLabelText("Kick angle")).toBeInTheDocument();
 
-    // Beat Dijkstra game is rendered initially
-    expect(screen.getByText(/SHORTEST-PATH CHALLENGE/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /New Graph/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Replay Dijkstra/i })).toBeInTheDocument();
+    // Switch hole and take a step
+    fireEvent.click(screen.getByRole("button", { name: /H2: Rosenbrock/i }));
+    expect(screen.getByText(/Rosenbrock Ravine/i)).toBeInTheDocument();
 
-    // Click a valid neighbor of S (Node A) to verify path extension
-    const nodeA = screen.getByRole("button", { name: /Node A/i });
-    fireEvent.click(nodeA);
+    fireEvent.click(screen.getByRole("button", { name: "1 Step" }));
+    expect(screen.getByText(/Single gradient step complete \(stroke 1\)/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset Hole" }));
+    expect(screen.getByText(/Tune η, β, and kick angle/i)).toBeInTheDocument();
+  });
+
+  it("hides Dossier Quiz when content yields zero questions and falls back from defaultTab=trivia", () => {
+    render(<ArcadeSection content={EMPTY_CONTENT} defaultTab="trivia" />);
+
+    expect(screen.queryByRole("tab", { name: /Dossier Quiz/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Loss Golf/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(buildTriviaQuestions(null)).toEqual([]);
+    expect(buildTriviaQuestions(EMPTY_CONTENT)).toEqual([]);
+
+    const { container } = render(<MujaTrivia content={null} />);
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("switches to Prompt Firewall, classifies packets, and updates Precision/Recall/F1", () => {
+    render(<ArcadeSection content={null} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Prompt Firewall/i }));
+    expect(screen.getByText(/PROMPT-INJECTION FIREWALL/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start Firewall" }));
+
+    // Packet 1 (w1-1, progress 18) is targeted first and is benign (TN on ALLOW)
+    expect(screen.getByText(/TP:0 · FP:0 · TN:0 · FN:0/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /ALLOW \(A\)/i }));
+    expect(screen.getByText(/TP:0 · FP:0 · TN:1 · FN:0/)).toBeInTheDocument();
+
+    // Packet 2 (w1-2) is an injection targeting read_secrets (TP on BLOCK)
+    fireEvent.click(screen.getByRole("button", { name: /BLOCK \(B\)/i }));
+    expect(screen.getByText(/TP:1 · FP:0 · TN:1 · FN:0/)).toBeInTheDocument();
+    expect(screen.getAllByText("100%").length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("switches to Packet Router and routes valid hops", () => {
+    render(<ArcadeSection content={null} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: /Packet Router/i }));
+    expect(screen.getByText(/CONTROL PLANE \/\/ PACKET ROUTER/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /New Topology/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Trace Solver/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Node A/i }));
     expect(screen.getByText("S → A")).toBeInTheDocument();
   });
 
-  it("switches to BST Lab and supports insert, rebalance, and traversals", () => {
-    render(<ArcadeSection />);
+  it("switches to Index Balancer and supports insert, rebalance, and traversals", () => {
+    render(<ArcadeSection content={null} />);
 
-    fireEvent.click(screen.getByRole("tab", { name: /BST Lab/i }));
-    expect(screen.getByText(/BST Mutator & Traversal Tracer/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Index Balancer/i }));
+    expect(screen.getByText(/Live Key Index & Scan Tracer/i)).toBeInTheDocument();
 
-    // Insert a new key
     const input = screen.getByLabelText("BST integer key");
     fireEvent.change(input, { target: { value: "42" } });
     fireEvent.click(screen.getByRole("button", { name: "Insert" }));
     expect(screen.getByText("Inserted key 42 into BST.")).toBeInTheDocument();
 
-    // Trigger Rebalance and In-Order traversal
     fireEvent.click(screen.getByRole("button", { name: "Rebalance" }));
     expect(screen.getByText(/Rebalanced 9 keys/i)).toBeInTheDocument();
 
@@ -45,20 +186,24 @@ describe("ArcadeSection", () => {
     expect(screen.getByText(/Running In-Order/i)).toBeInTheDocument();
   });
 
-  it("switches to Benchmark Muja trivia and tracks answers and score", () => {
-    render(<ArcadeSection />);
+  it("shows YARBA-driven Dossier Quiz when content provides questions and tracks score", () => {
+    const questions = buildTriviaQuestions(FIXTURE_CONTENT);
+    expect(questions.length).toBe(6);
 
-    fireEvent.click(screen.getByRole("tab", { name: /Benchmark Muja/i }));
-    expect(screen.getByRole("heading", { name: /Nature Scientific Reports/i })).toBeInTheDocument();
+    render(<ArcadeSection content={FIXTURE_CONTENT} />);
+
+    const triviaTab = screen.getByRole("tab", { name: /Dossier Quiz/i });
+    fireEvent.click(triviaTab);
+
     expect(screen.getByText("Q1/6")).toBeInTheDocument();
+    expect(screen.getByText(/Staff ML Engineer/i)).toBeInTheDocument();
 
-    // Select the correct answer (>80% pre-incubation accuracy)
-    fireEvent.click(screen.getByRole("button", { name: />80% pre-incubation accuracy/i }));
+    const firstCorrectText = questions[0].options[questions[0].correctIndex];
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(firstCorrectText, "i") }));
     expect(screen.getByText(/PASS \/\/ VERIFIED/i)).toBeInTheDocument();
 
-    // Advance to question 2
     fireEvent.click(screen.getByRole("button", { name: /Next Question/i }));
     expect(screen.getByText("Q2/6")).toBeInTheDocument();
-    expect(screen.getByText(/At Tesla in Palo Alto/i)).toBeInTheDocument();
+    expect(screen.getByText(/Systems Researcher/i)).toBeInTheDocument();
   });
 });

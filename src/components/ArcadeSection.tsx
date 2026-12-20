@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import type { YarbaPortfolioContent } from "../types/yarba";
 import { BstVisualizerGame } from "./games/BstVisualizerGame";
 import { GraphPathGame } from "./games/GraphPathGame";
-import { MujaTrivia } from "./games/MujaTrivia";
+import { LossLandscapeGolf } from "./games/LossLandscapeGolf";
+import { buildTriviaQuestions, MujaTrivia } from "./games/MujaTrivia";
+import { PromptFirewallGame } from "./games/PromptFirewallGame";
 
-export type ArcadeTabId = "dijkstra" | "bst" | "trivia";
+export type ArcadeTabId = "loss-golf" | "firewall" | "dijkstra" | "bst" | "trivia";
 
 export interface ArcadeSectionProps {
   defaultTab?: ArcadeTabId;
   embedded?: boolean;
+  content: YarbaPortfolioContent | null;
 }
 
 interface TabDef {
@@ -18,36 +22,59 @@ interface TabDef {
   accent: string;
 }
 
-const TABS: TabDef[] = [
+const BASE_TABS: TabDef[] = [
+  {
+    id: "loss-golf",
+    label: "Loss Golf",
+    code: "01",
+    subtitle: "Momentum & learning-rate golf on 2D loss contours",
+    accent: "border-[#10B981] bg-[#10B981]/15 text-[#10B981]",
+  },
+  {
+    id: "firewall",
+    label: "Prompt Firewall",
+    code: "02",
+    subtitle: "Live injection filter with Precision / Recall / F1",
+    accent: "border-rose-500 bg-rose-500/15 text-rose-300",
+  },
   {
     id: "dijkstra",
-    label: "Beat Dijkstra",
-    code: "01",
-    subtitle: "Shortest-path graph routing + relaxation replay",
+    label: "Packet Router",
+    code: "03",
+    subtitle: "Min-latency ingress/egress routing & relaxation trace",
     accent: "border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]",
   },
   {
     id: "bst",
-    label: "BST Lab",
-    code: "02",
-    subtitle: "Interactive tree mutator, rebalance & traversals",
+    label: "Index Balancer",
+    code: "04",
+    subtitle: "Key-index mutations, rebalancing & live scans",
     accent: "border-[#8B5CF6] bg-[#8B5CF6]/15 text-[#C4B5FD]",
-  },
-  {
-    id: "trivia",
-    label: "Benchmark Muja",
-    code: "03",
-    subtitle: "6-question timed technical trivia & rank eval",
-    accent: "border-[#10B981] bg-[#10B981]/15 text-[#10B981]",
   },
 ];
 
-export function ArcadeSection({ defaultTab = "dijkstra", embedded = false }: ArcadeSectionProps) {
-  const [activeTab, setActiveTab] = useState<ArcadeTabId>(defaultTab);
+const TRIVIA_TAB: TabDef = {
+  id: "trivia",
+  label: "Dossier Quiz",
+  code: "05",
+  subtitle: "Timed benchmark generated live from YARBA telemetry",
+  accent: "border-amber-400 bg-amber-400/15 text-amber-300",
+};
+
+export function ArcadeSection({
+  defaultTab = "loss-golf",
+  embedded = false,
+  content,
+}: ArcadeSectionProps) {
+  const hasTrivia = useMemo(() => buildTriviaQuestions(content).length > 0, [content]);
+  const tabs = useMemo(() => (hasTrivia ? [...BASE_TABS, TRIVIA_TAB] : BASE_TABS), [hasTrivia]);
+
+  const [selectedTab, setSelectedTab] = useState<ArcadeTabId>(defaultTab);
+  const activeTab: ArcadeTabId = selectedTab === "trivia" && !hasTrivia ? "loss-golf" : selectedTab;
 
   return (
     <section
-      aria-label="CS Arcade and Trivia Lab"
+      aria-label="MUJA//OS Control-Plane Arcade"
       className={`rounded-2xl border border-slate-800/90 bg-[#070B14] text-slate-100 shadow-2xl ${
         embedded ? "p-4 sm:p-6" : "p-5 sm:p-8"
       }`}
@@ -57,14 +84,14 @@ export function ArcadeSection({ defaultTab = "dijkstra", embedded = false }: Arc
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-[#00E5FF]/30 bg-[#00E5FF]/10 px-3 py-1 font-mono text-[11px] font-semibold tracking-wider text-[#00E5FF]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-            {"INTERACTIVE CS ARCADE // RUNTIME READY"}
+            {"MUJA//OS // INTERACTIVE CONTROL-PLANE LAB"}
           </div>
           <h2 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-            Algorithms &amp; Engineering Benchmark Lab
+            Optimization, Security &amp; Systems Arcade
           </h2>
           <p className="mt-1.5 max-w-2xl text-sm text-slate-400">
-            Test your shortest-path intuition against Dijkstra, mutate and rebalance a live Binary
-            Search Tree, or run the 6-question Muja engineering benchmark.
+            Putt momentum-driven gradients through non-convex traps, defend live tool sinks from
+            prompt injection, route weighted topologies, or rebalance key indexes.
           </p>
         </div>
 
@@ -88,10 +115,12 @@ export function ArcadeSection({ defaultTab = "dijkstra", embedded = false }: Arc
       {/* Tabs */}
       <div
         role="tablist"
-        aria-label="CS Arcade games"
-        className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+        aria-label="CS Arcade modules"
+        className={`mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 ${
+          hasTrivia ? "lg:grid-cols-5" : "lg:grid-cols-4"
+        }`}
       >
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const isSelected = activeTab === tab.id;
           return (
             <button
@@ -101,18 +130,18 @@ export function ArcadeSection({ defaultTab = "dijkstra", embedded = false }: Arc
               id={`arcade-tab-${tab.id}`}
               aria-selected={isSelected}
               aria-controls={`arcade-panel-${tab.id}`}
-              onClick={() => setActiveTab(tab.id)}
-              className={`cursor-pointer rounded-xl border px-4 py-3 text-left transition ${
+              onClick={() => setSelectedTab(tab.id)}
+              className={`cursor-pointer rounded-xl border px-3.5 py-3 text-left transition ${
                 isSelected
                   ? tab.accent
                   : "border-slate-800 bg-[#0B1120] text-slate-300 hover:border-slate-700 hover:text-white"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-sm font-bold">{tab.label}</span>
+                <span className="font-mono text-xs font-bold sm:text-sm">{tab.label}</span>
                 <span className="font-mono text-[10px] opacity-70">[{tab.code}]</span>
               </div>
-              <p className="mt-1 text-xs opacity-75">{tab.subtitle}</p>
+              <p className="mt-1 text-[11px] leading-snug opacity-75">{tab.subtitle}</p>
             </button>
           );
         })}
@@ -125,9 +154,11 @@ export function ArcadeSection({ defaultTab = "dijkstra", embedded = false }: Arc
         aria-labelledby={`arcade-tab-${activeTab}`}
         className="mt-5"
       >
+        {activeTab === "loss-golf" && <LossLandscapeGolf />}
+        {activeTab === "firewall" && <PromptFirewallGame />}
         {activeTab === "dijkstra" && <GraphPathGame />}
         {activeTab === "bst" && <BstVisualizerGame />}
-        {activeTab === "trivia" && <MujaTrivia />}
+        {activeTab === "trivia" && hasTrivia && <MujaTrivia content={content} />}
       </div>
     </section>
   );

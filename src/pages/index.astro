@@ -2,17 +2,26 @@
 import { PortfolioView } from "../components/PortfolioView";
 import { allPublications } from "../data/publications";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { githubLogin } from "../lib/portfolioFacts";
+import { fetchPublicRepos } from "../services/githubApi";
 import { fetchPortfolioContent } from "../services/yarbaApi";
 
 const initialData = await fetchPortfolioContent();
+const login = githubLogin(initialData);
+const repos = login ? await fetchPublicRepos(login) : [];
 const featuredPapers = allPublications.filter((entry) => entry.kind === "paper");
 ---
 
 <BaseLayout
   title="Muja Kayadan — Software & Machine Learning Engineer"
-  description="Muja Kayadan — Software & Machine Learning Engineer. Sci-fi CS engineering portfolio, peer-reviewed research papers, technical system schematics, and interactive CS Arcade."
+  description="Muja Kayadan — Software & Machine Learning Engineer. MUJA//OS live control plane, research papers, technical system schematics, and interactive CS Arcade."
   site="portfolio"
   activeSection="portfolio"
 >
-  <PortfolioView client:load initialData={initialData} featuredPapers={featuredPapers} />
+  <PortfolioView
+    client:load
+    initialData={initialData}
+    featuredPapers={featuredPapers}
+    repos={repos}
+  />
 </BaseLayout>

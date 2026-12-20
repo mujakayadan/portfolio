@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePrefersReducedMotion, useViewportActive } from "./useViewportActive";
 
 interface GraphNode {
   id: number;
@@ -235,12 +236,17 @@ function edgeInPath(path: number[], u: number, v: number): boolean {
 }
 
 export function GraphPathGame() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const isViewportActive = useViewportActive(containerRef);
+
   const [graphSeed, setGraphSeed] = useState(42);
   const graph = useMemo(() => generateGraph(graphSeed), [graphSeed]);
   const dijkstra = useMemo(() => runDijkstra(graph), [graph]);
 
   const [userPath, setUserPath] = useState<number[]>([0]);
   const [replayIndex, setReplayIndex] = useState<number | null>(null);
+  const replayIndexRef = useRef<number | null>(null);
   const [isPlayingReplay, setIsPlayingReplay] = useState(false);
 
   const currentTip = userPath[userPath.length - 1];
@@ -268,21 +274,32 @@ export function GraphPathGame() {
   }, [currentTip, graph.edges, reachedTarget, userPath]);
 
   useEffect(() => {
-    if (!isPlayingReplay) return;
+    if (!isPlayingReplay || !isViewportActive) return;
+
+    if (prefersReducedMotion) {
+      const lastIndex = dijkstra.steps.length - 1;
+      replayIndexRef.current = lastIndex;
+      setIsPlayingReplay(false);
+      setReplayIndex(lastIndex);
+      return;
+    }
 
     const timer = window.setInterval(() => {
-      setReplayIndex((prev) => {
-        const next = prev === null ? 0 : prev + 1;
-        if (next >= dijkstra.steps.length - 1) {
-          setIsPlayingReplay(false);
-          return dijkstra.steps.length - 1;
-        }
-        return next;
-      });
+      const prev = replayIndexRef.current;
+      const next = prev === null ? 0 : prev + 1;
+      const lastIndex = dijkstra.steps.length - 1;
+      if (next >= lastIndex) {
+        replayIndexRef.current = lastIndex;
+        setReplayIndex(lastIndex);
+        setIsPlayingReplay(false);
+      } else {
+        replayIndexRef.current = next;
+        setReplayIndex(next);
+      }
     }, 520);
 
     return () => window.clearInterval(timer);
-  }, [dijkstra.steps.length, isPlayingReplay]);
+  }, [dijkstra.steps.length, isPlayingReplay, isViewportActive, prefersReducedMotion]);
 
   const activeStep = replayIndex !== null ? dijkstra.steps[replayIndex] : null;
   const showOptimalHighlight = Boolean(activeStep?.done) || (reachedTarget && replayIndex === null);
@@ -300,6 +317,7 @@ export function GraphPathGame() {
 
   function handleResetPath() {
     setUserPath([graph.startId]);
+    replayIndexRef.current = null;
     setReplayIndex(null);
     setIsPlayingReplay(false);
   }
@@ -307,37 +325,42 @@ export function GraphPathGame() {
   function handleNewGraph() {
     setGraphSeed((prev) => prev + 17);
     setUserPath([0]);
+    replayIndexRef.current = null;
     setReplayIndex(null);
     setIsPlayingReplay(false);
   }
 
   function handleStartReplay() {
+    replayIndexRef.current = 0;
     setReplayIndex(0);
     setIsPlayingReplay(true);
   }
 
   function handleStepReplay() {
     setIsPlayingReplay(false);
-    setReplayIndex((prev) => {
-      if (prev === null) return 0;
-      return Math.min(dijkstra.steps.length - 1, prev + 1);
-    });
+    const prev = replayIndexRef.current;
+    const next = prev === null ? 0 : Math.min(dijkstra.steps.length - 1, prev + 1);
+    replayIndexRef.current = next;
+    setReplayIndex(next);
   }
 
   const labelOf = (id: number) => graph.nodes.find((n) => n.id === id)?.label ?? String(id);
   const delta = userCost - dijkstra.optimalCost;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0B1120] p-5 sm:p-6 text-slate-100">
+    <div
+      ref={containerRef}
+      className="rounded-xl border border-slate-800 bg-[#0B1120] p-5 sm:p-6 text-slate-100"
+    >
       {/* Header & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <p className="font-mono text-[11px] tracking-widest text-[#00E5FF] uppercase">
-            {"SHORTEST-PATH CHALLENGE // WEIGHTED GRAPH"}
+            {"CONTROL PLANE // PACKET ROUTER"}
           </p>
           <h3 className="mt-1 text-lg font-bold text-white">
-            Click from <span className="text-[#00E5FF]">S</span> to{" "}
-            <span className="text-[#10B981]">T</span> to match Dijkstra&apos;s optimal cost
+            Route ingress <span className="text-[#00E5FF]">S</span> to egress{" "}
+            <span className="text-[#10B981]">T</span> at minimum hop latency
           </h3>
         </div>
 
@@ -362,7 +385,7 @@ export function GraphPathGame() {
             onClick={handleNewGraph}
             className="cursor-pointer rounded-md border border-[#8B5CF6]/50 bg-[#8B5CF6]/15 px-3 py-1.5 font-mono text-xs font-semibold text-[#C4B5FD] transition hover:bg-[#8B5CF6]/25"
           >
-            New Graph
+            New Topology
           </button>
         </div>
       </div>
@@ -370,32 +393,32 @@ export function GraphPathGame() {
       {/* Live metrics */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">
-          <div className="font-mono text-[10px] text-slate-400">YOUR PATH</div>
+          <div className="font-mono text-[10px] text-slate-400">ACTIVE ROUTE</div>
           <div className="mt-0.5 truncate font-mono text-xs font-semibold text-[#00E5FF]">
             {userPath.map(labelOf).join(" → ")}
           </div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">
-          <div className="font-mono text-[10px] text-slate-400">YOUR COST</div>
-          <div className="mt-0.5 font-mono text-base font-bold text-white">{userCost}</div>
+          <div className="font-mono text-[10px] text-slate-400">ROUTE LATENCY</div>
+          <div className="mt-0.5 font-mono text-base font-bold text-white">{userCost}ms</div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">
-          <div className="font-mono text-[10px] text-slate-400">DIJKSTRA OPTIMAL</div>
+          <div className="font-mono text-[10px] text-slate-400">MIN LATENCY</div>
           <div className="mt-0.5 font-mono text-base font-bold text-[#10B981]">
-            {reachedTarget || activeStep?.done ? dijkstra.optimalCost : "???"}
+            {reachedTarget || activeStep?.done ? `${dijkstra.optimalCost}ms` : "???"}
           </div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">
-          <div className="font-mono text-[10px] text-slate-400">STATUS</div>
+          <div className="font-mono text-[10px] text-slate-400">DISPATCH</div>
           <div className="mt-0.5 font-mono text-xs font-bold">
             {reachedTarget ? (
               delta === 0 ? (
-                <span className="text-[#10B981]">OPTIMAL MATCH!</span>
+                <span className="text-[#10B981]">OPTIMAL ROUTE</span>
               ) : (
-                <span className="text-amber-400">+{delta} OVER OPTIMAL</span>
+                <span className="text-amber-400">+{delta}ms OVER MIN</span>
               )
             ) : (
-              <span className="text-slate-300">IN PROGRESS</span>
+              <span className="text-slate-300">ROUTING</span>
             )}
           </div>
         </div>
@@ -583,11 +606,11 @@ export function GraphPathGame() {
         </svg>
       </div>
 
-      {/* Dijkstra Replay Bar */}
+      {/* Solver Trace Bar */}
       <div className="mt-4 flex flex-col gap-3 rounded-lg border border-slate-800 bg-[#070B14] p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="font-mono text-[10px] tracking-wider text-[#8B5CF6] uppercase">
-            DIJKSTRA RELAXATION TRACE{" "}
+            SHORTEST-PATH SOLVER TRACE{" "}
             {replayIndex !== null ? `(${replayIndex + 1}/${dijkstra.steps.length})` : ""}
           </div>
           <p className="mt-1 truncate font-mono text-xs text-slate-300">
@@ -595,9 +618,9 @@ export function GraphPathGame() {
               ? activeStep.message
               : reachedTarget
                 ? delta === 0
-                  ? `Optimal! Your path matched Dijkstra's minimum cost (${dijkstra.optimalCost}). Replay relaxation to inspect.`
-                  : `Dijkstra found cost ${dijkstra.optimalCost} (${dijkstra.optimalPath.map(labelOf).join(" → ")}). Replay to see how.`
-                : "Click a glowing dashed neighbor node to route from S to T, or run Dijkstra replay."}
+                  ? `Optimal route locked (${dijkstra.optimalCost}ms). Run trace to inspect edge relaxations.`
+                  : `Solver found ${dijkstra.optimalCost}ms via ${dijkstra.optimalPath.map(labelOf).join(" → ")}. Trace to compare.`
+                : "Click a dashed neighbor hop to route from S to T, or trace the solver."}
           </p>
         </div>
 
@@ -607,7 +630,7 @@ export function GraphPathGame() {
             onClick={isPlayingReplay ? () => setIsPlayingReplay(false) : handleStartReplay}
             className="cursor-pointer rounded-md border border-[#00E5FF]/50 bg-[#00E5FF]/15 px-3 py-1.5 font-mono text-xs font-semibold text-[#00E5FF] transition hover:bg-[#00E5FF]/25"
           >
-            {isPlayingReplay ? "Pause Replay" : "Replay Dijkstra"}
+            {isPlayingReplay ? "Pause Trace" : "Trace Solver"}
           </button>
           <button
             type="button"
