@@ -203,14 +203,14 @@ export const SYSTEM_NODES: readonly SystemNode[] = [
     width: 196,
     height: 72,
     summary:
-      "Pre-rendered greeting video, WebVTT captions, and poster frame composed locally from ElevenLabs voice audio and a portrait image, served as static assets from public/persona/ (HeyGen talking-head render tracked in docs/TODO.md).",
+      "The browser combines studio footage with tracked mouth positions, timed voice clips and captions. Each project demo opens a narrated walkthrough.",
     details: [
-      { label: "Greeting clip", value: "public/persona/muja-call.mp4", tag: "FILE" },
-      { label: "Captions track", value: "public/persona/muja-call.vtt", tag: "FILE" },
-      { label: "Poster frame", value: "public/persona/muja-call-poster.webp", tag: "FILE" },
+      { label: "Studio footage", value: "public/persona/studio.mp4", tag: "FILE" },
+      { label: "Speech poses", value: "public/persona/speech.webp", tag: "FILE" },
+      { label: "Greeting timing", value: "public/persona/hello.json", tag: "FILE" },
     ],
     notes:
-      "Zero client-side API keys. Future live voice synthesis endpoint (POST /api/v1/public/portfolio/voice) is tracked in docs/TODO.md.",
+      "When configured, a separate call service sends microphone recordings to ElevenLabs for transcription and voices YARBA replies. The browser can also use text chat.",
   },
   {
     id: "gh-workflows",

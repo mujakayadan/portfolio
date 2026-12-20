@@ -4,6 +4,8 @@ import { safeHttpUrl } from "../../lib/portfolioFacts";
 import { trackActivity } from "../../services/activityLogger";
 import type { GithubRepo } from "../../types/github";
 import type { YarbaProject } from "../../types/yarba";
+import type { Tour } from "../chat/types";
+import { ProjectLab } from "../ProjectLab";
 
 interface ProjectsSectionProps {
   projects: YarbaProject[];
@@ -27,7 +29,7 @@ const highlights = [
   { pattern: /scan-to-bim/i, title: "Scan-to-BIM", image: "scan", domain: "Computer vision" },
   { pattern: /yarba/i, title: "YARBA", image: "career", domain: "AI platform" },
   { pattern: /llm chess/i, title: "LLM Chess", image: "chess", domain: "Model evaluation" },
-];
+] as const;
 
 function Project({ project }: { project: YarbaProject }) {
   const href = safeHttpUrl(project.link);
@@ -60,6 +62,7 @@ function Project({ project }: { project: YarbaProject }) {
 }
 
 export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
+  const [topic, setTopic] = useState<Tour | null>(null);
   const [all, setAll] = useState(false);
   const [query, setQuery] = useState("");
   const selected = new Set<YarbaProject>();
@@ -95,6 +98,7 @@ export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
                 type="button"
                 aria-expanded={all}
                 onClick={() => {
+                  setTopic(null);
                   setAll(!all);
                   setQuery("");
                 }}
@@ -126,22 +130,43 @@ export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
                 const highlight = highlights.find((h) => h.pattern.test(project.name));
                 const asset = getProjectAsset(project.name);
                 return (
-                  <details key={project.name}>
-                    <summary>
-                      <img
-                        src={highlight ? `/projects/${highlight.image}.svg` : asset.src}
-                        alt=""
-                        width="600"
-                        height="330"
-                      />
-                      <small>{highlight?.domain || project.date}</small>
-                      <strong>{highlight?.title || project.name}</strong>
-                    </summary>
-                    <Project project={project} />
-                  </details>
+                  <div key={project.name}>
+                    <details>
+                      <summary>
+                        <img
+                          src={highlight ? `/projects/${highlight.image}.svg` : asset.src}
+                          alt=""
+                          width="600"
+                          height="330"
+                        />
+                        <small>{highlight?.domain || project.date}</small>
+                        <strong>{highlight?.title || project.name}</strong>
+                      </summary>
+                      <Project project={project} />
+                    </details>
+                    {highlight && (
+                      <button
+                        className="try-demo"
+                        type="button"
+                        aria-expanded={topic === highlight.image}
+                        onClick={() => setTopic(topic === highlight.image ? null : highlight.image)}
+                      >
+                        {topic === highlight.image ? "Close" : "Try"} {highlight.title} demo{" "}
+                        {topic === highlight.image ? "−" : "↗"}
+                      </button>
+                    )}
+                  </div>
                 );
               })}
             </div>
+          )}
+          {topic && (
+            <ProjectLab
+              key={topic}
+              topic={topic}
+              projects={projects}
+              close={() => setTopic(null)}
+            />
           )}
         </>
       )}

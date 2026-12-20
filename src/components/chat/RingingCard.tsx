@@ -32,7 +32,7 @@ export function RingingCard({ site, animate, onAnswer, onDecline }: RingingCardP
             aria-hidden="true"
             className={`h-1.5 w-1.5 rounded-full bg-[#10B981] ${animate ? "muja-led-blink" : ""}`}
           />
-          INCOMING CALL
+          AI VIDEO CALL
         </span>
 
         <div className="relative mb-4 flex h-20 w-20 items-center justify-center">
@@ -57,52 +57,18 @@ export function RingingCard({ site, animate, onAnswer, onDecline }: RingingCardP
               isBlog ? "bg-[#1F2430] border-[#FAF9F6]/20" : "bg-[#070B14] border-[#00E5FF]/50"
             }`}
           >
-            <svg aria-hidden="true" viewBox="0 0 56 56" className="h-12 w-12" fill="none">
-              <line
-                x1="28"
-                y1="7"
-                x2="28"
-                y2="15"
-                stroke={isBlog ? "#93C5FD" : "#00E5FF"}
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-              <circle
-                cx="28"
-                cy="6"
-                r="3.2"
-                fill="#10B981"
-                className={animate ? "muja-led-blink" : undefined}
-              />
-              <rect
-                x="11"
-                y="15"
-                width="34"
-                height="28"
-                rx="9"
-                fill={isBlog ? "#2A303E" : "#0E172B"}
-                stroke={isBlog ? "#93C5FD" : "#00E5FF"}
-                strokeWidth="2.2"
-              />
-              <rect x="16" y="21" width="24" height="12" rx="5" fill="#070B14" />
-              <circle cx="23" cy="27" r="2.6" fill={isBlog ? "#60A5FA" : "#00E5FF"} />
-              <circle cx="33" cy="27" r="2.6" fill={isBlog ? "#60A5FA" : "#00E5FF"} />
-              <line
-                x1="22"
-                y1="37"
-                x2="34"
-                y2="37"
-                stroke="#10B981"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-              />
-            </svg>
+            <img
+              src="/persona/studio.webp"
+              className="rounded-full w-full h-full object-cover"
+              alt=""
+            />
           </div>
         </div>
 
         <p className="font-mono text-base font-semibold tracking-tight text-white">muja.agent</p>
         <p className={`mt-1 text-xs ${isBlog ? "text-[#FAF9F6]/70" : "text-slate-400"}`}>
-          Interactive ops-persona greeting &amp; Q&amp;A line
+          Simulated video and voice. You’re talking to an AI version of Muja. Your microphone starts
+          off.
         </p>
 
         <div className="my-4">
@@ -153,7 +119,7 @@ export function RingingCard({ site, animate, onAnswer, onDecline }: RingingCardP
                 d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z"
               />
             </svg>
-            Answer
+            Join call
           </button>
         </div>
       </div>

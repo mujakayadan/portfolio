@@ -1,216 +1,291 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ActivitySite } from "../../services/activityLogger";
-import { PERSONA_MEDIA } from "./types";
+import { useEffect, useRef, useState } from "react";
+import {
+  type PortfolioChatHistoryMessage,
+  sendPortfolioChatMessage,
+} from "../../services/portfolioChatApi";
+import { StudioPortrait, type Timing } from "./StudioPortrait";
+import { useQuestionRecorder } from "./useQuestionRecorder";
+import { useSpeechInput } from "./useSpeechInput";
+import "../../styles/call.css";
 
-interface ConnectedCallViewProps {
-  site: ActivitySite;
+import { type Tour, tours } from "./types";
+
+const endpoint = import.meta.env.PUBLIC_CALL_API_URL;
+
+type Clip = Tour | "hello";
+interface Reply {
+  question: string;
+  answer: string;
+  audio?: string;
+  timing?: Timing;
+}
+interface Props {
   animate: boolean;
+  intro: Clip;
   onContinueToChat: () => void;
   onHangUp: () => void;
+  onTurn: (question: string, answer: string) => void;
 }
 
-export function ConnectedCallView({
-  site,
-  animate,
-  onContinueToChat,
-  onHangUp,
-}: ConnectedCallViewProps) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [isMuted, setIsMuted] = useState(false);
-  const [mediaError, setMediaError] = useState<string | null>(null);
-  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
-  const isBlog = site === "blog";
+export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, onTurn }: Props) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const task = useRef<AbortController | null>(null);
+  const topic = useRef<Clip>(intro);
+  const [compact, setCompact] = useState(false);
+  const session = useRef("");
+  const history = useRef<PortfolioChatHistoryMessage[]>([]);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [input, setInput] = useState("");
+  const [error, setError] = useState("");
+  const [timing, setTiming] = useState<Timing>();
+  const [playing, setPlaying] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [muted, setMuted] = useState(false);
 
-  const attemptPlay = useCallback(async (mutedOverride?: boolean) => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (typeof mutedOverride === "boolean") {
-      video.muted = mutedOverride;
-      setIsMuted(mutedOverride);
-    }
-    try {
-      const result = video.play();
-      if (result && typeof result.then === "function") {
-        await result;
-      }
-      setAutoplayBlocked(false);
-      setMediaError(null);
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "NotAllowedError") {
-        setAutoplayBlocked(true);
-        return;
-      }
-      setMediaError("Video greeting unavailable right now.");
-    }
-  }, []);
-
-  useEffect(() => {
-    void attemptPlay();
-  }, [attemptPlay]);
-
-  const handleToggleMute = () => {
-    setIsMuted((prev) => {
-      const next = !prev;
-      if (videoRef.current) {
-        videoRef.current.muted = next;
-      }
-      return next;
+  function interrupt() {
+    task.current?.abort();
+    task.current = null;
+    audio.current?.pause();
+    setBusy(false);
+    setPlaying(false);
+  }
+  function begin() {
+    interrupt();
+    const controller = new AbortController();
+    task.current = controller;
+    setError("");
+    setReady(false);
+    setBusy(true);
+    return controller.signal;
+  }
+  function speak(src: string, alignment: Timing | undefined, signal: AbortSignal) {
+    const player = audio.current;
+    if (!player || signal.aborted) return;
+    setTiming(alignment);
+    setReady(true);
+    player.src = src;
+    void player.play().catch(() => {
+      if (!signal.aborted) setError("Press Play to hear the reply.");
     });
-  };
-
-  const handleReplay = () => {
-    const video = videoRef.current;
-    setMediaError(null);
-    if (!video) return;
+  }
+  async function clip(id: Clip) {
+    const signal = begin();
+    topic.current = id;
+    setQuestion(id === "hello" ? "" : tours[id]);
+    setAnswer("");
     try {
-      video.currentTime = 0;
+      const response = await fetch(`/persona/${id}.json`, { signal });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (signal.aborted) return;
+      setAnswer(data.text);
+      speak(`/persona/${id}.mp3`, data.timing, signal);
     } catch {
-      // Ignore seek errors when media is not yet loaded.
+      if (!signal.aborted) setError("Introduction unavailable. Ask a question below.");
+    } finally {
+      if (!signal.aborted) setBusy(false);
     }
-    void attemptPlay();
+  }
+  async function ask(value: Blob | string) {
+    if (typeof value === "string" && !value.trim()) return;
+    const signal = begin();
+    setQuestion(typeof value === "string" ? value : "Listening back…");
+    setInput("");
+    setAnswer("");
+    try {
+      let result: Reply;
+      if (endpoint) {
+        if (!session.current) session.current = crypto.randomUUID();
+        const response = await fetch(endpoint, {
+          method: "POST",
+          signal: AbortSignal.any([signal, AbortSignal.timeout(50000)]),
+          headers: {
+            "X-Call-Session": session.current,
+            "X-Call-Topic": topic.current,
+            "Content-Type": typeof value === "string" ? "application/json" : value.type,
+          },
+          body: typeof value === "string" ? JSON.stringify({ question: value }) : value,
+        });
+        if (!response.ok) {
+          if (response.status === 429)
+            throw new Error("Call limit reached. Switch to text chat or try later.");
+          if (response.status === 422) throw new Error("I missed that. Please ask again.");
+          throw new Error();
+        }
+        result = await response.json();
+      } else if (typeof value === "string") {
+        const reply = await sendPortfolioChatMessage({
+          message: value,
+          history: history.current.slice(-8),
+        });
+        result = { question: value, answer: reply.response };
+      } else return;
+      if (signal.aborted) return;
+      if (!result.answer || !result.question) throw new Error();
+      setQuestion(result.question);
+      setAnswer(result.answer);
+      history.current = [
+        ...history.current,
+        { role: "user" as const, content: result.question },
+        { role: "assistant" as const, content: result.answer },
+      ].slice(-8);
+      onTurn(result.question, result.answer);
+      if (result.audio) speak(`data:audio/mpeg;base64,${result.audio}`, result.timing, signal);
+      else setError("Text reply · voice unavailable");
+    } catch (e) {
+      if (signal.aborted) return;
+      if (typeof value === "string") setInput(value);
+      setQuestion("");
+      setError(
+        e instanceof Error && /^(Call limit|I missed)/.test(e.message)
+          ? e.message
+          : "Call service unavailable. Try text chat.",
+      );
+    } finally {
+      if (!signal.aborted) setBusy(false);
+    }
+  }
+  const speech = useSpeechInput((text) => void ask(text));
+  const mic = useQuestionRecorder((blob) => void ask(blob));
+  const listening = mic.status !== "off" || speech.isListening;
+  const mountedClip = useRef(clip);
+  useEffect(() => {
+    const player = audio.current;
+    void mountedClip.current(intro);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onHangUp();
+    };
+    window.addEventListener("keydown", key);
+    return () => {
+      task.current?.abort();
+      player?.pause();
+      window.removeEventListener("keydown", key);
+    };
+  }, [intro, onHangUp]);
+  const toggleMic = () => {
+    if (listening) {
+      if (endpoint) mic.stop(mic.status === "recording");
+      else speech.stopListening();
+      return;
+    }
+    interrupt();
+    setError("");
+    if (endpoint) void mic.start();
+    else speech.toggleListening();
   };
-
-  const handleMediaError = () => {
-    setMediaError("Video greeting unavailable in this browser.");
-  };
-
   return (
     <section
+      className={compact ? "video-call compact" : "video-call"}
       aria-label="Connected call with muja.agent"
-      className={`muja-panel-enter mb-3 w-[min(92vw,360px)] overflow-hidden rounded-2xl border shadow-2xl ${
-        isBlog
-          ? "bg-[#141413] text-[#FAF9F6] border-[#2C2C2A]"
-          : "bg-[#0B1120]/98 text-slate-100 border-[#00E5FF]/35 shadow-[0_0_40px_rgba(0,229,255,0.16)]"
-      }`}
     >
-      <header
-        className={`flex items-center justify-between border-b px-4 py-3 ${
-          isBlog ? "border-white/10" : "border-slate-800"
-        }`}
-      >
-        <div className="flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className={`h-2 w-2 rounded-full bg-[#10B981] ${animate ? "muja-led-blink" : ""}`}
-          />
-          <div>
-            <p className="font-mono text-xs font-semibold text-white">muja.agent</p>
-            <p
-              className={`font-mono text-[10px] uppercase tracking-wider ${
-                isBlog ? "text-[#34D399]" : "text-[#10B981]"
-              }`}
-            >
-              Connected
-            </p>
-          </div>
+      <div className="camera">
+        <StudioPortrait audio={audio} animate={animate} timing={timing} />
+        <audio
+          ref={audio}
+          muted={muted}
+          onPlaying={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+          onError={() => {
+            setPlaying(false);
+            setError("Audio unavailable. Read the caption below.");
+          }}
+        />
+        <div className="camera-header">
+          <span>Muja · AI twin</span>
+          <button type="button" disabled={listening} onClick={() => setCompact(!compact)}>
+            {compact ? "Expand" : "Minimize"}
+          </button>
+          <button className="end-call" type="button" aria-label="Hang up" onClick={onHangUp}>
+            End call ×
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onHangUp}
-          aria-label="Hang up call"
-          className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-rose-200 transition-colors hover:bg-rose-500/25 cursor-pointer"
+        <div className="camera-status" role="status">
+          {listening
+            ? mic.status === "requesting"
+              ? "Requesting mic…"
+              : "Listening…"
+            : busy
+              ? "Thinking…"
+              : playing
+                ? muted
+                  ? "Speaking · muted"
+                  : "Speaking"
+                : "Ready"}
+        </div>
+      </div>
+      <div className="call-body">
+        <div className="captions" aria-live="polite" key={answer}>
+          {question && <small>{question}</small>}
+          {answer && <p>{answer}</p>}
+          {(error || speech.error || mic.error) && (
+            <p className="call-error">{error || speech.error || mic.error}</p>
+          )}
+        </div>
+        <div className="call-actions">
+          {(endpoint || speech.isSupported) && (
+            <button type="button" className="talk" aria-pressed={listening} onClick={toggleMic}>
+              {listening ? (mic.status === "requesting" ? "Cancel" : "Send now") : "● Talk"}
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={!ready || listening}
+            onClick={() => {
+              const player = audio.current;
+              if (!player) return;
+              if (playing) player.pause();
+              else {
+                setError("");
+                void player.play().catch(() => setError("Playback blocked."));
+              }
+            }}
+          >
+            {playing ? "Pause" : "Play"}
+          </button>
+          <button type="button" aria-pressed={muted} onClick={() => setMuted(!muted)}>
+            {muted ? "Unmute" : "Mute"}
+          </button>
+          <button type="button" onClick={onContinueToChat}>
+            Text chat
+          </button>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void ask(input.trim());
+          }}
         >
-          Hang Up
-        </button>
-      </header>
-
-      <div className="flex flex-col items-center px-5 py-6 text-center">
-        <div className="relative mb-5 flex h-48 w-48 items-center justify-center">
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute -inset-1.5 rounded-full border-2 ${
-              isBlog ? "border-[#10B981]/50" : "border-[#00E5FF]/55"
-            } ${animate ? "muja-halo-pulse" : ""}`}
+          <input
+            placeholder="Ask about my work…"
+            aria-label="Video call question"
+            value={input}
+            disabled={listening}
+            maxLength={600}
+            onChange={(e) => setInput(e.target.value)}
           />
-          <div className="relative h-44 w-44 overflow-hidden rounded-full border-2 border-white/15 bg-[#070B14] shadow-xl">
-            <video
-              ref={videoRef}
-              src={PERSONA_MEDIA.videoSrc}
-              poster={PERSONA_MEDIA.posterSrc}
-              playsInline
-              autoPlay
-              muted={isMuted}
-              onEnded={onContinueToChat}
-              onError={handleMediaError}
-              onCanPlay={() => setMediaError(null)}
-              className="h-full w-full object-cover"
-            >
-              <track
-                kind="captions"
-                src={PERSONA_MEDIA.captionsSrc}
-                label="English captions"
-                srcLang="en"
-                default
-              />
-            </video>
-          </div>
+          <button
+            type="submit"
+            disabled={busy || listening || !input.trim()}
+            aria-label="Send question"
+          >
+            ↑
+          </button>
+        </form>
+        <div className="call-tours">
+          {(Object.keys(tours) as Tour[]).map((id) => (
+            <button key={id} type="button" disabled={listening} onClick={() => void clip(id)}>
+              ▷ {tours[id]}
+            </button>
+          ))}
         </div>
-
-        {mediaError ? (
-          <div
-            role="status"
-            className="mb-4 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
-          >
-            {mediaError}
-          </div>
-        ) : autoplayBlocked ? (
-          <button
-            type="button"
-            onClick={() => void attemptPlay(true)}
-            className={`mb-4 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              isBlog
-                ? "border-[#60A5FA]/50 bg-[#1D4ED8]/25 text-[#BFDBFE] hover:bg-[#1D4ED8]/40"
-                : "border-[#00E5FF]/50 bg-[#00E5FF]/15 text-[#00E5FF] hover:bg-[#00E5FF]/25"
-            }`}
-          >
-            Tap to play greeting (muted)
-          </button>
-        ) : (
-          <p className={`mb-4 text-xs ${isBlog ? "text-[#FAF9F6]/70" : "text-slate-400"}`}>
-            Playing greeting clip — transitions to live chat automatically.
-          </p>
-        )}
-
-        <div className="mb-4 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleToggleMute}
-            aria-label={isMuted ? "Unmute greeting video" : "Mute greeting video"}
-            aria-pressed={isMuted}
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              isBlog
-                ? "border-white/15 bg-white/5 text-[#FAF9F6] hover:bg-white/15"
-                : "border-slate-700 bg-slate-900 text-slate-200 hover:border-[#00E5FF]/50"
-            }`}
-          >
-            {isMuted ? "Unmute" : "Mute"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleReplay}
-            aria-label="Replay greeting video"
-            className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              isBlog
-                ? "border-white/15 bg-white/5 text-[#FAF9F6] hover:bg-white/15"
-                : "border-slate-700 bg-slate-900 text-slate-200 hover:border-[#00E5FF]/50"
-            }`}
-          >
-            Replay
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={onContinueToChat}
-          className={`w-full rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-            isBlog
-              ? "bg-[#1D4ED8] text-white hover:bg-[#1E40AF]"
-              : "bg-[#00E5FF] text-[#070B14] hover:bg-[#38EDFF]"
-          }`}
-        >
-          {mediaError ? "Continue to Chat" : "Skip to Chat"}
-        </button>
+        <p className="call-note">
+          {endpoint
+            ? "Talk sends up to 25s of audio to ElevenLabs for transcription. YARBA answers, ElevenLabs voices replies. Your camera stays off."
+            : "Recorded tours · Questions get text replies via YARBA. Talk uses browser speech recognition."}
+        </p>
       </div>
     </section>
   );

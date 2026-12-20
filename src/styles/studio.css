@@ -137,9 +137,10 @@ html {
   align-items: center;
   justify-content: center;
   height: 48px;
-  padding: 0 21px;
+  padding: 0 16px;
 }
-.actions .github-link {
+.actions .hero-call {
+  gap: 8px;
   border: 0;
   color: #b6c1ce;
   padding: 0 7px;
@@ -311,7 +312,7 @@ html {
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .work-grid details,
+    .work-grid > div,
     .paper-line {
       animation: enter-work linear both;
       animation-timeline: view();
@@ -329,9 +330,16 @@ html {
   .shell-width {
     width: 91%;
   }
-  .wordmark span,
-  .actions .github-link {
+  .wordmark span {
     display: none;
+  }
+  .actions > * {
+    padding: 0 10px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .actions {
+    gap: 8px;
   }
   .studio h1 {
     font-size: 8.3vw;

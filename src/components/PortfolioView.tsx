@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { derivePortfolioFacts, safeHttpUrl } from "../lib/portfolioFacts";
+import { derivePortfolioFacts } from "../lib/portfolioFacts";
 import { trackActivity } from "../services/activityLogger";
 import { fetchPortfolioContent } from "../services/yarbaApi";
 import type { GithubRepo } from "../types/github";
@@ -43,7 +43,7 @@ export function PortfolioView({
     return () => window.removeEventListener("muja:call", close);
   }, []);
   const facts = content ? derivePortfolioFacts(content, repos) : null;
-  const github = safeHttpUrl(content?.personal.github);
+
   const projects = content?.projects ?? [];
   const hasWork = projects.length > 0 || repos.length > 0;
   const name = facts?.fullName || "Muja Kayadan";
@@ -86,11 +86,20 @@ export function PortfolioView({
             >
               <span aria-hidden="true">&gt;_</span> Terminal
             </button>
-            {github && (
-              <a href={github} className="github-link">
-                GitHub ↗
-              </a>
-            )}
+            <button
+              type="button"
+              className="hero-call"
+              onClick={() => window.dispatchEvent(new CustomEvent("muja:call"))}
+            >
+              <img
+                src="/persona/studio.webp"
+                width="32"
+                height="32"
+                className="rounded-full"
+                alt=""
+              />{" "}
+              AI video call
+            </button>
           </div>
         </div>
         <KnotStudio />

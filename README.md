@@ -4,7 +4,7 @@
 
 ## Surfaces
 
-- **Portfolio (`/`)** highlights three YARBA projects, with a searchable index of the full collection, recent GitHub repositories, and links to research. Visitors can explore a rotating mathematical ribbon, open the keyboard terminal, or start a voice introduction and chat. Games run on `/arcade`.
+- **Portfolio (`/`)** highlights three YARBA projects, with a searchable index of the full collection, recent GitHub repositories, and links to research. Visitors can explore a rotating mathematical ribbon, open the keyboard terminal, or join an AI video call. Games run on `/arcade`.
 - **System Topology (`/system`)**: Interactive architecture explainer mapping YARBA API endpoints, the 10 upstream paper repositories, Zenodo DOIs, GitHub public repos, zero-dep LaTeX AST ingestion, Astro 7 SSG, AWS S3 + CloudFront edge delivery, and end-to-end request tracing.
 - **CS Arcade (`/arcade`)**: Interactive engineering lab featuring original browser experiments and live YARBA-driven trivia.
 - **Research Papers & Blog (`/papers`, `/papers/<slug>`, `/posts/<slug>`)**: Warm editorial reading surface with full-text LaTeX-to-Markdown conversion (`scripts/latex-ast.mjs`, `scripts/import-papers.mjs`), KaTeX math rendering, BibTeX & DOI extraction, PDF figures (`poppler-utils`), and Google Scholar `citation_*` metadata.
@@ -12,7 +12,7 @@
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Current-state topology, Mermaid diagrams, API contracts, and edge config.
-- [`docs/TODO.md`](docs/TODO.md) — Roadmap for GitHub-augmented YARBA chat, live voice endpoint, telemetry proxy, `blog.mujakayadan.com` 301 redirect, and repo archival.
+- [`docs/TODO.md`](docs/TODO.md) — Roadmap for GitHub-augmented YARBA chat, voice deployment, telemetry proxy, `blog.mujakayadan.com` 301 redirect, and repo archival.
 - [`infra/cloudfront-telemetry-proxy.md`](infra/cloudfront-telemetry-proxy.md) — Exact AWS CloudFront `/_t` telemetry proxy and `blog.mujakayadan.com` `301` redirect runbook.
 
 ## Local Development
@@ -24,6 +24,14 @@ pnpm run dev
 ```
 
 The Plenum study comes from `../plenum/paper` or `PLENUM_PAPER_DIR`. CI and deployment check out `mujakayadan/feat/experiment-papers` from `mujakayadan/plenum`. Publishing a paper update there dispatches `paper-updated` to this repository.
+
+## Project demos and AI calls
+
+Select a demo below a featured project to try an occupancy grid on a synthetic wall scan, rank real portfolio bullets by keyword overlap, or solve a pinned-rook chess puzzle. Each demo includes a narrated tour. The browser uses a silent studio video and a sheet of twelve mouth positions synchronized to character timestamps. The animation approximates speech. Recorded tours work on static hosting, with text responses from YARBA for open questions.
+
+For local spoken replies, start `node scripts/call-server.mjs` with `ELEVENLABS_API_KEY`, `PORTFOLIO_VOICE_ID`, `PUBLIC_YARBA_PORTFOLIO_SUBDOMAIN` and the exact browser origin in `PORTFOLIO_CALL_ORIGIN` (for example `http://localhost:4321`). Keep the key and voice identifier server-side. Set `PUBLIC_CALL_API_URL=http://127.0.0.1:4380/turn` before starting Astro or building a local preview. The browser origin must match the server setting.
+
+**Talk** requests microphone access for one question. A pause, **Send now**, or 25 seconds ends recording. Hiding the tab or ending the call during recording discards that recording. The service sends audio to ElevenLabs and questions to YARBA. The server keeps up to eight recent messages per session in memory and discards expired sessions on subsequent requests after 15 minutes. It limits synthesis to 6,000 characters per process and accepts ten requests per minute across all callers. The local service requires separate access and spending controls before public deployment.
 
 ## Verification
 

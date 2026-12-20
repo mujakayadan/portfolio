@@ -12,27 +12,15 @@ vi.mock("../services/activityLogger", () => ({
   trackActivity: vi.fn(),
 }));
 
-function mockVideoPlayback(mode: "ok" | "reject-error" | "reject-autoplay" = "ok") {
-  const playSpy = vi.fn(() => {
-    if (mode === "reject-error") {
-      return Promise.reject(new Error("decode failed"));
-    }
-    if (mode === "reject-autoplay") {
-      return Promise.reject(new DOMException("Autoplay blocked", "NotAllowedError"));
-    }
-    return Promise.resolve();
-  });
-  Object.defineProperty(HTMLMediaElement.prototype, "play", {
-    configurable: true,
-    value: playSpy,
-  });
-  return playSpy;
-}
-
 describe("SharedChat call-bot", () => {
   beforeEach(() => {
     window.sessionStorage.clear();
-    mockVideoPlayback("ok");
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ text: "AI introduction" }) }),
+    );
     Element.prototype.scrollIntoView = vi.fn();
     vi.mocked(trackActivity).mockClear();
   });
@@ -66,35 +54,20 @@ describe("SharedChat call-bot", () => {
     const connected = screen.getByRole("region", { name: /Connected call with muja\.agent/i });
     expect(connected).toBeVisible();
 
-    const video = connected.querySelector("video");
-    expect(video).not.toBeNull();
-    expect(video).toHaveAttribute("src", "/persona/muja-call.mp4");
-    expect(video).toHaveAttribute("poster", "/persona/muja-call-poster.webp");
-
-    const track = video?.querySelector("track");
-    expect(track).not.toBeNull();
-    expect(track).toHaveAttribute("kind", "captions");
-    expect(track).toHaveAttribute("src", "/persona/muja-call.vtt");
-    expect(track).toHaveAttribute("default");
-
-    // Mute/unmute toggle
-    const muteBtn = screen.getByRole("button", { name: /Mute greeting video/i });
-    fireEvent.click(muteBtn);
-    expect(screen.getByRole("button", { name: /Unmute greeting video/i })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-
-    // connected -> chat via video ended
-    if (video) {
-      fireEvent.ended(video);
-    }
+    expect(await screen.findByText("AI introduction")).toBeVisible();
+    expect(connected.querySelector("audio")).toHaveAttribute("src", "/persona/hello.mp3");
+    expect(connected.querySelector("video")).toHaveAttribute("src", "/persona/studio.mp4");
+    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+    expect(screen.getByRole("button", { name: "Unmute" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.ended(connected.querySelector("audio") as HTMLAudioElement);
+    expect(connected).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
     expect(screen.getByRole("region", { name: "AI Assistant Chat" })).toBeVisible();
 
-    // Replay greeting: chat -> connected -> chat via Skip to Chat
-    fireEvent.click(screen.getByRole("button", { name: "Replay video greeting" }));
+    // Replay greeting: chat -> connected -> chat via Text chat
+    fireEvent.click(screen.getByRole("button", { name: "Join video call" }));
     expect(screen.getByRole("region", { name: /Connected call with muja\.agent/i })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
     expect(screen.getByRole("region", { name: "AI Assistant Chat" })).toBeVisible();
 
     // chat -> idle via Hang Up
@@ -115,54 +88,35 @@ describe("SharedChat call-bot", () => {
     expect(trackActivity).not.toHaveBeenCalled();
   });
 
-  it("handles greeting video error gracefully without invoking speechSynthesis", async () => {
-    mockVideoPlayback("reject-error");
-    const speakSpy = vi.fn();
-    vi.stubGlobal("speechSynthesis", { speak: speakSpy });
-
-    render(<SharedChat site="portfolio" />);
-    fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
-
-    expect(await screen.findByText(/Video greeting unavailable/i)).toBeVisible();
-    expect(speakSpy).not.toHaveBeenCalled();
-
-    const continueBtn = screen.getByRole("button", { name: "Continue to Chat" });
-    fireEvent.click(continueBtn);
-    expect(screen.getByRole("region", { name: "AI Assistant Chat" })).toBeVisible();
+  it("keeps captions and offers replay if autoplay fails", async () => {
+    vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(new Error("blocked"));
+    render(<SharedChat />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent("muja:call", { detail: { topic: "scan" } }));
+    });
+    expect(await screen.findByText(/Press Play/)).toBeVisible();
+    expect(screen.getByText("AI introduction")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("button", { name: /Talk to muja/ })).toBeVisible();
   });
 
-  it("syncs Mute/Unmute state when retrying autoplay-blocked greeting muted", async () => {
-    const playSpy = mockVideoPlayback("reject-autoplay");
-
-    render(<SharedChat site="portfolio" />);
-    fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
-
-    const retryMutedBtn = await screen.findByRole("button", {
-      name: /Tap to play greeting \(muted\)/i,
+  it("routes a project explanation directly to its own clip", async () => {
+    render(<SharedChat />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent("muja:call", { detail: { topic: "chess" } }));
     });
-    expect(screen.getByRole("button", { name: /Mute greeting video/i })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
-
-    playSpy.mockImplementationOnce(() => Promise.resolve());
-    fireEvent.click(retryMutedBtn);
-
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /Unmute greeting video/i })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-    });
+    await screen.findByText("AI introduction");
+    expect(fetch).toHaveBeenCalledWith("/persona/chess.json", expect.anything());
+    expect(document.querySelector("audio")).toHaveAttribute("src", "/persona/chess.mp3");
   });
 
   it("hides push-to-talk mic button when SpeechRecognition is unsupported", () => {
     render(<SharedChat site="portfolio" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
-    fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     expect(screen.queryByRole("button", { name: /Push to talk|Stop voice input/i })).toBeNull();
   });
@@ -196,7 +150,7 @@ describe("SharedChat call-bot", () => {
     render(<SharedChat site="portfolio" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
-    fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     const micBtn = screen.getByRole("button", { name: "Push to talk" });
     fireEvent.click(micBtn);
@@ -228,7 +182,7 @@ describe("SharedChat call-bot", () => {
     render(<SharedChat site="portfolio" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
-    fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     fireEvent.change(screen.getByLabelText("Chat message"), {
       target: { value: "How does routing work?" },
@@ -280,7 +234,7 @@ describe("SharedChat call-bot", () => {
     render(<SharedChat site="blog" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
-    fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     fireEvent.change(screen.getByLabelText("Chat message"), { target: { value: "Ping" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
@@ -316,7 +270,7 @@ describe("SharedChat call-bot", () => {
     render(<SharedChat site="portfolio" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
-    fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     fireEvent.change(screen.getByLabelText("Chat message"), { target: { value: "Show links" } });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));

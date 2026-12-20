@@ -13,7 +13,7 @@ flowchart LR
     Zenodo["Zenodo DOIs\n(Metadata & HTML Abstracts)"]
     GitHubAPI["GitHub Public Repos API\napi.github.com/users/<login>/repos"]
     YarbaAPI["YARBA API\napi.yarba.app"]
-    Persona["Ops-Persona Assets\npublic/persona/muja-call.{mp4,vtt}"]
+    Persona["Ops-Persona Assets\npublic/persona/studio.mp4 + timed audio"]
   end
 
   subgraph Ingestion["02 // CI & Ingestion"]
@@ -90,11 +90,13 @@ sequenceDiagram
     Y-->>V: PopularArticleItem[]
   end
   opt Interactive Call / Chat
-    V->>P: Load muja-call.mp4, muja-call.vtt, muja-call-poster.webp
+    V->>P: Load studio.mp4, speech.webp and timed audio
     V->>Y: POST /api/v1/public/portfolio/chat {subdomain, message, conversation_id, history}
     Y-->>V: {response, conversation_id}
   end
 ```
+
+When `PUBLIC_CALL_API_URL` is configured, video calls use a separate Node service. A turn carries either one audio recording or a typed question. The service transcribes recorded speech through ElevenLabs, requests a YARBA reply and returns its text, synthesized audio and character timing. A random call ID groups turns in memory. Text chat calls YARBA directly.
 
 ## 4. API Contracts & Surface Map
 

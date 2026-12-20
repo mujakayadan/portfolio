@@ -1,0 +1,135 @@
+.project-lab {
+  margin: 24px 0;
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 16px;
+  background: #0d131c;
+  border: 1px solid #ffffff26;
+  scroll-margin: 100px 0 28px;
+}
+.lab-head,
+.lab-choices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lab-head {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ffffff24;
+}
+.lab-head > small {
+  margin-right: auto;
+}
+.lab-body {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 5%;
+  align-items: center;
+  padding: 24px 0 4px;
+}
+.lab-body h3 {
+  font-size: clamp(24px, 2vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.lab-body p {
+  font-size: 15px;
+  color: #bec9d9;
+  line-height: 1.65;
+  margin: 12px 0 20px;
+}
+.project-lab output,
+.project-lab :where(article, .lab-head) small {
+  font:
+    13px / 1.6 "JetBrains Mono",
+    monospace;
+  color: #65eee1;
+}
+.lab-body label {
+  display: block;
+  margin-top: 16px;
+}
+.lab-body input {
+  accent-color: #65eee1;
+}
+.lab-body input[type="range"] {
+  width: 100%;
+  display: block;
+  margin-top: 8px;
+}
+.lab-body input[type="text"] {
+  width: 100%;
+  border: 1px solid #566578;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.lab-body article {
+  background: #171e2a;
+  padding: 15px;
+  border-radius: 10px;
+  margin: 6px 0;
+}
+.lab-body article p {
+  margin: 6px 0;
+}
+.try-demo,
+.project-lab button {
+  padding: 8px 12px;
+  font-size: 13px;
+  border: 1px solid #ffffff30;
+  background: #ffffff06;
+  border-radius: 8px;
+}
+.try-demo {
+  color: #65eee1;
+  margin-top: 6px;
+}
+.demo-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: min(100%, 400px);
+  margin: auto;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.demo-board button {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #e0edf0;
+  color: #0c1724;
+  font:
+    clamp(20px, 3vw, 32px) / 1 "Segoe UI Symbol",
+    serif;
+}
+.demo-board button.dark-square {
+  background: #7fa2b5;
+}
+.demo-board button[data-selected="true"] {
+  background: #68efd6;
+}
+.studio .demo-board button:enabled:hover {
+  background: #ffcf8b;
+  color: #0c1724;
+}
+.demo-board button small {
+  position: absolute;
+  font: 9px monospace;
+  left: 2px;
+  bottom: 0;
+}
+@media (max-width: 800px) {
+  .lab-body {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .lab-head small {
+    width: 100%;
+  }
+  .demo-board button {
+    font-size: 6vw;
+  }
+}

@@ -74,8 +74,9 @@ export function useSpeechInput(onTranscript: (transcript: string) => void): Spee
   useEffect(() => {
     setIsSupported(getSpeechRecognitionConstructor() !== null);
     return () => {
-      recognitionRef.current?.abort();
+      const current = recognitionRef.current;
       recognitionRef.current = null;
+      current?.abort();
     };
   }, []);
 
@@ -101,6 +102,7 @@ export function useSpeechInput(onTranscript: (transcript: string) => void): Spee
       recognition.lang = "en-US";
 
       recognition.onresult = (event) => {
+        if (recognitionRef.current !== recognition) return;
         const parts: string[] = [];
         for (let i = 0; i < event.results.length; i += 1) {
           const result = event.results[i];
