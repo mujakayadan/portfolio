@@ -15,7 +15,7 @@ interface Props {
   title: string;
   description?: string;
   site?: ActivitySite;
-  activeSection?: "portfolio" | "papers" | "arcade";
+  activeSection?: "portfolio" | "papers" | "arcade" | "system";
   citation?: CitationMeta;
 }
 
@@ -163,6 +163,20 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
             ]}
           >
             Contact
+          </a>
+          <a
+            href="/system"
+            aria-current={activeSection === "system" ? "page" : undefined}
+            class:list={[
+              "px-3 py-1.5 rounded-full font-mono text-xs font-semibold transition-colors border",
+              activeSection === "system"
+                ? "bg-[#10B981] text-[#070B14] border-[#10B981] shadow-[0_0_16px_rgba(16,185,129,0.35)]"
+                : isEditorialSurface
+                  ? "bg-white text-[#141413] border-[#E5E3DC] hover:border-[#10B981] hover:text-[#047857]"
+                  : "bg-[#10B981]/10 text-[#6EE7B7] border-[#10B981]/35 hover:bg-[#10B981]/25 hover:text-white",
+            ]}
+          >
+            System
           </a>
           <a
             href="/arcade"

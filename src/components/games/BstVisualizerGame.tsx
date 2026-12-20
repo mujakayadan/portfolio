@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePrefersReducedMotion, useViewportActive } from "./useViewportActive";
 
 interface BstNode {
   key: number;
@@ -131,6 +132,10 @@ function layoutTree(root: BstNode | null): PositionedNode[] {
 }
 
 export function BstVisualizerGame() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const isViewportActive = useViewportActive(containerRef);
+
   const [root, setRoot] = useState<BstNode | null>(() => buildTree(INITIAL_KEYS));
   const [inputValue, setInputValue] = useState("");
   const [statusMessage, setStatusMessage] = useState(
@@ -153,14 +158,19 @@ export function BstVisualizerGame() {
     traversalKind !== null && traversalStep >= 0 && traversalStep < traversalOrder.length;
 
   useEffect(() => {
-    if (!isAnimating) return;
+    if (!isAnimating || !isViewportActive) return;
+
+    if (prefersReducedMotion) {
+      setTraversalStep(traversalOrder.length);
+      return;
+    }
 
     const timer = window.setTimeout(() => {
       setTraversalStep((prev) => prev + 1);
     }, 520);
 
     return () => window.clearTimeout(timer);
-  }, [isAnimating]);
+  }, [isAnimating, isViewportActive, prefersReducedMotion, traversalOrder.length]);
 
   const activeKey =
     traversalStep >= 0 && traversalStep < traversalOrder.length
@@ -252,14 +262,17 @@ export function BstVisualizerGame() {
   const isBalanced = Math.abs(balanceFactor) <= 1;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0B1120] p-5 sm:p-6 text-slate-100">
+    <div
+      ref={containerRef}
+      className="rounded-xl border border-slate-800 bg-[#0B1120] p-5 sm:p-6 text-slate-100"
+    >
       {/* Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
           <p className="font-mono text-[11px] tracking-widest text-[#8B5CF6] uppercase">
-            {"DATA STRUCTURES LAB // BINARY SEARCH TREE"}
+            {"CONTROL PLANE // INDEX BALANCER"}
           </p>
-          <h3 className="mt-1 text-lg font-bold text-white">BST Mutator &amp; Traversal Tracer</h3>
+          <h3 className="mt-1 text-lg font-bold text-white">Live Key Index &amp; Scan Tracer</h3>
         </div>
 
         <form
@@ -310,21 +323,21 @@ export function BstVisualizerGame() {
       {/* Telemetry Row */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">
-          <div className="font-mono text-[10px] text-slate-400">NODES (N)</div>
+          <div className="font-mono text-[10px] text-slate-400">INDEXED KEYS</div>
           <div className="mt-0.5 font-mono text-base font-bold text-white">{nodeCount}</div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">
-          <div className="font-mono text-[10px] text-slate-400">TREE HEIGHT</div>
+          <div className="font-mono text-[10px] text-slate-400">DEPTH</div>
           <div className="mt-0.5 font-mono text-base font-bold text-[#00E5FF]">{treeHeight}</div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">
-          <div className="font-mono text-[10px] text-slate-400">BALANCE FACTOR</div>
+          <div className="font-mono text-[10px] text-slate-400">SKEW FACTOR</div>
           <div className="mt-0.5 font-mono text-base font-bold text-[#8B5CF6]">
             {balanceFactor > 0 ? `+${balanceFactor}` : balanceFactor}
           </div>
         </div>
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">
-          <div className="font-mono text-[10px] text-slate-400">AVL STATUS</div>
+          <div className="font-mono text-[10px] text-slate-400">INDEX HEALTH</div>
           <div
             className={`mt-0.5 font-mono text-xs font-bold ${
               isBalanced ? "text-[#10B981]" : "text-amber-400"
@@ -356,7 +369,7 @@ export function BstVisualizerGame() {
                 y2={node.y}
                 stroke={isHighlighted ? "#10B981" : "#334155"}
                 strokeWidth={isHighlighted ? 2.5 : 1.75}
-                className="transition-all duration-300"
+                className={prefersReducedMotion ? "" : "transition-all duration-300"}
               />
             );
           })}
@@ -391,7 +404,7 @@ export function BstVisualizerGame() {
                     setInputValue(String(node.key));
                   }
                 }}
-                className="cursor-pointer transition-all duration-300"
+                className={`cursor-pointer ${prefersReducedMotion ? "" : "transition-all duration-300"}`}
               >
                 {isActive && (
                   <circle

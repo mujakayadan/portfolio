@@ -111,6 +111,89 @@
   background: rgba(0, 229, 255, 0.5);
 }
 
+/* ============================================================================
+   MUJA//OS Control-Plane Ambient FX Animations
+   ============================================================================ */
+
+@keyframes fx-packet-hop {
+  0% {
+    transform: translate3d(-12px, -50%, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(100cqw + 12px), -50%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes fx-pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes fx-status-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(6px, 0, 0);
+  }
+  15%,
+  85% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-4px, 0, 0);
+  }
+}
+
+.fx-packet-runner {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 24px;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, #00e5ff, #ffffff);
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.85);
+  animation: fx-packet-hop 2.6s linear infinite;
+}
+
+.fx-packet-runner--violet {
+  background: linear-gradient(90deg, transparent, #8b5cf6, #e0e7ff);
+  box-shadow: 0 0 8px rgba(139, 92, 246, 0.85);
+}
+
+.fx-pulse-dot {
+  animation: fx-pulse-dot 1.8s ease-in-out infinite;
+}
+
+.fx-status-tag {
+  animation: fx-status-pop 2.5s ease-in-out both;
+}
+
+.fx-paused {
+  animation-play-state: paused;
+}
+
+/* Container context so packet runner traverses exact divider width */
+[data-from][data-to] > div.relative {
+  container-type: inline-size;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -118,6 +201,12 @@
 
   .scifi-scanlines::after {
     display: none;
+  }
+
+  .fx-packet-runner,
+  .fx-pulse-dot,
+  .fx-status-tag {
+    animation: none;
   }
 }
 

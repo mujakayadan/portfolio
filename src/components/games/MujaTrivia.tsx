@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { YarbaPortfolioContent } from "../../types/yarba";
+import { usePrefersReducedMotion, useViewportActive } from "./useViewportActive";
 
-interface TriviaQuestion {
+export interface TriviaQuestion {
   id: string;
   tag: string;
   prompt: string;
@@ -11,6 +13,10 @@ interface TriviaQuestion {
   fact: string;
 }
 
+export interface MujaTriviaProps {
+  content: YarbaPortfolioContent | null;
+}
+
 interface RankTier {
   title: string;
   badgeColor: string;
@@ -18,177 +24,340 @@ interface RankTier {
 }
 
 const QUESTION_TIME_SECONDS = 20;
+const MAX_QUESTIONS = 6;
 
-const QUESTIONS: TriviaQuestion[] = [
-  {
-    id: "egg-sexing",
-    tag: "NATURE SCIENTIFIC REPORTS // CV",
-    prompt:
-      "Muja's Nature Scientific Reports paper tackles non-invasive pre-incubation egg sexing using morphology + deep learning. What accuracy threshold did the pipeline clear?",
-    options: [
-      "~55% (barely beating a coin flip)",
-      ">80% pre-incubation accuracy",
-      "68% only after 14 days of incubation",
-      "99.9% using handheld X-ray tomography",
-    ],
-    correctIndex: 1,
-    quipCorrect: "Clean read. Pre-incubation >80% accuracy without cracking a single shell.",
-    quipWrong: "Not quite — the pipeline cleared >80% accuracy before incubation even starts.",
-    fact: "Published in Nature Scientific Reports, combining geometric morphometrics with neural classification for non-invasive avian sexing.",
-  },
-  {
-    id: "tesla-ml",
-    tag: "PRODUCTION ML // AUTONOMY",
-    prompt:
-      "At Tesla in Palo Alto, what production AI/ML problem domain has Muja engineered models for?",
-    options: [
-      "Autonomous perception & cabin monitoring models",
-      "High-frequency Dogecoin arbitrage bots",
-      "Supercharger parking lot reservation CRUD",
-      "Legacy COBOL mainframe billing migrations",
-    ],
-    correctIndex: 0,
-    quipCorrect: "Bullseye. Real-time perception & cabin monitoring under strict edge latency.",
-    quipWrong: "Nope — Muja works on production AI/ML perception and cabin monitoring at Tesla.",
-    fact: "Production perception pipelines demand tight quantization, low-latency inference, and rock-solid generalization across edge cases.",
-  },
-  {
-    id: "genoformer",
-    tag: "GENOMICS // FOUNDATION MODEL",
-    prompt:
-      "What core bioinformatics bottleneck is Muja's 'Genoformer' transformer architecture engineered to solve?",
-    options: [
-      "Rendering 3D protein ribbons in WebGL",
-      "Cross-chip SNP representation & genomic imputation across heterogeneous arrays",
-      "Compressing FASTQ files into PNG sprites",
-      "Predicting coffee intake from git commit timestamps",
-    ],
-    correctIndex: 1,
-    quipCorrect:
-      "Exact match. Cross-chip SNP foundation modeling with attention over variant loci.",
-    quipWrong:
-      "Missed that locus — Genoformer is a cross-chip SNP foundation model for genomic imputation.",
-    fact: "Different genotyping microarrays sample disjoint SNP subsets; Genoformer bridges those arrays with transformer attention.",
-  },
-  {
-    id: "lean4-foliation",
-    tag: "FORMAL METHODS // PHYSICS",
-    prompt:
-      "How did Muja machine-check his 5D/11D static foliation & orbifold unification derivations?",
-    options: [
-      "Hand-waved on a whiteboard with 'left as an exercise'",
-      "Prompted an LLM and trusted vibes",
-      "Formally verified in the Lean 4 theorem prover",
-      "Tested with 3 random floats in Excel",
-    ],
-    correctIndex: 2,
-    quipCorrect: "Q.E.D. If Lean 4's kernel accepts the proof term, there are zero hand-waves.",
-    quipWrong: "Zero vibes allowed — the unification results are formally verified in Lean 4.",
-    fact: "Lean 4 provides dependent type checking so every algebraic and geometric step in the 5D/11D foliation derivation is kernel-verified.",
-  },
-  {
-    id: "yarba",
-    tag: "SYSTEMS // FULL-STACK AI",
-    prompt:
-      "What is YARBA, the distributed AI platform Muja built and dogfoods to power this very portfolio?",
-    options: [
-      "Yet Another Rust Binary Assembler",
-      "An AI resume & live portfolio content platform",
-      "A Kubernetes YAML linter for Ruby apps",
-      "A browser extension that hides Jira tickets",
-    ],
-    correctIndex: 1,
-    quipCorrect: "Shipped and live. This portfolio hydrates directly from YARBA's public API.",
-    quipWrong: "Plot twist: YARBA is Muja's AI resume & portfolio platform powering this site.",
-    fact: "YARBA exposes a structured public portfolio API consumed at SSG build time and refreshed live in the browser.",
-  },
-  {
-    id: "academics",
-    tag: "CREDENTIALS // HONORS",
-    prompt:
-      "Which academic combo and national research honor belong on Muja's engineering dossier?",
-    options: [
-      "1 bootcamp certificate + a hackathon sticker",
-      "2 M.S. degrees (University of Padua & MIU) + TUBITAK award",
-      "Ph.D. in Medieval Cartography + Fields Medal",
-      "Self-taught exclusively via StackOverflow copy-paste",
-    ],
-    correctIndex: 1,
-    quipCorrect: "Verified. Dual M.S. across Italy & the US, plus the TUBITAK Regional Award.",
-    quipWrong: "Check the transcript: 2 M.S. degrees (University of Padua & MIU) + TUBITAK award.",
-    fact: "Dual graduate training spanning European mathematical/scientific rigor (University of Padua) and US CS systems (MIU), plus TUBITAK recognition.",
-  },
+const NEUTRAL_COMPANIES = [
+  "CloudMesh Inc.",
+  "VectorStack Labs",
+  "Northstar Data Corp.",
+  "Helios Systems",
 ];
 
-function computeRank(correctCount: number): RankTier {
-  if (correctCount >= 6) {
+const NEUTRAL_UNIVERSITIES = [
+  "Pacific Institute of Technology",
+  "Northern Polytechnic",
+  "Meridian State University",
+  "Coastal Science College",
+];
+
+const NEUTRAL_PROJECTS = [
+  "Telemetry Indexer",
+  "Edge Queue Router",
+  "Schema Diff Engine",
+  "Metrics Compactor",
+];
+
+const NEUTRAL_CATEGORIES = [
+  "Audio Processing",
+  "Game Shaders",
+  "Embedded Firmware",
+  "ERP Administration",
+];
+
+const NEUTRAL_AWARDS = [
+  "Regional Design Citation",
+  "Annual Open-Source Grant",
+  "Systems Reliability Medal",
+  "Community Engineering Prize",
+];
+
+const NEUTRAL_PUBLISHERS = [
+  "Journal of Distributed Systems",
+  "Applied Computing Review",
+  "International Systems Symposium",
+  "Computing Architecture Letters",
+];
+
+function clean(value: string | null | undefined): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function stableHash(input: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function dedupeKeepOrder(values: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of values) {
+    const item = clean(raw);
+    if (!item) continue;
+    const key = item.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
+function buildOptions(
+  id: string,
+  correct: string,
+  peerPool: string[],
+  fallbackPool: string[],
+): { options: [string, string, string, string]; correctIndex: number } {
+  const correctKey = correct.toLowerCase();
+  const distractors = dedupeKeepOrder([...peerPool, ...fallbackPool])
+    .filter((item) => item.toLowerCase() !== correctKey)
+    .slice(0, 3);
+
+  const combined = [correct, ...distractors];
+  const scored = combined.map((value, idx) => ({
+    value,
+    sortKey: stableHash(`${id}:${idx}:${value}`),
+  }));
+  scored.sort((a, b) => a.sortKey - b.sortKey);
+
+  const options = scored.map((entry) => entry.value) as [string, string, string, string];
+  const correctIndex = options.indexOf(correct);
+  return { options, correctIndex };
+}
+
+function maskPhrase(text: string, secret: string): string {
+  const trimmed = clean(text);
+  const needle = clean(secret);
+  if (!trimmed || !needle || needle.length < 3) return trimmed;
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return trimmed.replace(new RegExp(escaped, "gi"), "[this entry]");
+}
+
+function truncate(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  return `${text.slice(0, maxLen - 1).trimEnd()}…`;
+}
+
+export function buildTriviaQuestions(content: YarbaPortfolioContent | null): TriviaQuestion[] {
+  if (!content) return [];
+
+  const questions: TriviaQuestion[] = [];
+  const profileLabel = clean(content.personal.full_name) || "this engineer";
+
+  const workList = Array.isArray(content.work_experience) ? content.work_experience : [];
+  const companies = dedupeKeepOrder(workList.map((role) => role.company));
+
+  for (let i = 0; i < workList.length && questions.length < 2; i += 1) {
+    const role = workList[i];
+    const company = clean(role.company);
+    const jobTitle = clean(role.job_title);
+    if (!company || !jobTitle) continue;
+    const timeframe = clean(role.time);
+    const id = `work-company-${i}`;
+    const { options, correctIndex } = buildOptions(id, company, companies, NEUTRAL_COMPANIES);
+    questions.push({
+      id,
+      tag: "WORK TELEMETRY // ORG",
+      prompt: `At which organization did ${profileLabel} hold the role "${jobTitle}"${timeframe ? ` (${timeframe})` : ""}?`,
+      options,
+      correctIndex,
+      quipCorrect: "Verified against live work_experience records.",
+      quipWrong: `Cache miss — live telemetry maps that role to ${company}.`,
+      fact: [`${jobTitle} · ${company}`, clean(role.location), timeframe]
+        .filter(Boolean)
+        .join(" — "),
+    });
+  }
+
+  const eduList = Array.isArray(content.education) ? content.education : [];
+  const universities = dedupeKeepOrder(eduList.map((edu) => edu.university_name));
+  for (let i = 0; i < eduList.length && questions.length < 3; i += 1) {
+    const edu = eduList[i];
+    const uni = clean(edu.university_name);
+    const degree = clean(edu.degree);
+    const degreeType = clean(edu.degree_type);
+    if (!uni || (!degree && !degreeType)) continue;
+    const degreeLabel = degreeType && degree ? `${degreeType} in ${degree}` : degreeType || degree;
+    const id = `edu-uni-${i}`;
+    const { options, correctIndex } = buildOptions(id, uni, universities, NEUTRAL_UNIVERSITIES);
+    questions.push({
+      id,
+      tag: "CREDENTIALS // EDUCATION",
+      prompt: `Which institution awarded the ${degreeLabel} listed in this profile?`,
+      options,
+      correctIndex,
+      quipCorrect: "Exact transcript match.",
+      quipWrong: `Mismatch — live education telemetry lists ${uni}.`,
+      fact: [degreeLabel, uni, clean(edu.time)].filter(Boolean).join(" · "),
+    });
+  }
+
+  const projectList = Array.isArray(content.projects) ? content.projects : [];
+  const projectNames = dedupeKeepOrder(projectList.map((proj) => proj.name));
+  for (let i = 0; i < projectList.length && questions.length < 4; i += 1) {
+    const proj = projectList[i];
+    const name = clean(proj.name);
+    const firstBullet = Array.isArray(proj.bullet_points) ? clean(proj.bullet_points[0]) : "";
+    if (!name || !firstBullet) continue;
+    const clue = truncate(maskPhrase(firstBullet, name), 150);
+    const id = `project-match-${i}`;
+    const { options, correctIndex } = buildOptions(id, name, projectNames, NEUTRAL_PROJECTS);
+    questions.push({
+      id,
+      tag: "SYSTEMS // PROJECT MATCH",
+      prompt: `Which project in the live dossier matches this summary: "${clue}"?`,
+      options,
+      correctIndex,
+      quipCorrect: "Signal locked to the right system entry.",
+      quipWrong: `Wrong node — that description belongs to ${name}.`,
+      fact: [name, clean(proj.date)].filter(Boolean).join(" · "),
+    });
+  }
+
+  const skillList = Array.isArray(content.skills) ? content.skills : [];
+  const categoryNames = dedupeKeepOrder(skillList.map((cat) => cat.category));
+  for (let i = 0; i < skillList.length && questions.length < 5; i += 1) {
+    const cat = skillList[i];
+    const category = clean(cat.category);
+    const items = Array.isArray(cat.skills) ? dedupeKeepOrder(cat.skills).slice(0, 3) : [];
+    if (!category || items.length < 2) continue;
+    const id = `skill-cat-${i}`;
+    const { options, correctIndex } = buildOptions(id, category, categoryNames, NEUTRAL_CATEGORIES);
+    questions.push({
+      id,
+      tag: "CAPABILITIES // SKILL INDEX",
+      prompt: `Under which skill category are ${items.join(", ")} grouped?`,
+      options,
+      correctIndex,
+      quipCorrect: "Index lookup hit.",
+      quipWrong: `Those entries live under "${category}".`,
+      fact: `${category}: ${items.join(", ")}`,
+    });
+  }
+
+  const awardList = Array.isArray(content.awards) ? content.awards : [];
+  const awardNames = dedupeKeepOrder(awardList.map((award) => award.name));
+  for (let i = 0; i < awardList.length && questions.length < MAX_QUESTIONS; i += 1) {
+    const award = awardList[i];
+    const name = clean(award.name);
+    const explanation = clean(award.explanation);
+    if (!name || !explanation) continue;
+    const clue = truncate(maskPhrase(explanation, name), 150);
+    const id = `award-match-${i}`;
+    const { options, correctIndex } = buildOptions(id, name, awardNames, NEUTRAL_AWARDS);
+    questions.push({
+      id,
+      tag: "HONORS // AWARD",
+      prompt: `Which recognition corresponds to: "${clue}"?`,
+      options,
+      correctIndex,
+      quipCorrect: "Verified honor record.",
+      quipWrong: `That citation corresponds to "${name}".`,
+      fact: `${name} — ${truncate(explanation, 140)}`,
+    });
+  }
+
+  const pubList = Array.isArray(content.publications) ? content.publications : [];
+  const publishers = dedupeKeepOrder(pubList.map((pub) => pub.publisher));
+  for (let i = 0; i < pubList.length && questions.length < MAX_QUESTIONS; i += 1) {
+    const pub = pubList[i];
+    const name = clean(pub.name);
+    const publisher = clean(pub.publisher);
+    if (!name || !publisher) continue;
+    const id = `pub-venue-${i}`;
+    const { options, correctIndex } = buildOptions(id, publisher, publishers, NEUTRAL_PUBLISHERS);
+    questions.push({
+      id,
+      tag: "RESEARCH // VENUE",
+      prompt: `Which venue published "${truncate(name, 110)}"?`,
+      options,
+      correctIndex,
+      quipCorrect: "Citation verified.",
+      quipWrong: `That entry lists ${publisher}.`,
+      fact: [name, publisher, clean(pub.time)].filter(Boolean).join(" · "),
+    });
+  }
+
+  return questions.slice(0, MAX_QUESTIONS);
+}
+
+function computeRank(correctCount: number, total: number): RankTier {
+  const ratio = total > 0 ? correctCount / total : 0;
+  if (ratio >= 1) {
     return {
       title: "Fellow",
       badgeColor: "text-[#00E5FF] border-[#00E5FF]/50 bg-[#00E5FF]/10",
-      quip: "6/6. You read the papers, checked the Lean 4 proofs, and inspected the network tab. Instant L8+ hire.",
+      quip: `${correctCount}/${total}. Perfect cache hit rate across live YARBA telemetry.`,
     };
   }
-  if (correctCount === 5) {
+  if (ratio >= 0.8) {
     return {
       title: "L7 Principal",
       badgeColor: "text-[#10B981] border-[#10B981]/50 bg-[#10B981]/10",
-      quip: "5/6. Sharp signal-to-noise ratio. One minor cache miss, still ready to lead architecture review.",
+      quip: `${correctCount}/${total}. High signal-to-noise ratio — one minor miss.`,
     };
   }
-  if (correctCount === 4) {
+  if (ratio >= 0.65) {
     return {
       title: "L6 Staff",
       badgeColor: "text-[#8B5CF6] border-[#8B5CF6]/50 bg-[#8B5CF6]/10",
-      quip: "4/6. Solid systems intuition across ML, formal proofs, and production infra.",
+      quip: `${correctCount}/${total}. Solid read across roles, systems, and credentials.`,
     };
   }
-  if (correctCount >= 2) {
+  if (ratio >= 0.35) {
     return {
       title: "L5 Senior",
       badgeColor: "text-amber-400 border-amber-400/50 bg-amber-400/10",
-      quip: "Respectable throughput. Skim /papers after this and you will clear Staff on the next run.",
+      quip: `${correctCount}/${total}. Decent warm-up — inspect the dossier and re-run.`,
     };
   }
   return {
     title: "L3 Intern",
     badgeColor: "text-rose-400 border-rose-400/50 bg-rose-400/10",
-    quip: "Cold start detected. Warm up your cache with Muja's research dossier and re-benchmark.",
+    quip: `${correctCount}/${total}. Cold cache detected — review the live profile and retry.`,
   };
 }
 
-export function MujaTrivia() {
+export function MujaTrivia({ content }: MujaTriviaProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+  const isViewportActive = useViewportActive(containerRef);
+
+  const questions = useMemo(() => buildTriviaQuestions(content), [content]);
+
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const [timeLeft, setTimeLeft] = useState(QUESTION_TIME_SECONDS);
+  const timeLeftRef = useRef(QUESTION_TIME_SECONDS);
   const [score, setScore] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [finished, setFinished] = useState(false);
 
-  const currentQuestion = QUESTIONS[questionIndex];
+  const safeIndex = Math.min(questionIndex, Math.max(0, questions.length - 1));
+  const currentQuestion = questions[safeIndex];
   const isAnswered = selectedOption !== null || timedOut;
 
   useEffect(() => {
-    if (finished || isAnswered) return;
+    if (questions.length === 0 || finished || isAnswered || !isViewportActive) return;
 
     const timer = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          setTimedOut(true);
-          setStreak(0);
-          return 0;
-        }
-        return prev - 1;
-      });
+      const next = timeLeftRef.current - 1;
+      if (next <= 0) {
+        timeLeftRef.current = 0;
+        setTimeLeft(0);
+        setTimedOut(true);
+        setStreak(0);
+      } else {
+        timeLeftRef.current = next;
+        setTimeLeft(next);
+      }
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [finished, isAnswered]);
+  }, [finished, isAnswered, isViewportActive, questions.length]);
+
+  if (questions.length === 0 || !currentQuestion) {
+    return null;
+  }
 
   function handleSelect(optionIndex: number) {
-    if (isAnswered || finished) return;
+    if (isAnswered || finished || !currentQuestion) return;
     setSelectedOption(optionIndex);
 
     if (optionIndex === currentQuestion.correctIndex) {
@@ -205,13 +374,14 @@ export function MujaTrivia() {
   }
 
   function handleNext() {
-    if (questionIndex + 1 >= QUESTIONS.length) {
+    if (safeIndex + 1 >= questions.length) {
       setFinished(true);
       return;
     }
     setQuestionIndex((prev) => prev + 1);
     setSelectedOption(null);
     setTimedOut(false);
+    timeLeftRef.current = QUESTION_TIME_SECONDS;
     setTimeLeft(QUESTION_TIME_SECONDS);
   }
 
@@ -219,6 +389,7 @@ export function MujaTrivia() {
     setQuestionIndex(0);
     setSelectedOption(null);
     setTimedOut(false);
+    timeLeftRef.current = QUESTION_TIME_SECONDS;
     setTimeLeft(QUESTION_TIME_SECONDS);
     setScore(0);
     setCorrectCount(0);
@@ -228,15 +399,18 @@ export function MujaTrivia() {
   }
 
   if (finished) {
-    const rank = computeRank(correctCount);
-    const accuracy = Math.round((correctCount / QUESTIONS.length) * 100);
+    const rank = computeRank(correctCount, questions.length);
+    const accuracy = Math.round((correctCount / questions.length) * 100);
 
     return (
-      <div className="rounded-xl border border-slate-800 bg-[#0B1120] p-6 text-slate-100">
+      <div
+        ref={containerRef}
+        className="rounded-xl border border-slate-800 bg-[#0B1120] p-6 text-slate-100"
+      >
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
             <p className="font-mono text-xs tracking-widest text-[#00E5FF] uppercase">
-              {"BENCHMARK COMPLETE // TELEMETRY REPORT"}
+              {"LIVE DOSSIER BENCHMARK // REPORT"}
             </p>
             <h3 className="mt-1 text-2xl font-bold text-white">Engineering Rank Awarded</h3>
           </div>
@@ -257,7 +431,7 @@ export function MujaTrivia() {
           <div className="rounded-lg border border-slate-800 bg-[#070B14] p-3">
             <div className="font-mono text-[11px] text-slate-400">ACCURACY</div>
             <div className="mt-1 font-mono text-xl font-bold text-[#10B981]">
-              {correctCount}/{QUESTIONS.length} ({accuracy}%)
+              {correctCount}/{questions.length} ({accuracy}%)
             </div>
           </div>
           <div className="rounded-lg border border-slate-800 bg-[#070B14] p-3">
@@ -272,7 +446,7 @@ export function MujaTrivia() {
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <span className="font-mono text-xs text-slate-400">
-            Scale: L3 Intern → L5 Senior → L6 Staff → L7 Principal → Fellow
+            Generated live from YARBA dossier telemetry ({questions.length} prompts)
           </span>
           <button
             type="button"
@@ -290,7 +464,10 @@ export function MujaTrivia() {
   const isCorrect = selectedOption === currentQuestion.correctIndex;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0B1120] p-5 sm:p-6 text-slate-100">
+    <div
+      ref={containerRef}
+      className="rounded-xl border border-slate-800 bg-[#0B1120] p-5 text-slate-100 sm:p-6"
+    >
       {/* Telemetry header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/90 pb-4">
         <div>
@@ -299,7 +476,7 @@ export function MujaTrivia() {
           </p>
           <div className="mt-1 flex items-center gap-2 font-mono text-xs text-slate-400">
             <span>
-              Q{questionIndex + 1}/{QUESTIONS.length}
+              Q{safeIndex + 1}/{questions.length}
             </span>
             <span>·</span>
             <span>
@@ -329,7 +506,7 @@ export function MujaTrivia() {
       {/* Timer bar */}
       <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-slate-800">
         <div
-          className={`h-full transition-all duration-500 ${
+          className={`h-full ${prefersReducedMotion ? "" : "transition-all duration-500"} ${
             timeLeft <= 5 ? "bg-rose-500" : "bg-gradient-to-r from-[#00E5FF] to-[#8B5CF6]"
           }`}
           style={{ width: `${timerPct}%` }}
@@ -360,7 +537,7 @@ export function MujaTrivia() {
 
           return (
             <button
-              key={option}
+              key={`${currentQuestion.id}-${option}`}
               type="button"
               disabled={isAnswered}
               onClick={() => handleSelect(idx)}
@@ -399,7 +576,7 @@ export function MujaTrivia() {
               onClick={handleNext}
               className="cursor-pointer rounded-md border border-[#00E5FF]/50 bg-[#00E5FF]/15 px-3.5 py-1.5 font-mono text-xs font-semibold text-[#00E5FF] transition hover:bg-[#00E5FF]/25"
             >
-              {questionIndex + 1 >= QUESTIONS.length ? "View Final Rank →" : "Next Question →"}
+              {safeIndex + 1 >= questions.length ? "View Final Rank →" : "Next Question →"}
             </button>
           </div>
           <p className="mt-2 text-sm font-medium text-white">
