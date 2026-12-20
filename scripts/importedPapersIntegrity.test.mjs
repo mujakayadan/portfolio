@@ -30,6 +30,22 @@ function collectMathExpressions(text) {
 }
 
 describe("importedPapers rendering integrity", () => {
+  it("publishes the Plenum manuscript with its PDF, figures and usable citations", () => {
+    const entries = importedPapers.filter((p) => p.slug === "plenum-evidence-exchange");
+    expect(entries).toHaveLength(1);
+    const [paper] = entries;
+    expect(paper.variants.en.pdfUrl).toBe("/papers/plenum-evidence-exchange/main.pdf");
+    const figures =
+      paper.variants.en.markdown.match(
+        /!\[[^\]]*\]\(\/papers\/plenum-evidence-exchange\/[^)]+\)/g,
+      ) ?? [];
+    expect(new Set(figures).size).toBeGreaterThanOrEqual(5);
+    expect(paper.citations.length).toBeGreaterThanOrEqual(2);
+    for (const citation of paper.citations) {
+      expect(citation.venue).not.toContain("\\href");
+    }
+  });
+
   it("contains no unconverted LaTeX commands, leaked table specs, KaTeX errors, or missing assets", () => {
     expect(importedPapers.length).toBeGreaterThan(0);
 
