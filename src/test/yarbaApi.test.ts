@@ -40,7 +40,7 @@ describe("yarbaApi", () => {
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => payload,
+        json: async () => ({ ...payload, sections: [{ duplicate: true }] }),
       }),
     );
 
@@ -53,6 +53,27 @@ describe("yarbaApi", () => {
         }),
       }),
     );
+  });
+
+  it("rejects an incomplete project list before refreshing the rendered profile", async () => {
+    vi.stubEnv("PUBLIC_YARBA_API_URL", "https://example.com");
+    vi.stubEnv("PUBLIC_YARBA_PORTFOLIO_TOKEN", "test");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          personal: {},
+          projects: [{ name: "Incomplete" }],
+          work_experience: [],
+          education: [],
+          skills: [],
+          awards: [],
+          publications: [],
+        }),
+      }),
+    );
+    await expect(fetchPortfolioContent()).resolves.toBeNull();
   });
 
   it("fetches popular articles for engagement sorting", async () => {

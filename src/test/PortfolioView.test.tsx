@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PortfolioView } from "../components/PortfolioView";
-import { allPublications } from "../data/publications";
+
 import type { GithubRepo } from "../types/github";
 import type { YarbaPortfolioContent } from "../types/yarba";
 
@@ -98,81 +98,94 @@ const sampleRepos: GithubRepo[] = [
 ];
 
 describe("PortfolioView", () => {
-  it("renders MUJA//OS control plane, facts telemetry without paper counts, and all section metaphors", () => {
-    const featuredPapers = allPublications.filter((p) => p.kind === "paper");
+  it("renders work before research and keeps commands in a dialog", () => {
+    const featuredPapers = [{ title: "Recent paper", href: "/papers/example", date: "2026" }];
     render(
       <PortfolioView
+        paperCount={1}
         initialData={sampleContent}
         featuredPapers={featuredPapers}
         repos={sampleRepos}
       />,
     );
 
-    // Control plane hero + TerminalHero + derived telemetry (NO paper counts in hero)
-    expect(screen.getByText("MUJA//OS // CONTROL PLANE")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Ada Lovelace" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Interactive terminal command")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Ada Lovelace/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Terminal/ })).toBeVisible();
+    expect(screen.getByRole("link", { name: "View projects" })).toHaveAttribute(
+      "href",
+      "#projects",
+    );
+    expect(screen.getByRole("link", { name: /Read archive/ })).toHaveAttribute("href", "/papers");
+    expect(screen.getByText("Recent paper")).toBeVisible();
+    expect(
+      screen
+        .getByText("Selected projects")
+        .compareDocumentPosition(screen.getByText("Recent paper")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
-    const telemetry = screen.getByLabelText("Live runtime telemetry");
-    expect(telemetry).toHaveTextContent("4+ yrs");
-    expect(telemetry).toHaveTextContent("2 / 2");
-    expect(telemetry).toHaveTextContent("2");
-    expect(telemetry).toHaveTextContent("Python · TypeScript");
-    expect(telemetry).not.toHaveTextContent(/paper|publication/i);
-
-    // Ensure vanity paper count CTA copy is gone
-    expect(screen.queryByText(/indexed publications online/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/publications →/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Read archive/i })).toHaveAttribute("href", "/papers");
-
-    // Experience (git log --graph + expandable diff lines)
-    expect(screen.getByText("$ git log --graph --stat")).toBeInTheDocument();
+    expect(screen.getByText("Work experience")).toBeVisible();
     expect(screen.getByText("Perception models for cabin monitoring.")).toBeInTheDocument();
     expect(screen.queryByText("Built distributed telemetry ingestion.")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Acme Systems/i }));
     expect(screen.getByText("Built distributed telemetry ingestion.")).toBeInTheDocument();
 
-    // Projects (service registry + bespoke schematic + Live Repos panel)
-    expect(screen.getByText("service.registry // live units")).toBeInTheDocument();
-    expect(screen.getByText("SYS://YARBA.PIPELINE")).toBeInTheDocument();
-    const schematicImg = screen.getByRole("img", { name: /YARBA/i });
-    expect(schematicImg).toHaveAttribute("src", "/projects/yarba.svg");
-
-    expect(screen.getByRole("heading", { name: "Live Repos" })).toBeInTheDocument();
+    fireEvent.click(screen.getByText("YARBA"));
+    expect(screen.getByRole("link", { name: /Open project/ })).toHaveAttribute(
+      "href",
+      "https://example.com/yarba",
+    );
+    fireEvent.click(screen.getByText(/GitHub repositories/));
     expect(screen.getByText("portfolio")).toBeInTheDocument();
     expect(screen.getByText("MUJA//OS live control plane portfolio.")).toBeInTheDocument();
     expect(screen.getByText("27")).toBeInTheDocument();
 
-    // Education (training epochs loss curve) + Awards (achievement unlocked)
-    expect(screen.getByText("training.epochs // loss curve")).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: /Training epochs loss curve/i })).toBeInTheDocument();
-    expect(screen.getByText("Achievement Unlocked")).toBeInTheDocument();
+    expect(screen.getByText("Example Institute of Technology")).toBeVisible();
+    fireEvent.click(screen.getByText(/M.S. Computer Science/));
+    expect(screen.getByText(/Machine Learning, Big Data/)).toBeVisible();
     expect(screen.getByText("Example Innovation Award")).toBeInTheDocument();
 
-    // Skills (pnpm ls collapsible tree)
-    expect(screen.getByText("$ pnpm ls --depth=1")).toBeInTheDocument();
-    expect(screen.getByText("PyTorch")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Ml Systems/i }));
-    expect(screen.queryByText("PyTorch")).not.toBeInTheDocument();
-
-    // Contact (TCP handshake)
-    expect(screen.getByText("tcp.connect // open channel")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Send SYN" }));
-    expect(screen.getByText(/tcp\.handshake \/\//i)).toBeInTheDocument();
-    expect(
-      screen.getByText("client -> control-plane [SYN] seq=0 target=direct.tcp"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("PyTorch")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Open email draft/ })).toBeEnabled();
+    expect(screen.getByText("ada@example.com")).toHaveAttribute("href", "mailto:ada@example.com");
   });
 
-  it("renders gracefully with null YARBA content and zero hard-coded personal facts", () => {
-    render(<PortfolioView initialData={null} featuredPapers={[]} repos={[]} />);
+  it("renders gracefully with null YARBA content and a research fallback", () => {
+    render(<PortfolioView paperCount={1} initialData={null} featuredPapers={[]} repos={[]} />);
 
-    expect(screen.getByText("MUJA//OS // CONTROL PLANE")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Read research" })).toHaveAttribute("href", "/papers");
     expect(screen.queryByLabelText("Live runtime telemetry")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Live Repos" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Work Experience" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/GitHub repositories/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Work experience" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Contact" })).toBeInTheDocument();
     expect(screen.queryByText(/ada@example\.com/i)).not.toBeInTheDocument();
+  });
+
+  it("cycles shapes and searches project details outside the selection", () => {
+    const projects = ["Alpha", "Beta", "Gamma", "Delta"].map((name, i) => ({
+      ...sampleContent.projects[0],
+      name,
+      bullet_points: [i === 3 ? "Graph embeddings" : "Scheduling"],
+    }));
+    render(
+      <PortfolioView
+        initialData={{ ...sampleContent, projects }}
+        repos={[]}
+        featuredPapers={[]}
+        paperCount={0}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Previous shape" }));
+    expect(screen.getByRole("img", { name: "Cinquefoil" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Next shape" }));
+    expect(screen.getByRole("img", { name: "Trefoil knot" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /All projects/ }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "GRAPH" } });
+    expect(screen.getByText("Delta")).toBeVisible();
+    expect(screen.queryByText("Alpha")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Show selected/ }));
+    expect(screen.getByText("Alpha")).toBeVisible();
   });
 
   it("omits links with unsafe URLs or invalid email addresses", () => {
@@ -206,9 +219,17 @@ describe("PortfolioView", () => {
       },
     ];
 
-    render(<PortfolioView initialData={unsafeContent} featuredPapers={[]} repos={unsafeRepos} />);
+    render(
+      <PortfolioView
+        paperCount={1}
+        initialData={unsafeContent}
+        featuredPapers={[]}
+        repos={unsafeRepos}
+      />,
+    );
 
-    expect(screen.queryByRole("link", { name: /Inspect service/i })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Unsafe Service"));
+    expect(screen.queryByRole("link", { name: /Open project/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /bad-repo/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /GitHub/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /LinkedIn/i })).not.toBeInTheDocument();

@@ -119,7 +119,7 @@ Schema drift verification runs via `scripts/generate-yarba-types.mjs` against `$
 
 | Route                       | Theme                 | Purpose                                                                                                         |
 | --------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `/`                         | Obsidian (`MUJA//OS`) | Control-plane portfolio, terminal hero, live YARBA sections, public repos, embedded arcade                      |
+| `/`                         | Obsidian (`MUJA//OS`) | YARBA project search, GitHub repositories, interactive knot, terminal dialog and research links                 |
 | `/papers`, `/papers/<slug>` | Editorial (`#FAF9F6`) | Research paper index, full-text LaTeX-derived manuscripts, KaTeX math, BibTeX, Google Scholar `citation_*` tags |
 | `/posts/<slug>`             | Editorial (`#FAF9F6`) | Long-form engineering posts                                                                                     |
 | `/arcade`                   | Obsidian (`MUJA//OS`) | Interactive CS Arcade & YARBA-driven trivia lab                                                                 |

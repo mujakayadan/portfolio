@@ -29,7 +29,28 @@ export async function fetchPublicRepos(login: string, signal?: AbortSignal): Pro
     if (!response.ok) return [];
     const data: unknown = await response.json();
     if (!Array.isArray(data)) return [];
-    return (data as GithubRepo[]).filter((repo) => repo.fork !== true);
+    const repos: GithubRepo[] = [];
+    for (const repo of data) {
+      if (
+        repo?.fork !== false ||
+        typeof repo.name !== "string" ||
+        typeof repo.html_url !== "string"
+      )
+        continue;
+      repos.push({
+        name: repo.name,
+        html_url: repo.html_url,
+        fork: false,
+        language: typeof repo.language === "string" ? repo.language : null,
+        description: typeof repo.description === "string" ? repo.description : null,
+        stargazers_count: Number.isSafeInteger(repo.stargazers_count) ? repo.stargazers_count : 0,
+        pushed_at: typeof repo.pushed_at === "string" ? repo.pushed_at : "",
+        topics: Array.isArray(repo.topics)
+          ? repo.topics.filter((tag: unknown) => typeof tag === "string")
+          : [],
+      });
+    }
+    return repos;
   } catch {
     return [];
   } finally {

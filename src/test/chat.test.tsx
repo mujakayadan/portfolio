@@ -50,8 +50,8 @@ describe("SharedChat call-bot", () => {
     render(<SharedChat site="portfolio" />);
 
     // Idle launcher
-    const launcher = screen.getByRole("button", { name: /Incoming call from muja\.agent/i });
-    expect(launcher).toHaveTextContent("INCOMING CALL");
+    const launcher = screen.getByRole("button", { name: /Talk to muja\.agent/i });
+    expect(launcher).toHaveTextContent("Talk to");
     expect(launcher).toHaveTextContent("muja.agent");
 
     // idle -> ringing
@@ -99,7 +99,7 @@ describe("SharedChat call-bot", () => {
 
     // chat -> idle via Hang Up
     fireEvent.click(screen.getByRole("button", { name: "Hang up" }));
-    expect(screen.getByRole("button", { name: /Incoming call from muja\.agent/i })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Talk to muja\.agent/i })).toBeVisible();
   });
 
   it("opens ringing card on window muja:call event and declines back to idle", () => {
@@ -111,7 +111,7 @@ describe("SharedChat call-bot", () => {
 
     expect(screen.getByRole("region", { name: /Incoming call from muja\.agent/i })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Decline call" }));
-    expect(screen.getByRole("button", { name: /Incoming call from muja\.agent/i })).toBeVisible();
+    expect(screen.getByRole("button", { name: /Talk to muja\.agent/i })).toBeVisible();
     expect(trackActivity).not.toHaveBeenCalled();
   });
 
@@ -121,7 +121,7 @@ describe("SharedChat call-bot", () => {
     vi.stubGlobal("speechSynthesis", { speak: speakSpy });
 
     render(<SharedChat site="portfolio" />);
-    fireEvent.click(screen.getByRole("button", { name: /Incoming call from muja\.agent/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
 
     expect(await screen.findByText(/Video greeting unavailable/i)).toBeVisible();
@@ -136,7 +136,7 @@ describe("SharedChat call-bot", () => {
     const playSpy = mockVideoPlayback("reject-autoplay");
 
     render(<SharedChat site="portfolio" />);
-    fireEvent.click(screen.getByRole("button", { name: /Incoming call from muja\.agent/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
 
     const retryMutedBtn = await screen.findByRole("button", {
@@ -160,7 +160,7 @@ describe("SharedChat call-bot", () => {
 
   it("hides push-to-talk mic button when SpeechRecognition is unsupported", () => {
     render(<SharedChat site="portfolio" />);
-    fireEvent.click(screen.getByRole("button", { name: /Incoming call from muja\.agent/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
 
@@ -194,7 +194,7 @@ describe("SharedChat call-bot", () => {
     });
 
     render(<SharedChat site="portfolio" />);
-    fireEvent.click(screen.getByRole("button", { name: /Incoming call from muja\.agent/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
 
@@ -226,7 +226,7 @@ describe("SharedChat call-bot", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<SharedChat site="portfolio" />);
-    fireEvent.click(screen.getByRole("button", { name: /Incoming call from muja\.agent/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
 
@@ -278,7 +278,7 @@ describe("SharedChat call-bot", () => {
     );
 
     render(<SharedChat site="blog" />);
-    fireEvent.click(screen.getByRole("button", { name: /Incoming call from muja\.agent/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
 
@@ -314,7 +314,7 @@ describe("SharedChat call-bot", () => {
     );
 
     render(<SharedChat site="portfolio" />);
-    fireEvent.click(screen.getByRole("button", { name: /Incoming call from muja\.agent/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
     fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
     fireEvent.click(screen.getByRole("button", { name: "Skip to Chat" }));
 

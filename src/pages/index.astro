@@ -1,6 +1,6 @@
 ---
 import { PortfolioView } from "../components/PortfolioView";
-import { allPublications } from "../data/publications";
+import { allPublications, getEntryTitle, getDetailPath } from "../data/publications";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { githubLogin } from "../lib/portfolioFacts";
 import { fetchPublicRepos } from "../services/githubApi";
@@ -9,12 +9,17 @@ import { fetchPortfolioContent } from "../services/yarbaApi";
 const initialData = await fetchPortfolioContent();
 const login = githubLogin(initialData);
 const repos = login ? await fetchPublicRepos(login) : [];
-const featuredPapers = allPublications.filter((entry) => entry.kind === "paper");
+const papers = allPublications.filter((entry) => entry.kind === "paper");
+const featuredPapers = papers.slice(0, 4).map((paper) => ({
+  title: getEntryTitle(paper),
+  href: getDetailPath(paper),
+  date: paper.date,
+}));
 ---
 
 <BaseLayout
   title="Muja Kayadan — Software & Machine Learning Engineer"
-  description="Muja Kayadan — Software & Machine Learning Engineer. MUJA//OS live control plane, research papers, technical system schematics, and interactive CS Arcade."
+  description="Muja Kayadan — Software & Machine Learning Engineer. Explore AI projects, research papers, and interactive experiments."
   site="portfolio"
   activeSection="portfolio"
 >
@@ -22,6 +27,7 @@ const featuredPapers = allPublications.filter((entry) => entry.kind === "paper")
     client:load
     initialData={initialData}
     featuredPapers={featuredPapers}
+    paperCount={papers.length}
     repos={repos}
   />
 </BaseLayout>

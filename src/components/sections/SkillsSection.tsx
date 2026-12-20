@@ -11,12 +11,11 @@ function formatCategoryLabel(raw: string): string {
 
 export const SkillsSection = ({ skills }: SkillsSectionProps) => {
   const [openCategories, setOpenCategories] = useState<Set<string>>(
-    () => new Set(skills.map((group) => group.category)),
+    () => new Set(skills.slice(0, 1).map((group) => group.category)),
   );
 
   if (skills.length === 0) return null;
 
-  const totalPackages = skills.reduce((sum, group) => sum + group.skills.length, 0);
   const allOpen = skills.every((group) => openCategories.has(group.category));
 
   const toggleCategory = (category: string) => {
@@ -41,33 +40,18 @@ export const SkillsSection = ({ skills }: SkillsSectionProps) => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#00E5FF]">
-            {"$ pnpm ls --depth=1"}
-          </p>
-          <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-50 mt-1.5">
-            Technical Skills
-          </h2>
-          <p className="mt-1 text-sm text-slate-400">
-            Collapsible dependency tree across {skills.length} domains ({totalPackages} packages).
-          </p>
-        </div>
+      <div className="section-head">
+        <h2>Technical skills</h2>
         <button
           type="button"
           onClick={toggleAll}
-          className="font-mono text-xs text-[#00E5FF] border border-[#00E5FF]/30 bg-[#00E5FF]/5 hover:bg-[#00E5FF]/10 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+          className="font-mono text-xs text-[#65eee1] border border-[#65eee1]/30 bg-[#65eee1]/5 hover:bg-[#65eee1]/10 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
         >
-          {allOpen ? "Collapse tree" : "Expand tree"}
+          {allOpen ? "Collapse all" : "Expand all"}
         </button>
       </div>
 
-      <div className="scifi-panel rounded-xl p-5 sm:p-6 font-mono">
-        <div className="flex items-center gap-2 text-xs text-slate-300 pb-3 border-b border-slate-800/70">
-          <span className="text-[#00E5FF]">muja-runtime@live</span>
-          <span className="text-slate-500">({totalPackages} resolved)</span>
-        </div>
-
+      <div className="font-mono">
         <ul className="mt-3 space-y-2.5">
           {skills.map((group, idx) => {
             const isOpen = openCategories.has(group.category);
@@ -89,7 +73,7 @@ export const SkillsSection = ({ skills }: SkillsSectionProps) => {
                     <span aria-hidden="true" className="text-slate-500 select-none">
                       {branchGlyph}
                     </span>
-                    <span className="text-[#00E5FF] font-semibold">
+                    <span className="text-[#65eee1] font-semibold">
                       {formatCategoryLabel(group.category)}
                     </span>
                     <span className="text-slate-500 text-[11px]">({group.skills.length})</span>
@@ -107,7 +91,7 @@ export const SkillsSection = ({ skills }: SkillsSectionProps) => {
                     {group.skills.map((skill) => (
                       <span
                         key={skill}
-                        className="text-xs px-2.5 py-1 rounded-md bg-[#070B14] border border-slate-800 text-slate-200 hover:border-[#00E5FF]/45 transition-colors"
+                        className="text-xs px-2.5 py-1 rounded-md bg-[#070B14] border border-slate-800 text-slate-200 hover:border-[#65eee1]/45 transition-colors"
                       >
                         {skill}
                       </span>

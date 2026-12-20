@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 330">
+ <title>Chess knight</title><defs>
+ <radialGradient id="glow"><stop stop-color="#9c5031"/><stop offset="1" stop-color="#29181c"/></radialGradient>
+ <pattern id="board" patternUnits="userSpaceOnUse" width="110" height="110" patternTransform="matrix(1 .42 -1 .42 300 0)"><path fill="#f89164" d="M0 0H55V55H0ZM55 55H110V110H55Z"/></pattern>
+ <linearGradient id="bronze" x2="1" y2=".45"><stop stop-color="#ffdf9e"/><stop offset=".45" stop-color="#ff9963"/><stop offset="1" stop-color="#af4729"/></linearGradient>
+ </defs>
+ <rect width="600" height="330" fill="url(#glow)"/><rect width="600" height="330" fill="url(#board)" opacity=".16"/>
+ <ellipse cx="313" cy="267" rx="114" ry="24" fill="#240f12" opacity=".65"/>
+ <g stroke="#ffd79a" stroke-linejoin="round" stroke-width="3" fill="url(#bronze)">
+ <path d="M237 229Q239 190 288 159L306 121 272 151 239 167 208 139 247 85 259 65 289 39 289 67Q394 64 375 229Z"/>
+ <path d="M289 67 328 101 306 121 345 176 288 159 387 112M345 176 375 229 306 121 289 67 259 65 247 85 208 139 272 151" fill="none" opacity=".6"/>
+ <path d="M225 225H385L399 256Q305 279 211 256Z"/>
+ </g>
+ <path d="M259 96 280 91 266 107Z" fill="#36151d"/>
+</svg>
