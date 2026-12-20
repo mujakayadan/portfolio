@@ -96,7 +96,11 @@ sequenceDiagram
   end
 ```
 
-When `PUBLIC_CALL_API_URL` is configured, video calls use a separate Node service. A turn carries either one audio recording or a typed question. The service transcribes recorded speech through ElevenLabs, requests a YARBA reply and returns its text, synthesized audio and character timing. A random call ID groups turns in memory. Text chat calls YARBA directly.
+When PUBLIC_CALL_API_URL is set, API Gateway routes typed questions or mono 16 kHz PCM to the portfolio-voice Lambda in us-east-1. ElevenLabs transcribes speech. Direct matches skip inference. Amazon Nova Micro selects other replies using public YARBA notes and up to four topic IDs. The client can play only prerecorded clips. No public synthesis endpoint exists. Text chat remains separate.
+
+DynamoDB atomically reserves quota before paid work. Limits are 6 turns per minute and 30 per UTC day per IP (IPv6 /64), 16 per client session per UTC day, 100 daily and 1,500 monthly across the site. Speech has separate caps of 480 seconds daily and 5,400 monthly, rounded up per turn. Failed calls consume reservations. Session IDs are replaceable and origin checks cannot authenticate callers. Gateway throttling supplements the global caps. Cloud infrastructure costs can still accrue after quotas are exhausted.
+
+For an emergency shutdown, disable the POST /turn route in API Gateway, clear PUBLIC_CALL_API_URL and rebuild the site. Restore the route with the stack configuration before re-enabling calls. Rotate the encrypted /portfolio/call/scribe parameter and recycle the Lambda runtime after a key change.
 
 ## 4. API Contracts & Surface Map
 

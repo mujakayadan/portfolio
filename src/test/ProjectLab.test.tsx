@@ -38,11 +38,7 @@ it("counts illegal moves, permits blocking, and recognizes capture with check", 
   expect(screen.getByText(/Rxe8/)).toBeVisible();
 });
 it("blends the mouth before the next sound and rests after speech", () => {
-  const timing = {
-    characters: ["a", "m"],
-    character_start_times_seconds: [0, 0.2],
-    character_end_times_seconds: [0.2, 0.4],
-  };
+  const timing = "55555555550000000000";
   expect(poseAt(timing, 0.18)).toMatchObject({ from: 5, to: 0 });
   expect(poseAt(timing, 0.18).mix).toBeGreaterThan(0);
   expect(poseAt(timing, 0.4).from).toBe(0);

@@ -20,7 +20,7 @@ Augment YARBA's public portfolio chat backend with live metadata from the portfo
 
 ## 2. Production voice service
 
-The call server runs on loopback for development. Public deployment needs a managed HTTPS route, abuse prevention for cloned speech, shared spending and transcription limits, and an approved retention policy for visitor recordings and transcripts. Set `PUBLIC_CALL_API_URL` for production builds only once the route is ready.
+Measure mobile and cold-start latency, review provider retention settings periodically and benchmark streaming alternatives against the approved reply library.
 
 ## 3. First-Party CloudFront Telemetry Proxy (`/_t`)
 

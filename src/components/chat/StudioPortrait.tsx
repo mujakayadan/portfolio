@@ -1,38 +1,22 @@
 import { type RefObject, useEffect, useRef } from "react";
 import { anchors } from "./studioTrack";
 
-export interface Timing {
-  characters: string[];
-  character_start_times_seconds: number[];
-  character_end_times_seconds: number[];
-}
+export type Timing = string;
 
-function mouth(letter: string) {
-  if (!letter || /[pbm\s.,!?]/i.test(letter)) return 0;
-  if (/[uw]/i.test(letter)) return 6;
-  if (/[oq]/i.test(letter)) return 7;
-  if (/a/i.test(letter)) return 5;
-  if (/e/i.test(letter)) return 10;
-  if (/[iy]/i.test(letter)) return 9;
-  if (/[fv]/i.test(letter)) return 11;
-  if (/[szct]/i.test(letter)) return 2;
-  if (/h/i.test(letter)) return 4;
-  if (/[rj]/i.test(letter)) return 8;
-  if (/[ln]/i.test(letter)) return 1;
-  return 3;
-}
-
+// Each hex digit is a studio mouth position sampled every 20 ms.
+// Blend across a sound boundary without blurring the middle of a closure.
 export function poseAt(timing: Timing | undefined, time: number) {
   const rest = { from: 0, to: 0, mix: 0 };
-  if (!timing) return rest;
-  const index = timing.character_end_times_seconds.findIndex((end) => end > time);
-  if (index < 0) return rest;
-  const start = timing.character_start_times_seconds[index];
-  const end = timing.character_end_times_seconds[index];
-  if (time < start) return rest;
-  const from = mouth(timing.characters[index]);
-  const to = mouth(timing.characters[index + 1]);
-  return { from, to, mix: Math.max(0, 1 - (end - time) / Math.min(0.065, end - start)) };
+  if (!timing || time < 0 || time * 50 >= timing.length) return rest;
+  const sample = time * 50;
+  const boundary = Math.round(sample);
+  const read = (index: number) => Number.parseInt(timing[index] ?? "0", 16);
+  const from = read(boundary - 1);
+  const to = read(boundary);
+  if (from !== to) return { from, to, mix: 0.5 + (sample - boundary) / 3 };
+  const offset = sample - boundary;
+  if (offset < 0) return { from: read(boundary - 2), to, mix: 0.5 + (1 + offset) / 3 };
+  return { from, to: read(boundary + 1), mix: 0.5 + (offset - 1) / 3 };
 }
 
 interface Props {
@@ -76,17 +60,30 @@ export function StudioPortrait({ audio, timing, animate }: Props) {
     let frame = 0;
     let previous = -1;
     let resting = false;
+    let videoTime: number | undefined;
+    let videoFrame = 0;
+    const trackFrame: VideoFrameRequestCallback = (_, metadata) => {
+      videoTime = metadata.mediaTime;
+      videoFrame = video.requestVideoFrameCallback(trackFrame);
+    };
+    if (animate && video.requestVideoFrameCallback)
+      videoFrame = video.requestVideoFrameCallback(trackFrame);
     if (animate)
       void video.play().catch(() => {
         /* Keep the studio still when video playback is blocked. */
       });
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
-      if (now - previous < 38 || !sheet.naturalWidth || !portrait.naturalWidth || document.hidden)
+      if (
+        (audio.current?.paused && now - previous < 38) ||
+        !sheet.naturalWidth ||
+        !portrait.naturalWidth ||
+        document.hidden
+      )
         return;
       previous = now;
       const useMovie = animate && video.readyState >= 2 && !video.paused;
-      const n = useMovie ? Math.floor(video.currentTime * 25) % 402 : 130;
+      const n = useMovie ? Math.round((videoTime ?? video.currentTime) * 25) % 402 : 130;
       const [x, y] = anchors[n < 201 ? n : 401 - n];
       const player = audio.current;
       const still = !useMovie && (!player || player.paused);
@@ -94,7 +91,7 @@ export function StudioPortrait({ audio, timing, animate }: Props) {
       resting = still;
       const pose = poseAt(
         alignment.current,
-        player && !player.paused ? player.currentTime + 0.022 : -1,
+        player && !player.paused ? player.currentTime + 0.035 : -1,
       );
       ctx.drawImage(useMovie ? video : portrait, 0, 0, 600, 600);
       patch.globalCompositeOperation = "source-over";
@@ -117,6 +114,7 @@ export function StudioPortrait({ audio, timing, animate }: Props) {
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
+      if (videoFrame) video.cancelVideoFrameCallback(videoFrame);
       video.pause();
     };
   }, [animate, audio]);

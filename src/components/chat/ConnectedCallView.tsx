@@ -3,6 +3,7 @@ import {
   type PortfolioChatHistoryMessage,
   sendPortfolioChatMessage,
 } from "../../services/portfolioChatApi";
+import mouthTracks from "./mouthTracks.json";
 import { StudioPortrait, type Timing } from "./StudioPortrait";
 import { useQuestionRecorder } from "./useQuestionRecorder";
 import { useSpeechInput } from "./useSpeechInput";
@@ -10,14 +11,14 @@ import "../../styles/call.css";
 
 import { type Tour, tours } from "./types";
 
+const tracks: Record<string, string> = mouthTracks;
 const endpoint = import.meta.env.PUBLIC_CALL_API_URL;
 
 type Clip = Tour | "hello";
 interface Reply {
   question: string;
   answer: string;
-  audio?: string;
-  timing?: Timing;
+  clip?: string;
 }
 interface Props {
   animate: boolean;
@@ -30,7 +31,7 @@ interface Props {
 export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, onTurn }: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const task = useRef<AbortController | null>(null);
-  const topic = useRef<Clip>(intro);
+  const topic = useRef<string[]>([]);
   const [compact, setCompact] = useState(false);
   const session = useRef("");
   const history = useRef<PortfolioChatHistoryMessage[]>([]);
@@ -72,7 +73,7 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
   }
   async function clip(id: Clip) {
     const signal = begin();
-    topic.current = id;
+    topic.current = id === "hello" ? [] : [id];
     setQuestion(id === "hello" ? "" : tours[id]);
     setAnswer("");
     try {
@@ -81,7 +82,7 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
       const data = await response.json();
       if (signal.aborted) return;
       setAnswer(data.text);
-      speak(`/persona/${id}.mp3`, data.timing, signal);
+      speak(`/persona/${id}.mp3`, tracks[id], signal);
     } catch {
       if (!signal.aborted) setError("Introduction unavailable. Ask a question below.");
     } finally {
@@ -91,7 +92,7 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
   async function ask(value: Blob | string) {
     if (typeof value === "string" && !value.trim()) return;
     const signal = begin();
-    setQuestion(typeof value === "string" ? value : "Listening back…");
+    setQuestion(typeof value === "string" ? value : "Transcribing…");
     setInput("");
     setAnswer("");
     try {
@@ -100,10 +101,10 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
         if (!session.current) session.current = crypto.randomUUID();
         const response = await fetch(endpoint, {
           method: "POST",
-          signal: AbortSignal.any([signal, AbortSignal.timeout(50000)]),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(19000)]),
           headers: {
             "X-Call-Session": session.current,
-            "X-Call-Topic": topic.current,
+            "X-Call-Topic": topic.current.join(","),
             "Content-Type": typeof value === "string" ? "application/json" : value.type,
           },
           body: typeof value === "string" ? JSON.stringify({ question: value }) : value,
@@ -132,8 +133,11 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
         { role: "assistant" as const, content: result.answer },
       ].slice(-8);
       onTurn(result.question, result.answer);
-      if (result.audio) speak(`data:audio/mpeg;base64,${result.audio}`, result.timing, signal);
-      else setError("Text reply · voice unavailable");
+      if (result.clip && /^[a-z]{2,24}$/.test(result.clip)) {
+        const path = `/persona/replies/${result.clip}`;
+        topic.current = [...topic.current.slice(-3), result.clip];
+        speak(`${path}.mp3`, tracks[`replies/${result.clip}`], signal);
+      } else setError("Text reply · voice unavailable");
     } catch (e) {
       if (signal.aborted) return;
       if (typeof value === "string") setInput(value);
@@ -263,7 +267,7 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
             aria-label="Video call question"
             value={input}
             disabled={listening}
-            maxLength={600}
+            maxLength={400}
             onChange={(e) => setInput(e.target.value)}
           />
           <button
@@ -283,7 +287,7 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
         </div>
         <p className="call-note">
           {endpoint
-            ? "Talk sends up to 25s of audio to ElevenLabs for transcription. YARBA answers, ElevenLabs voices replies. Your camera stays off."
+            ? "Talk sends up to 15s to ElevenLabs. AI selects recorded replies or writes an answer using portfolio facts. Your camera stays off."
             : "Recorded tours · Questions get text replies via YARBA. Talk uses browser speech recognition."}
         </p>
       </div>

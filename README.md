@@ -12,7 +12,7 @@
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Current-state topology, Mermaid diagrams, API contracts, and edge config.
-- [`docs/TODO.md`](docs/TODO.md) — Roadmap for GitHub-augmented YARBA chat, voice deployment, telemetry proxy, `blog.mujakayadan.com` 301 redirect, and repo archival.
+- [`docs/TODO.md`](docs/TODO.md) — Roadmap for GitHub-augmented YARBA chat, voice evaluation, telemetry proxy, `blog.mujakayadan.com` 301 redirect, and repo archival.
 - [`infra/cloudfront-telemetry-proxy.md`](infra/cloudfront-telemetry-proxy.md) — Exact AWS CloudFront `/_t` telemetry proxy and `blog.mujakayadan.com` `301` redirect runbook.
 
 ## Local Development
@@ -27,11 +27,11 @@ The Plenum study comes from `../plenum/paper` or `PLENUM_PAPER_DIR`. CI and depl
 
 ## Project demos and AI calls
 
-Select a demo below a featured project to try an occupancy grid on a synthetic wall scan, rank real portfolio bullets by keyword overlap, or solve a pinned-rook chess puzzle. Each demo includes a narrated tour. The browser uses a silent studio video and a sheet of twelve mouth positions synchronized to character timestamps. The animation approximates speech. Recorded tours work on static hosting, with text responses from YARBA for open questions.
+Select a demo below a featured project to try an occupancy grid on a synthetic wall scan, rank real portfolio bullets by keyword overlap, or solve a pinned-rook chess puzzle. Each demo includes a narrated tour. The browser uses a silent studio video and a sheet of twelve mouth positions driven by predicted phonemes, word timing and measured audio energy. To regenerate tracks, install FFmpeg and run `uv run --with cmudict==1.1.3 python scripts/align-speech.py`. Local builds without `PUBLIC_CALL_API_URL` support tours and YARBA text chat.
 
-For local spoken replies, start `node scripts/call-server.mjs` with `ELEVENLABS_API_KEY`, `PORTFOLIO_VOICE_ID`, `PUBLIC_YARBA_PORTFOLIO_SUBDOMAIN` and the exact browser origin in `PORTFOLIO_CALL_ORIGIN` (for example `http://localhost:4321`). Keep the key and voice identifier server-side. Set `PUBLIC_CALL_API_URL=http://127.0.0.1:4380/turn` before starting Astro or building a local preview. The browser origin must match the server setting.
+**Talk** requests the microphone for one question. A pause, **Send now**, or 15 seconds ends recording. Hiding the tab or hanging up discards an active recording. The production API sends speech to ElevenLabs and can send questions to Amazon Bedrock. The app keeps quota counters only. Provider processing policies apply. The browser plays an approved voice clip and shows captions. Some detailed answers appear as text with a spoken introduction.
 
-**Talk** requests microphone access for one question. A pause, **Send now**, or 25 seconds ends recording. Hiding the tab or ending the call during recording discards that recording. The service sends audio to ElevenLabs and questions to YARBA. The server keeps up to eight recent messages per session in memory and discards expired sessions on subsequent requests after 15 minutes. It limits synthesis to 6,000 characters per process and accepts ten requests per minute across all callers. The local service requires separate access and spending controls before public deployment.
+Run `uv run --with boto3==1.45.5 python -B -m unittest discover -s infra/call` from the repository root. Deploy the API separately with `uv run --with boto3==1.45.5 python infra/call/deploy.py` using AWS credentials, YARBA_PORTFOLIO_TOKEN and, on initial setup, ELEVENLABS_API_KEY. Set the GitHub Actions variable PUBLIC_CALL_API_URL to the printed endpoint. Only the production origins are enabled. See [service limits](docs/ARCHITECTURE.md).
 
 ## Verification
 
