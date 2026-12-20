@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@layer base {
+  html {
+    background-color: #faf9f6;
+    color: #141413;
+    scroll-behavior: smooth;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .font-serif {
+    font-family: "Newsreader", "Source Serif 4", Georgia, "Times New Roman", serif;
+  }
+}
+
+.editorial-prose {
+  font-family: "Newsreader", "Source Serif 4", Georgia, "Times New Roman", serif;
+  font-size: 1.075rem;
+  line-height: 1.78;
+  color: #141413;
+}
+
+.editorial-prose h2 {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.65rem;
+  font-weight: 600;
+  margin-top: 2.5rem;
+  margin-bottom: 0.9rem;
+  line-height: 1.25;
+  scroll-margin-top: 5.5rem;
+  color: #141413;
+}
+
+.editorial-prose h3 {
+  font-family: "Newsreader", Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-top: 1.9rem;
+  margin-bottom: 0.6rem;
+  line-height: 1.3;
+  scroll-margin-top: 5.5rem;
+  color: #141413;
+}
+
+.editorial-prose h4 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 1.4rem;
+  margin-bottom: 0.45rem;
+  color: #141413;
+}
+
+.editorial-prose p {
+  margin-bottom: 1.15rem;
+}
+
+.editorial-prose ul,
+.editorial-prose ol {
+  margin: 0.85rem 0 1.25rem 1.4rem;
+}
+
+.editorial-prose ul {
+  list-style-type: disc;
+}
+
+.editorial-prose ol {
+  list-style-type: decimal;
+}
+
+.editorial-prose li {
+  margin-bottom: 0.4rem;
+}
+
+.editorial-prose a {
+  color: #1d4ed8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.editorial-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+  background-color: #f2f0e8;
+  padding: 0.12rem 0.35rem;
+  border-radius: 0.25rem;
+}
+
+.editorial-prose pre {
+  background-color: #141413;
+  color: #faf9f6;
+  padding: 1rem 1.2rem;
+  border-radius: 0.65rem;
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.editorial-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.editorial-prose blockquote {
+  border-left: 3px solid #1d4ed8;
+  padding: 0.5rem 1rem;
+  margin: 1.25rem 0;
+  background-color: #f2f0e8;
+  border-radius: 0 0.5rem 0.5rem 0;
+  color: #3f3f3c;
+}
+
+.editorial-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  display: block;
+  overflow-x: auto;
+}
+
+.editorial-prose th,
+.editorial-prose td {
+  border: 1px solid #e5e3dc;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.editorial-prose th {
+  background-color: #f2f0e8;
+  font-weight: 600;
+  color: #141413;
+}
+
+.editorial-prose img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e3dc;
+  margin: 1.25rem auto;
+  display: block;
+}
+
+.editorial-prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+}

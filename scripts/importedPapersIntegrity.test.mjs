@@ -1,0 +1,90 @@
+import fs from "node:fs";
+import path from "node:path";
+import katex from "katex";
+import { describe, expect, it } from "vitest";
+import { importedPapers } from "../src/generated/papers.ts";
+
+const PUBLIC_DIR = path.resolve(process.cwd(), "public");
+
+function stripCodeAndMath(text) {
+  return text
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/`[^`\n]+`/g, "")
+    .replace(/\$\$[\s\S]*?\$\$/g, "")
+    .replace(/(?<!\\)\$(?:\\.|[^$\\\n])+?(?<!\\)\$/g, "");
+}
+
+function collectMathExpressions(text) {
+  const withoutCode = text.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]+`/g, "");
+  const out = [];
+  for (const match of withoutCode.matchAll(
+    /\$\$([\s\S]*?)\$\$|(?<!\\)\$((?:\\.|[^$\\\n])+?)(?<!\\)\$/g,
+  )) {
+    if (match[1] !== undefined) {
+      out.push({ tex: match[1], displayMode: true });
+    } else if (match[2] !== undefined) {
+      out.push({ tex: match[2], displayMode: false });
+    }
+  }
+  return out;
+}
+
+describe("importedPapers rendering integrity", () => {
+  it("contains no unconverted LaTeX commands, leaked table specs, KaTeX errors, or missing assets", () => {
+    expect(importedPapers.length).toBeGreaterThan(0);
+
+    for (const paper of importedPapers) {
+      for (const [lang, variant] of Object.entries(paper.variants)) {
+        const label = `${paper.slug} (${lang})`;
+
+        expect(variant.title.trim().length, `${label} title`).toBeGreaterThan(0);
+        expect(variant.abstract.trim().length, `${label} abstract`).toBeGreaterThan(0);
+        expect(variant.markdown.trim().length, `${label} markdown`).toBeGreaterThan(0);
+
+        // 1. No unconverted LaTeX commands outside math and code spans
+        const prose = stripCodeAndMath(
+          `${variant.title}\n${variant.abstract}\n${variant.markdown}`,
+        );
+        const leftoverCmds = prose.match(/\\[A-Za-z@]+/g) ?? [];
+        expect(leftoverCmds, `${label} unconverted LaTeX commands`).toEqual([]);
+        expect(prose, `${label} @twocolumnfalse leak`).not.toContain("@twocolumnfalse");
+
+        // 2. No leaked tabular column specs in Markdown table rows
+        const tableLines = variant.markdown
+          .split("\n")
+          .filter((line) => line.trimStart().startsWith("|"));
+        for (const row of tableLines) {
+          expect(row, `${label} leaked >{} in table`).not.toContain(">{}");
+          expect(row, `${label} leaked @{} in table`).not.toContain("@{}");
+          expect(row, `${label} leaked p{width} in table`).not.toMatch(
+            /p\{\d+(?:\.\d+)?(?:cm|mm|in|pt|em)\}/,
+          );
+        }
+
+        // 3. All inline and display math must compile cleanly in KaTeX
+        const mathItems = [
+          ...collectMathExpressions(variant.abstract),
+          ...collectMathExpressions(variant.markdown),
+        ];
+        for (const { tex, displayMode } of mathItems) {
+          expect(
+            () => katex.renderToString(tex, { displayMode, throwOnError: true }),
+            `${label} KaTeX error in: ${tex.slice(0, 80)}`,
+          ).not.toThrow();
+        }
+
+        // 4. All local paper image and PDF assets must exist under public/
+        if (variant.pdfUrl) {
+          const pdfPath = path.join(PUBLIC_DIR, variant.pdfUrl.replace(/^\//, ""));
+          expect(fs.existsSync(pdfPath), `${label} missing PDF ${variant.pdfUrl}`).toBe(true);
+        }
+        for (const imgMatch of variant.markdown.matchAll(/!\[[^\]]*\]\((\/papers\/[^)]+)\)/g)) {
+          const imgRel = imgMatch[1];
+          if (!imgRel) continue;
+          const imgPath = path.join(PUBLIC_DIR, imgRel.replace(/^\//, ""));
+          expect(fs.existsSync(imgPath), `${label} missing figure ${imgRel}`).toBe(true);
+        }
+      }
+    }
+  });
+});

@@ -1,0 +1,17 @@
+---
+import { PapersDirectory } from "../../components/PapersDirectory";
+import { allPublications } from "../../data/publications";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { fetchPopularArticles } from "../../services/yarbaApi";
+
+const initialPopular = await fetchPopularArticles({ days: 30, site: "blog" });
+---
+
+<BaseLayout
+  title="Research & Engineering Papers — Muja Kayadan"
+  description="Working papers, empirical benchmarks, and technical notes by Muja Kayadan."
+  site="blog"
+  activeSection="papers"
+>
+  <PapersDirectory client:load publications={allPublications} initialPopular={initialPopular} />
+</BaseLayout>

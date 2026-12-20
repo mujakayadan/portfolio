@@ -1,0 +1,128 @@
+name: Deploy Site
+
+on:
+  push:
+    branches:
+      - main
+  repository_dispatch:
+    types: [paper-updated]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: portfolio
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/monarchy-vs-democracy
+          path: monarchy-vs-democracy
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/genoformer
+          path: genoformer
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/fairfield-wildlife
+          path: fairfield-wildlife
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/cinema-narrative-gnn
+          path: cinema-narrative-gnn
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/rf-energy-harvesting
+          path: rf-energy-harvesting
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/papers
+          path: papers
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/egg-sexing
+          path: egg-sexing
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/llm-token-economy
+          path: llm-token-economy
+          fetch-depth: 0
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/skill-lora-bench
+          path: skill-lora-bench
+          fetch-depth: 0
+
+      - name: Install poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Install pnpm
+        run: npm install -g pnpm@11.20.0
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: portfolio/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm --dir portfolio install --frozen-lockfile
+
+      - name: Import upstream papers
+        env:
+          MONARCHY_PAPER_DIR: ${{ github.workspace }}/monarchy-vs-democracy/paper
+          GENOFORMER_PAPER_DIR: ${{ github.workspace }}/genoformer/paper
+          WILDLIFE_PAPER_DIR: ${{ github.workspace }}/fairfield-wildlife/paper
+          CINEMA_NARRATIVE_PAPER_DIR: ${{ github.workspace }}/cinema-narrative-gnn/paper
+          RF_PAPER_DIR: ${{ github.workspace }}/rf-energy-harvesting/paper
+          PAPERS_DIR: ${{ github.workspace }}/papers/papers
+          EGG_SEXING_PAPER1_DIR: ${{ github.workspace }}/egg-sexing/papers/paper1
+          EGG_SEXING_PAPER2_DIR: ${{ github.workspace }}/egg-sexing/papers/paper2
+          TOKU_PAPER_DIR: ${{ github.workspace }}/llm-token-economy/paper
+          SKILL_LORA_BENCH_PAPER_DIR: ${{ github.workspace }}/skill-lora-bench/paper
+        run: pnpm --dir portfolio run import:papers
+
+      - name: Run check
+        run: pnpm --dir portfolio run check
+
+      - name: Build
+        run: pnpm --dir portfolio run build
+        env:
+          PUBLIC_YARBA_API_URL: ${{ secrets.PUBLIC_YARBA_API_URL }}
+          PUBLIC_YARBA_PORTFOLIO_SUBDOMAIN: ${{ secrets.PUBLIC_YARBA_PORTFOLIO_SUBDOMAIN }}
+          PUBLIC_YARBA_PORTFOLIO_TOKEN: ${{ secrets.PUBLIC_YARBA_PORTFOLIO_TOKEN }}
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Deploy to S3
+        run: |
+          aws s3 sync portfolio/dist/ s3://${{ secrets.AWS_BUCKET_NAME }} --delete
+
+      - name: Invalidate CloudFront Cache
+        run: |
+          aws cloudfront create-invalidation --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"

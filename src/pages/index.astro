@@ -1,0 +1,17 @@
+---
+import { PortfolioView } from "../components/PortfolioView";
+import { allPublications } from "../data/publications";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { fetchPortfolioContent } from "../services/yarbaApi";
+
+const initialData = await fetchPortfolioContent();
+const featuredPapers = allPublications.filter((entry) => entry.kind === "paper");
+---
+
+<BaseLayout
+  title="Muja Kayadan — Software & Machine Learning Engineer"
+  site="portfolio"
+  activeSection="portfolio"
+>
+  <PortfolioView client:load initialData={initialData} featuredPapers={featuredPapers} />
+</BaseLayout>

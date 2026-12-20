@@ -1,0 +1,151 @@
+---
+import "../styles/global.css";
+import { SharedChat } from "../components/SharedChat";
+import type { ActivitySite } from "../services/activityLogger";
+
+interface CitationMeta {
+  title: string;
+  authors: string[];
+  date: string;
+  doi?: string;
+  pdfUrl?: string;
+}
+
+interface Props {
+  title: string;
+  description?: string;
+  site?: ActivitySite;
+  activeSection?: "portfolio" | "papers";
+  citation?: CitationMeta;
+}
+
+const {
+  title,
+  description = "Muja Kayadan — Software & Machine Learning Engineer. Portfolio, research papers, empirical benchmarks, and engineering notes.",
+  site = "portfolio",
+  activeSection = "portfolio",
+  citation,
+} = Astro.props;
+
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakayadan.com").href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/png" href="/logo.png" />
+
+    <!-- OpenGraph & Twitter -->
+    <meta property="og:type" content={citation ? "article" : "website"} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    <!-- Google Scholar citation tags for research papers -->
+    {citation && (
+      <>
+        <meta name="citation_title" content={citation.title} />
+        {citation.authors.map((author) => <meta name="citation_author" content={author} />)}
+        <meta name="citation_publication_date" content={citation.date} />
+        {citation.doi && <meta name="citation_doi" content={citation.doi} />}
+        {citation.pdfUrl && (
+          <meta
+            name="citation_pdf_url"
+            content={new URL(citation.pdfUrl, Astro.site ?? "https://mujakayadan.com").href}
+          />
+        )}
+      </>
+    )}
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen bg-[#FAF9F6] text-[#141413] flex flex-col">
+    <header class="sticky top-0 z-30 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-[#E5E3DC]">
+      <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="/" class="flex items-center gap-3 group">
+          <img src="/logo.png" alt="Muja Kayadan" class="w-8 h-8 object-contain rounded-full" />
+          <div class="flex items-baseline gap-2.5">
+            <span class="font-serif text-lg font-semibold text-[#141413] group-hover:text-[#1D4ED8] transition-colors">
+              Muja Kayadan
+            </span>
+            <span class="hidden sm:inline text-xs text-[#5C5C58]">
+              Research &amp; Engineering
+            </span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary navigation" class="flex items-center gap-5 text-sm">
+          <a
+            href="/#experience"
+            class="hidden md:inline text-[#5C5C58] hover:text-[#141413] transition-colors"
+          >
+            Experience
+          </a>
+          <a
+            href="/#projects"
+            class="hidden sm:inline text-[#5C5C58] hover:text-[#141413] transition-colors"
+          >
+            Projects
+          </a>
+          <a
+            href="/#contact"
+            class="hidden sm:inline text-[#5C5C58] hover:text-[#141413] transition-colors"
+          >
+            Contact
+          </a>
+          <a
+            href="/papers"
+            aria-current={activeSection === "papers" ? "page" : undefined}
+            class:list={[
+              "px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors",
+              activeSection === "papers"
+                ? "bg-[#1D4ED8] text-white"
+                : "bg-[#141413] text-[#FAF9F6] hover:bg-[#1D4ED8]",
+            ]}
+          >
+            Papers &amp; Blog
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <footer class="border-t border-[#E5E3DC] py-8 text-center text-xs text-[#5C5C58]">
+      <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p>© {new Date().getFullYear()} Muja Kayadan</p>
+        <div class="flex items-center gap-4">
+          <a href="/papers" class="hover:text-[#141413] transition-colors">Papers</a>
+          <a href="https://github.com/mujakayadan" target="_blank" rel="noopener noreferrer" class="hover:text-[#141413] transition-colors">GitHub</a>
+          <a href="https://www.linkedin.com/in/muja-kayadan/" target="_blank" rel="noopener noreferrer" class="hover:text-[#141413] transition-colors">LinkedIn</a>
+        </div>
+      </div>
+    </footer>
+
+    <SharedChat client:idle site={site} />
+
+    <script define:vars={{ site }}>
+      window.__YARBA_SITE__ = site;
+    </script>
+    <script>
+      import { trackActivity } from "../services/activityLogger";
+      const site = (window as unknown as { __YARBA_SITE__?: "portfolio" | "blog" }).__YARBA_SITE__ ?? "portfolio";
+      trackActivity({ site, event: "page_view", path: window.location.pathname });
+    </script>
+  </body>
+</html>

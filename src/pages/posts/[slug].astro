@@ -1,0 +1,33 @@
+---
+import { PaperReader } from "../../components/PaperReader";
+import { allPublications, getEntryTitle } from "../../data/publications";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import type { PublicationEntry } from "../../types/content";
+
+export function getStaticPaths() {
+  return allPublications
+    .filter((entry) => entry.kind === "engineering")
+    .map((entry) => ({
+      params: { slug: entry.slug },
+      props: { entry },
+    }));
+}
+
+interface Props {
+  entry: PublicationEntry;
+}
+
+const { entry } = Astro.props;
+const title = getEntryTitle(entry);
+const defaultVariant = entry.variants[entry.defaultLang] ?? entry.variants.en ?? entry.variants.tr;
+const abstractSnippet = (defaultVariant?.abstract ?? title).slice(0, 220);
+---
+
+<BaseLayout
+  title={`${title} — Muja Kayadan`}
+  description={abstractSnippet}
+  site="blog"
+  activeSection="papers"
+>
+  <PaperReader client:load entry={entry} publications={allPublications} />
+</BaseLayout>
