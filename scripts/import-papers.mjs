@@ -31,6 +31,8 @@ const SKILL_LORA_BENCH_PAPER_DIR =
   process.env.SKILL_LORA_BENCH_PAPER_DIR ??
   path.resolve(repoRoot, "..", "skill-lora-bench", "paper");
 
+const PLENUM_PAPER_DIR =
+  process.env.PLENUM_PAPER_DIR ?? path.resolve(repoRoot, "..", "plenum", "paper");
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
 
@@ -912,16 +914,17 @@ export function convertLatexDocument({
   const citations = citedOrder.map((key) => {
     const entry = bibEntries.get(key) ?? {};
     const num = citeNumberMap.get(key);
+    const venue = entry.journal ?? entry.booktitle ?? entry.publisher ?? entry.howpublished ?? "";
+    const linkedVenue = /^\\href\{(https:\/\/[^{}\s]+)\}\{([^{}]+)\}$/.exec(venue);
+    const url = entry.url ?? linkedVenue?.[1];
     return {
       number: num,
       key,
       authors: cleanBibField(entry.author ?? "Unknown"),
       title: cleanBibField(entry.title ?? key),
-      venue: cleanBibField(
-        entry.journal ?? entry.booktitle ?? entry.publisher ?? entry.howpublished ?? "",
-      ),
+      venue: cleanBibField(linkedVenue?.[2] ?? venue),
       year: cleanBibField(entry.year ?? ""),
-      ...(entry.url ? { url: entry.url } : {}),
+      ...(url ? { url } : {}),
     };
   });
 
@@ -953,73 +956,81 @@ function importMonorepoPapers(papersRoot) {
     const metaPath = path.join(paperDir, "meta.json");
     if (!fs.existsSync(metaPath)) continue;
 
-    const meta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
-    const slug = meta.slug ?? dirName;
-    const year = String(meta.date ?? "2026").slice(0, 4);
-    const bibtexKey = meta.bibtexKey ?? `kayadan${year}${slug.replace(/[^a-z0-9]/gi, "")}`;
-    const authorsList = Array.isArray(meta.authors) ? meta.authors : ["Muja Kayadan"];
-    const bibAuthors = authorsList
-      .map((name) => {
-        const parts = name.trim().split(/\s+/);
-        if (parts.length < 2) return name;
-        const last = parts.at(-1);
-        const rest = parts.slice(0, -1).join(" ");
-        return `${last}, ${rest}`;
-      })
-      .join(" and ");
+    results.push(importMetadataPaper(paperDir, dirName));
+  }
+  return results;
+}
 
-    const texPath = path.join(paperDir, meta.texFile ?? "main.tex");
-    const doi = typeof meta.doi === "string" && meta.doi ? meta.doi : extractDoiFromTex(texPath);
+function importMetadataPaper(paperDir, dirName) {
+  const meta = JSON.parse(fs.readFileSync(path.join(paperDir, "meta.json"), "utf8"));
+  const slug = meta.slug ?? dirName;
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Invalid paper slug");
+  for (const file of [meta.texFile, meta.pdfFile, meta.bibFile])
+    if (file !== undefined && !/^[a-zA-Z0-9_-]+\.(tex|pdf|bib)$/.test(file))
+      throw new Error("Invalid paper filename");
+  const year = String(meta.date ?? "2026").slice(0, 4);
+  const bibtexKey = meta.bibtexKey ?? `kayadan${year}${slug.replace(/[^a-z0-9]/gi, "")}`;
+  const authorsList = Array.isArray(meta.authors) ? meta.authors : ["Muja Kayadan"];
+  const bibAuthors = authorsList
+    .map((name) => {
+      const parts = name.trim().split(/\s+/);
+      if (parts.length < 2) return name;
+      const last = parts.at(-1);
+      const rest = parts.slice(0, -1).join(" ");
+      return `${last}, ${rest}`;
+    })
+    .join(" and ");
 
-    const converted = convertLatexDocument({
-      texPath,
-      baseDir: paperDir,
-      bibPath: path.join(paperDir, meta.bibFile ?? "refs.bib"),
-      slug,
-      figureSourceDir: path.join(paperDir, "figures"),
-      figurePublicDir: path.join(PUBLIC_PAPERS_DIR, slug),
-      pdfMap: { source: meta.pdfFile ?? "main.pdf", dest: meta.pdfFile ?? "main.pdf" },
-      paperMetadata: { fallbackTitle: meta.title ?? slug },
-    });
+  const texPath = path.join(paperDir, meta.texFile ?? "main.tex");
+  const doi = typeof meta.doi === "string" && meta.doi ? meta.doi : extractDoiFromTex(texPath);
 
-    const updatedAt =
-      typeof meta.updatedAt === "string" && meta.updatedAt
-        ? meta.updatedAt
-        : getGitUpdatedAt(paperDir);
+  const converted = convertLatexDocument({
+    texPath,
+    baseDir: paperDir,
+    bibPath: path.join(paperDir, meta.bibFile ?? "refs.bib"),
+    slug,
+    figureSourceDir: path.join(paperDir, "figures"),
+    figurePublicDir: path.join(PUBLIC_PAPERS_DIR, slug),
+    pdfMap: { source: meta.pdfFile ?? "main.pdf", dest: meta.pdfFile ?? "main.pdf" },
+    paperMetadata: { fallbackTitle: meta.title ?? slug },
+  });
 
-    results.push({
-      slug,
-      kind: meta.kind ?? "paper",
-      date: String(meta.date ?? "2026"),
-      ...(updatedAt ? { updatedAt } : {}),
-      ...(meta.revision ? { revision: meta.revision } : {}),
-      authors: authorsList,
-      tags: Array.isArray(meta.tags) ? meta.tags : [],
-      ...(meta.repoUrl ? { repoUrl: meta.repoUrl } : {}),
-      ...(doi ? { doi } : {}),
-      bibtex: `@article{${bibtexKey},
+  const updatedAt =
+    typeof meta.updatedAt === "string" && meta.updatedAt
+      ? meta.updatedAt
+      : getGitUpdatedAt(paperDir);
+
+  return {
+    slug,
+    kind: meta.kind ?? "paper",
+    date: String(meta.date ?? "2026"),
+    ...(updatedAt ? { updatedAt } : {}),
+    ...(meta.revision ? { revision: meta.revision } : {}),
+    authors: authorsList,
+    tags: Array.isArray(meta.tags) ? meta.tags : [],
+    ...(meta.repoUrl ? { repoUrl: meta.repoUrl } : {}),
+    ...(doi ? { doi } : {}),
+    bibtex: `@article{${bibtexKey},
   author = {${bibAuthors}},
   title = {${converted.title}},
   year = {${year}},${formatBibtexDoiLine(doi)}
   url = {https://mujakayadan.com/papers/${slug}}
 }`,
-      citations: converted.citations,
-      defaultLang: "en",
-      variants: {
-        en: {
-          lang: "en",
-          label: "English",
-          title: converted.title,
-          abstract: converted.abstract,
-          markdown: converted.markdown,
-          headings: converted.headings,
-          readingTimeMinutes: converted.readingTimeMinutes,
-          ...(converted.pdfUrl ? { pdfUrl: converted.pdfUrl } : {}),
-        },
+    citations: converted.citations,
+    defaultLang: "en",
+    variants: {
+      en: {
+        lang: "en",
+        label: "English",
+        title: converted.title,
+        abstract: converted.abstract,
+        markdown: converted.markdown,
+        headings: converted.headings,
+        readingTimeMinutes: converted.readingTimeMinutes,
+        ...(converted.pdfUrl ? { pdfUrl: converted.pdfUrl } : {}),
       },
-    });
-  }
-  return results;
+    },
+  };
 }
 
 function main() {
@@ -1305,6 +1316,7 @@ function main() {
         },
       },
     },
+    importMetadataPaper(PLENUM_PAPER_DIR, "plenum-evidence-exchange"),
     ...monorepoPapers,
     {
       slug: "egg-sexing-shape-index",

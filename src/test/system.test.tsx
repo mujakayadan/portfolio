@@ -52,7 +52,7 @@ describe("SystemMap", () => {
 
     const inspector = screen.getByTestId("system-inspector");
 
-    fireEvent.click(screen.getByRole("button", { name: /9 Upstream Paper Repos/i }));
+    fireEvent.click(screen.getByRole("button", { name: /10 Upstream Paper Repos/i }));
     expect(within(inspector).getByText("notify-paper-updated")).toBeInTheDocument();
     expect(within(inspector).getByText("validate-paper-reusable")).toBeInTheDocument();
     for (const repo of UPSTREAM_PAPER_REPOS) {

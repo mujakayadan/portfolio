@@ -1,6 +1,6 @@
 # MUJA//OS Architecture
 
-Current-state architecture for `mujakayadan.com` — an Astro 7 static site with React 19 islands, backed by the YARBA API (`api.yarba.app`), GitHub public repositories, 9 upstream LaTeX research repositories, Zenodo DOI metadata, pre-rendered `ops-persona` call assets, and AWS S3 + CloudFront edge delivery.
+Current-state architecture for `mujakayadan.com` — an Astro 7 static site with React 19 islands, backed by the YARBA API (`api.yarba.app`), GitHub public repositories, 10 upstream LaTeX research repositories, Zenodo DOI metadata, pre-rendered `ops-persona` call assets, and AWS S3 + CloudFront edge delivery.
 
 Interactive visual explorer: **`/system`**
 
@@ -9,7 +9,7 @@ Interactive visual explorer: **`/system`**
 ```mermaid
 flowchart LR
   subgraph Sources["01 // Upstream Sources"]
-    PaperRepos["9 Upstream Paper Repos\n(LaTeX, BibTeX, Figures)"]
+    PaperRepos["10 Upstream Paper Repos\n(LaTeX, BibTeX, Figures)"]
     Zenodo["Zenodo DOIs\n(Metadata & HTML Abstracts)"]
     GitHubAPI["GitHub Public Repos API\napi.github.com/users/<login>/repos"]
     YarbaAPI["YARBA API\napi.yarba.app"]
@@ -48,7 +48,7 @@ flowchart LR
 
 ## 2. Paper Ingestion & CI Gate Flow
 
-All 9 upstream research repositories (`papers`, `monarchy-vs-democracy`, `genoformer`, `fairfield-wildlife`, `rf-energy-harvesting`, `egg-sexing`, `llm-token-economy`, `cinema-narrative-gnn`, `skill-lora-bench`) feed a single deterministic ingestion pipeline.
+All 10 upstream research repositories (`papers`, `monarchy-vs-democracy`, `genoformer`, `fairfield-wildlife`, `rf-energy-harvesting`, `egg-sexing`, `llm-token-economy`, `cinema-narrative-gnn`, `skill-lora-bench`, `plenum`) feed a single deterministic ingestion pipeline.
 
 ```mermaid
 flowchart TD
@@ -56,9 +56,9 @@ flowchart TD
   Validate --> Parse["scripts/latex-ast.mjs\n(expand macros, \\input, AST)"]
   Parse --> Checks{"Integrity & KaTeX Gate"}
   Checks -->|"Unconverted LaTeX / table spec / KaTeX error"| Fail["PR Check Fails"]
-  Checks -->|"Pass"| Merge["Merge to upstream main"]
+  Checks -->|"Pass"| Merge["Publish upstream paper"]
   Merge --> Dispatch["notify-paper-updated.yml\nrepository_dispatch: paper-updated"]
-  Dispatch --> Deploy["deploy.yml\nCheckout portfolio + 9 paper repos (fetch-depth: 0)"]
+  Dispatch --> Deploy["deploy.yml\nCheckout portfolio + 10 paper repos (fetch-depth: 0)"]
   Deploy --> Import["scripts/import-papers.mjs\npoppler-utils PDF figures, DOI, git updatedAt"]
   Import --> Generated["src/generated/papers.ts + public/papers/*"]
   Generated --> Gate["pnpm run check\n(biome ci + tsc + vitest)"]
