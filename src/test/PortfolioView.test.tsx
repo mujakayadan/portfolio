@@ -55,17 +55,44 @@ const sampleContent: YarbaPortfolioContent = {
 };
 
 describe("PortfolioView", () => {
-  it("renders YARBA sections and featured papers immediately without a loading gate", () => {
+  it("renders YARBA sections, sci-fi hero, schematics, and arcade immediately without a loading gate", () => {
     const featuredPapers = allPublications.filter((p) => p.kind === "paper");
     render(<PortfolioView initialData={sampleContent} featuredPapers={featuredPapers} />);
 
+    // 01 // System Profile + TerminalHero
+    expect(screen.getByText("01 // SYSTEM PROFILE")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Muja Kayadan" })).toBeInTheDocument();
     expect(screen.getByText("AI/ML Engineer · Software Engineer")).toBeInTheDocument();
+    expect(screen.getByLabelText("Interactive terminal command")).toBeInTheDocument();
+
+    // 02 // Selected Research
+    expect(screen.getByText("02 // SELECTED RESEARCH")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Selected Papers" })).toBeInTheDocument();
+
+    // 03 // Production Telemetry
+    expect(screen.getByText("03 // PRODUCTION TELEMETRY")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Work Experience" })).toBeInTheDocument();
     expect(screen.getByText("Tesla · Palo Alto, CA")).toBeInTheDocument();
+
+    // 04 // Engineered Systems + projectAssets schematic & codeTag
+    expect(screen.getByText("04 // ENGINEERED SYSTEMS")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Projects" })).toBeInTheDocument();
+    expect(screen.getByText("SYS://YARBA.PIPELINE")).toBeInTheDocument();
+    const schematicImg = screen.getByRole("img", { name: /YARBA/i });
+    expect(schematicImg).toHaveAttribute("src", "/projects/yarba.svg");
+
+    // 05 // Interactive CS Lab (embedded ArcadeSection)
+    expect(screen.getByText("05 // INTERACTIVE CS LAB")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Interactive CS Lab" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Beat Dijkstra/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /BST Lab/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Benchmark Muja/i })).toBeInTheDocument();
+
+    // 06 // Academic & Honors + 07 // Open Channel
+    expect(screen.getByText("06 // ACADEMIC & HONORS")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Education" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Awards" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Selected Papers" })).toBeInTheDocument();
+    expect(screen.getByText("07 // OPEN CHANNEL")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Contact" })).toBeInTheDocument();
   });
 });

@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Fairfield Wildlife Edge YOLOv8 and ByteTrack Radar Schematic">
+  <defs>
+    <radialGradient id="wild-radar-glow" cx="50%" cy="52%" r="48%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22" />
+      <stop offset="60%" stop-color="#00E5FF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="wild-sweep" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+    </linearGradient>
+    <filter id="wild-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <pattern id="wild-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.7" opacity="0.6" />
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="640" height="360" fill="#0B1120" />
+  <rect width="640" height="360" fill="url(#wild-grid)" />
+  <rect width="640" height="360" fill="url(#wild-radar-glow)" />
+
+  <!-- HUD Frame -->
+  <g stroke="#10B981" stroke-opacity="0.5" stroke-width="1.2" fill="none">
+    <path d="M 16 32 L 16 16 L 32 16" />
+    <path d="M 608 16 L 624 16 L 624 32" />
+    <path d="M 16 328 L 16 344 L 32 344" />
+    <path d="M 608 344 L 624 344 L 624 328" />
+  </g>
+  <line x1="24" y1="42" x2="616" y2="42" stroke="#1E293B" stroke-width="1" />
+  <line x1="24" y1="318" x2="616" y2="318" stroke="#1E293B" stroke-width="1" />
+
+  <!-- Header -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">
+    <circle cx="32" cy="29" r="3.5" fill="#10B981" filter="url(#wild-blur)" />
+    <text x="44" y="33" fill="#10B981" letter-spacing="1.4" font-weight="600">EDGE://WILDLIFE.RADAR</text>
+    <text x="224" y="33" fill="#94A3B8" letter-spacing="0.8">YOLOv8 + BYTETRACK MULTI-OBJECT TRACKER</text>
+    <text x="536" y="33" fill="#00E5FF" letter-spacing="1">FPS: 42.6</text>
+  </g>
+
+  <!-- Polar Radar Rings & Crosshairs -->
+  <g stroke="#10B981" stroke-opacity="0.22" fill="none">
+    <circle cx="320" cy="184" r="48" />
+    <circle cx="320" cy="184" r="96" />
+    <circle cx="320" cy="184" r="144" stroke-dasharray="5 5" />
+    <line x1="160" y1="184" x2="480" y2="184" />
+    <line x1="320" y1="54" x2="320" y2="306" />
+  </g>
+
+  <!-- Radar Sweep Sector -->
+  <path d="M 320 184 L 444 110 A 144 144 0 0 1 464 184 Z" fill="url(#wild-sweep)" />
+  <line x1="320" y1="184" x2="444" y2="110" stroke="#10B981" stroke-width="1.6" stroke-opacity="0.8" filter="url(#wild-blur)" />
+  <circle cx="320" cy="184" r="4" fill="#10B981" filter="url(#wild-blur)" />
+
+  <!-- ByteTrack Trajectories (Historical + Predicted Kalman Paths) -->
+  <!-- Track 1 (Emerald - Deer) -->
+  <g fill="none">
+    <path d="M 74 246 Q 124 226 164 198 T 222 162" stroke="#10B981" stroke-width="2" stroke-dasharray="5 3" />
+    <path d="M 222 162 L 266 138" stroke="#10B981" stroke-width="1.4" stroke-opacity="0.55" stroke-dasharray="2 3" />
+    <circle cx="74" cy="246" r="2.8" fill="#10B981" fill-opacity="0.4" />
+    <circle cx="122" cy="224" r="3" fill="#10B981" fill-opacity="0.6" />
+    <circle cx="168" cy="195" r="3.2" fill="#10B981" fill-opacity="0.8" />
+    <circle cx="222" cy="162" r="4" fill="#10B981" filter="url(#wild-blur)" />
+  </g>
+
+  <!-- Track 2 (Amber - Fox) -->
+  <g fill="none">
+    <path d="M 556 266 Q 502 252 464 234 T 404 218" stroke="#F59E0B" stroke-width="2" stroke-dasharray="5 3" />
+    <path d="M 404 218 L 362 208" stroke="#F59E0B" stroke-width="1.4" stroke-opacity="0.55" stroke-dasharray="2 3" />
+    <circle cx="556" cy="266" r="2.8" fill="#F59E0B" fill-opacity="0.4" />
+    <circle cx="506" cy="252" r="3" fill="#F59E0B" fill-opacity="0.6" />
+    <circle cx="456" cy="232" r="3.2" fill="#F59E0B" fill-opacity="0.8" />
+    <circle cx="404" cy="218" r="4" fill="#F59E0B" filter="url(#wild-blur)" />
+  </g>
+
+  <!-- Track 3 (Cyan - Avian) -->
+  <g fill="none">
+    <path d="M 358 78 Q 410 88 452 104 T 518 118" stroke="#00E5FF" stroke-width="2" stroke-dasharray="5 3" />
+    <circle cx="358" cy="78" r="2.8" fill="#00E5FF" fill-opacity="0.45" />
+    <circle cx="416" cy="92" r="3" fill="#00E5FF" fill-opacity="0.7" />
+    <circle cx="472" cy="108" r="3.2" fill="#00E5FF" fill-opacity="0.85" />
+    <circle cx="518" cy="118" r="4" fill="#00E5FF" filter="url(#wild-blur)" />
+  </g>
+
+  <!-- YOLOv8 Detection Box 1: DEER -->
+  <g transform="translate(174, 118)">
+    <rect x="0" y="0" width="96" height="84" fill="#10B981" fill-opacity="0.08" stroke="#10B981" stroke-opacity="0.45" stroke-width="1" />
+    <!-- Reticle Corners -->
+    <g stroke="#10B981" stroke-width="2.2" fill="none" filter="url(#wild-blur)">
+      <path d="M 0 14 L 0 0 L 14 0" />
+      <path d="M 82 0 L 96 0 L 96 14" />
+      <path d="M 0 70 L 0 84 L 14 84" />
+      <path d="M 82 84 L 96 84 L 96 70" />
+    </g>
+    <!-- Minimal Geometric Wildlife Wireframe (Cervid) -->
+    <path d="M 28 62 L 32 42 L 60 40 L 66 28 L 76 26 L 72 34 L 64 46 L 66 64 M 34 48 L 30 66 M 60 48 L 56 66 M 66 28 L 62 18 M 68 27 L 72 18"
+          fill="none" stroke="#6EE7B7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+    <!-- Label Tag -->
+    <rect x="0" y="-17" width="96" height="16" rx="2" fill="#10B981" />
+    <text x="6" y="-6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.5" fill="#0B1120" font-weight="700">ID#04 DEER 0.96</text>
+  </g>
+
+  <!-- YOLOv8 Detection Box 2: FOX -->
+  <g transform="translate(362, 184)">
+    <rect x="0" y="0" width="88" height="66" fill="#F59E0B" fill-opacity="0.08" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1" />
+    <g stroke="#F59E0B" stroke-width="2.2" fill="none" filter="url(#wild-blur)">
+      <path d="M 0 12 L 0 0 L 12 0" />
+      <path d="M 76 0 L 88 0 L 88 12" />
+      <path d="M 0 54 L 0 66 L 12 66" />
+      <path d="M 76 66 L 88 66 L 88 54" />
+    </g>
+    <!-- Minimal Geometric Canid Silhouette -->
+    <path d="M 22 44 L 30 34 L 54 34 L 64 26 L 68 32 L 58 42 L 60 52 M 34 38 L 32 52 M 22 44 L 14 40"
+          fill="none" stroke="#FCD34D" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="0" y="-17" width="88" height="16" rx="2" fill="#F59E0B" />
+    <text x="5" y="-6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.5" fill="#0B1120" font-weight="700">ID#07 FOX 0.91</text>
+  </g>
+
+  <!-- YOLOv8 Detection Box 3: AVIAN -->
+  <g transform="translate(474, 86)">
+    <rect x="0" y="0" width="86" height="58" fill="#00E5FF" fill-opacity="0.08" stroke="#00E5FF" stroke-opacity="0.45" stroke-width="1" />
+    <g stroke="#00E5FF" stroke-width="2" fill="none" filter="url(#wild-blur)">
+      <path d="M 0 10 L 0 0 L 10 0" />
+      <path d="M 76 0 L 86 0 L 86 10" />
+      <path d="M 0 48 L 0 58 L 10 58" />
+      <path d="M 76 58 L 86 58 L 86 48" />
+    </g>
+    <path d="M 20 32 Q 36 18 44 30 Q 52 18 68 32" fill="none" stroke="#67E8F9" stroke-width="1.6" stroke-linecap="round" />
+    <rect x="0" y="-17" width="86" height="16" rx="2" fill="#00E5FF" />
+    <text x="5" y="-6" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.5" fill="#0B1120" font-weight="700">ID#12 BIRD 0.88</text>
+  </g>
+
+  <!-- Bottom Telemetry -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9">
+    <text x="32" y="336" fill="#94A3B8">ZONE: <tspan fill="#10B981">FAIRFIELD-CAM-03</tspan></text>
+    <text x="206" y="336" fill="#94A3B8">KALMAN TRACKS: <tspan fill="#00E5FF">3 LOCKED</tspan></text>
+    <text x="382" y="336" fill="#94A3B8">CONF: <tspan fill="#F59E0B">&gt;0.85</tspan></text>
+    <text x="498" y="336" fill="#8B5CF6">INT8 EDGE</text>
+  </g>
+</svg>

@@ -2,17 +2,128 @@
 @import "katex/dist/katex.min.css";
 
 @layer base {
+  :root {
+    --scifi-obsidian: #070b14;
+    --scifi-panel: #0b1120;
+    --scifi-cyan: #00e5ff;
+    --scifi-violet: #8b5cf6;
+    --scifi-emerald: #10b981;
+  }
+
   html {
-    background-color: #faf9f6;
-    color: #141413;
+    background-color: #070b14;
+    color: #e2e8f0;
     scroll-behavior: smooth;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  html[data-theme="editorial"] {
+    background-color: #faf9f6;
+    color: #141413;
   }
 
   .font-serif {
     font-family: "Newsreader", "Source Serif 4", Georgia, "Times New Roman", serif;
   }
+
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
 }
+
+/* ============================================================================
+   Obsidian Sci-Fi CS Shell Utilities (Portfolio & Arcade)
+   ============================================================================ */
+
+.scifi-shell {
+  background-color: #070b14;
+  color: #e2e8f0;
+  background-image:
+    radial-gradient(circle at 18% 0%, rgba(0, 229, 255, 0.08), transparent 42%),
+    radial-gradient(circle at 84% 12%, rgba(139, 92, 246, 0.09), transparent 38%);
+}
+
+.scifi-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(0, 229, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 229, 255, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.scifi-scanlines {
+  position: relative;
+}
+
+.scifi-scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 229, 255, 0.018) 4px
+  );
+  opacity: 0.65;
+}
+
+.scifi-panel {
+  background-color: rgba(11, 17, 32, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  backdrop-filter: blur(10px);
+}
+
+.scifi-panel:hover {
+  border-color: rgba(0, 229, 255, 0.35);
+}
+
+.telemetry-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  background-color: rgba(11, 17, 32, 0.85);
+  color: #00e5ff;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.scifi-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scifi-scrollbar::-webkit-scrollbar-track {
+  background: rgba(7, 11, 20, 0.7);
+}
+
+.scifi-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+
+.scifi-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 229, 255, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .scifi-scanlines::after {
+    display: none;
+  }
+}
+
+/* ============================================================================
+   Editorial Research Prose (/papers/* and /posts/*) — High Contrast Light Mode
+   ============================================================================ */
 
 .editorial-prose {
   font-family: "Newsreader", "Source Serif 4", Georgia, "Times New Roman", serif;
@@ -79,7 +190,7 @@
 }
 
 .editorial-prose code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.88em;
   background-color: #f2f0e8;
   padding: 0.12rem 0.35rem;

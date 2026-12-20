@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Systems Architecture and Graph Topology Schematic">
+  <defs>
+    <radialGradient id="sys-glow-bg" cx="50%" cy="50%" r="54%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.2" />
+      <stop offset="55%" stop-color="#8B5CF6" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="sys-edge-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00E5FF" />
+      <stop offset="100%" stop-color="#8B5CF6" />
+    </linearGradient>
+    <filter id="sys-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <pattern id="sys-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.7" opacity="0.65" />
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="640" height="360" fill="#0B1120" />
+  <rect width="640" height="360" fill="url(#sys-grid)" />
+  <rect width="640" height="360" fill="url(#sys-glow-bg)" />
+
+  <!-- HUD Frame -->
+  <g stroke="#00E5FF" stroke-opacity="0.5" stroke-width="1.2" fill="none">
+    <path d="M 16 32 L 16 16 L 32 16" />
+    <path d="M 608 16 L 624 16 L 624 32" />
+    <path d="M 16 328 L 16 344 L 32 344" />
+    <path d="M 608 344 L 624 344 L 624 328" />
+  </g>
+  <line x1="24" y1="42" x2="616" y2="42" stroke="#1E293B" stroke-width="1" />
+  <line x1="24" y1="318" x2="616" y2="318" stroke="#1E293B" stroke-width="1" />
+
+  <!-- Header -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">
+    <circle cx="32" cy="29" r="3.5" fill="#00E5FF" filter="url(#sys-blur)" />
+    <text x="44" y="33" fill="#00E5FF" letter-spacing="1.4" font-weight="600">SYS://ARCH.TOPOLOGY</text>
+    <text x="218" y="33" fill="#94A3B8" letter-spacing="0.8">DISTRIBUTED SYSTEMS &amp; COMPUTE GRAPH</text>
+    <text x="538" y="33" fill="#10B981" letter-spacing="1">NOMINAL</text>
+  </g>
+
+  <!-- Outer Concentric Architecture Rings -->
+  <g fill="none" stroke-opacity="0.3">
+    <circle cx="320" cy="180" r="112" stroke="#00E5FF" stroke-width="1" stroke-dasharray="6 6" />
+    <circle cx="320" cy="180" r="72" stroke="#8B5CF6" stroke-width="1.2" />
+  </g>
+
+  <!-- Graph Topology Edges -->
+  <g stroke-width="1.5" fill="none">
+    <!-- Left Inputs -> Core -->
+    <path d="M 104 118 L 214 148 L 320 180" stroke="#00E5FF" stroke-opacity="0.8" />
+    <path d="M 104 242 L 214 212 L 320 180" stroke="#8B5CF6" stroke-opacity="0.8" />
+    <path d="M 104 180 L 214 148" stroke="#334155" stroke-dasharray="4 3" />
+    <path d="M 104 180 L 214 212" stroke="#334155" stroke-dasharray="4 3" />
+
+    <!-- Core -> Right Outputs -->
+    <path d="M 320 180 L 426 148 L 536 118" stroke="#10B981" stroke-opacity="0.85" />
+    <path d="M 320 180 L 426 212 L 536 242" stroke="#F59E0B" stroke-opacity="0.85" />
+    <path d="M 426 148 L 536 180" stroke="#334155" stroke-dasharray="4 3" />
+    <path d="M 426 212 L 536 180" stroke="#334155" stroke-dasharray="4 3" />
+
+    <!-- Cross-mesh links -->
+    <line x1="214" y1="148" x2="214" y2="212" stroke="#00E5FF" stroke-opacity="0.45" />
+    <line x1="426" y1="148" x2="426" y2="212" stroke="#10B981" stroke-opacity="0.45" />
+    <line x1="214" y1="148" x2="426" y2="148" stroke="#8B5CF6" stroke-opacity="0.45" stroke-dasharray="3 3" />
+    <line x1="214" y1="212" x2="426" y2="212" stroke="#8B5CF6" stroke-opacity="0.45" stroke-dasharray="3 3" />
+  </g>
+
+  <!-- Central Hexagonal Compute Core -->
+  <g>
+    <polygon points="320,136 358,158 358,202 320,224 282,202 282,158" fill="#0F172A" stroke="url(#sys-edge-grad)" stroke-width="2" filter="url(#sys-blur)" />
+    <polygon points="320,152 344,166 344,194 320,208 296,194 296,166" fill="#131C31" stroke="#00E5FF" stroke-opacity="0.7" stroke-width="1.2" />
+    <circle cx="320" cy="180" r="7" fill="#00E5FF" filter="url(#sys-blur)" />
+  </g>
+
+  <!-- Intermediate Graph Nodes -->
+  <g filter="url(#sys-blur)">
+    <circle cx="214" cy="148" r="6" fill="#0F172A" stroke="#00E5FF" stroke-width="2" />
+    <circle cx="214" cy="212" r="6" fill="#0F172A" stroke="#8B5CF6" stroke-width="2" />
+    <circle cx="426" cy="148" r="6" fill="#0F172A" stroke="#10B981" stroke-width="2" />
+    <circle cx="426" cy="212" r="6" fill="#0F172A" stroke="#F59E0B" stroke-width="2" />
+  </g>
+
+  <!-- Endpoint Module Cards -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.5" text-anchor="middle">
+    <!-- Left Nodes -->
+    <rect x="46" y="104" width="64" height="28" rx="5" fill="#0F172A" stroke="#00E5FF" stroke-opacity="0.7" />
+    <text x="78" y="121" fill="#67E8F9">IO.IN</text>
+
+    <rect x="46" y="166" width="64" height="28" rx="5" fill="#0F172A" stroke="#334155" />
+    <text x="78" y="183" fill="#94A3B8">BUS.01</text>
+
+    <rect x="46" y="228" width="64" height="28" rx="5" fill="#0F172A" stroke="#8B5CF6" stroke-opacity="0.7" />
+    <text x="78" y="245" fill="#C4B5FD">STATE</text>
+
+    <!-- Right Nodes -->
+    <rect x="530" y="104" width="64" height="28" rx="5" fill="#0F172A" stroke="#10B981" stroke-opacity="0.7" />
+    <text x="562" y="121" fill="#6EE7B7">OUT.A</text>
+
+    <rect x="530" y="166" width="64" height="28" rx="5" fill="#0F172A" stroke="#334155" />
+    <text x="562" y="183" fill="#94A3B8">CACHE</text>
+
+    <rect x="530" y="228" width="64" height="28" rx="5" fill="#0F172A" stroke="#F59E0B" stroke-opacity="0.7" />
+    <text x="562" y="245" fill="#FCD34D">METRICS</text>
+  </g>
+
+  <!-- Bottom Telemetry -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9">
+    <text x="32" y="336" fill="#94A3B8">GRAPH: <tspan fill="#00E5FF">DAG // 11 NODES</tspan></text>
+    <text x="210" y="336" fill="#94A3B8">THROUGHPUT: <tspan fill="#10B981">OPTIMAL</tspan></text>
+    <text x="412" y="336" fill="#94A3B8">ARCHITECTURE: <tspan fill="#8B5CF6">MODULAR</tspan></text>
+  </g>
+</svg>

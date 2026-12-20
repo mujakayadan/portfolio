@@ -62,9 +62,21 @@ function sanitizeMetadata(
   return out;
 }
 
+export function resolveTelemetryEndpoint(apiUrl?: string, proxyPath?: string): string | null {
+  const trimmedProxy = proxyPath?.trim();
+  if (trimmedProxy) {
+    const withLeadingSlash = trimmedProxy.startsWith("/") ? trimmedProxy : `/${trimmedProxy}`;
+    return withLeadingSlash.length > 1 ? withLeadingSlash.replace(/\/+$/, "") : withLeadingSlash;
+  }
+  const trimmedApiUrl = apiUrl?.trim().replace(/\/+$/, "");
+  if (!trimmedApiUrl) return null;
+  return `${trimmedApiUrl}/api/v1/public/portfolio/events`;
+}
+
 export function trackActivity({ site, event, path, target, metadata }: TrackActivityInput): void {
   const { apiUrl, subdomain } = getYarbaConfig();
-  if (!apiUrl || !subdomain) return;
+  const endpoint = resolveTelemetryEndpoint(apiUrl, import.meta.env.PUBLIC_TELEMETRY_PROXY_PATH);
+  if (!endpoint || !subdomain) return;
 
   const currentPath =
     (path ?? (typeof window !== "undefined" ? window.location.pathname : "/")) || "/";
@@ -84,8 +96,6 @@ export function trackActivity({ site, event, path, target, metadata }: TrackActi
     sessionId: getSessionId(),
     ...(sanitizedMeta ? { metadata: sanitizedMeta } : {}),
   });
-
-  const endpoint = `${apiUrl}/api/v1/public/portfolio/events`;
 
   try {
     if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {

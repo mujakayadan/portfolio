@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="5D and 11D Static Foliation and Orbifold Geometry Schematic">
+  <defs>
+    <radialGradient id="fol-glow-bg" cx="50%" cy="50%" r="54%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.25" />
+      <stop offset="50%" stop-color="#00E5FF" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="fol-brane-1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#00E5FF" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.85" />
+    </linearGradient>
+    <linearGradient id="fol-cone" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00E5FF" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#00E5FF" stop-opacity="0.04" />
+    </linearGradient>
+    <filter id="fol-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <pattern id="fol-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1E293B" stroke-width="0.7" opacity="0.6" />
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="640" height="360" fill="#0B1120" />
+  <rect width="640" height="360" fill="url(#fol-grid)" />
+  <rect width="640" height="360" fill="url(#fol-glow-bg)" />
+
+  <!-- HUD Frame -->
+  <g stroke="#8B5CF6" stroke-opacity="0.5" stroke-width="1.2" fill="none">
+    <path d="M 16 32 L 16 16 L 32 16" />
+    <path d="M 608 16 L 624 16 L 624 32" />
+    <path d="M 16 328 L 16 344 L 32 344" />
+    <path d="M 608 344 L 624 344 L 624 328" />
+  </g>
+  <line x1="24" y1="42" x2="616" y2="42" stroke="#1E293B" stroke-width="1" />
+  <line x1="24" y1="318" x2="616" y2="318" stroke="#1E293B" stroke-width="1" />
+
+  <!-- Header -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">
+    <circle cx="32" cy="29" r="3.5" fill="#8B5CF6" filter="url(#fol-blur)" />
+    <text x="44" y="33" fill="#C4B5FD" letter-spacing="1.4" font-weight="600">GR://FOLIATION.5D-11D</text>
+    <text x="224" y="33" fill="#94A3B8" letter-spacing="0.8">STATIC FOLIATION &amp; ORBIFOLD GEOMETRY</text>
+    <text x="530" y="33" fill="#F59E0B" letter-spacing="1">S¹/Z₂ BULK</text>
+  </g>
+
+  <!-- Orbifold Fixed-Point Vertical Axis (y = 0, Z2 reflection) -->
+  <line x1="320" y1="58" x2="320" y2="304" stroke="#F59E0B" stroke-width="1.4" stroke-dasharray="5 4" stroke-opacity="0.8" />
+  <text x="328" y="70" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.5" fill="#F59E0B">ORBIFOLD AXIS (y=0, Z₂)</text>
+
+  <!-- Warped Brane Lattice Slice 1 (Top: Σ_0) -->
+  <g fill="none">
+    <path d="M 88 124 Q 204 94 320 132 Q 436 94 552 124 L 502 156 Q 410 134 320 162 Q 230 134 138 156 Z"
+          fill="#8B5CF6" fill-opacity="0.12" stroke="url(#fol-brane-1)" stroke-width="1.8" filter="url(#fol-blur)" />
+    <!-- Lattice Iso-lines on Σ_0 -->
+    <path d="M 113 140 Q 216 114 320 147 Q 424 114 527 140" stroke="#00E5FF" stroke-opacity="0.45" stroke-width="1" />
+    <line x1="204" y1="112" x2="228" y2="146" stroke="#8B5CF6" stroke-opacity="0.45" stroke-width="1" />
+    <line x1="436" y1="112" x2="412" y2="146" stroke="#8B5CF6" stroke-opacity="0.45" stroke-width="1" />
+  </g>
+
+  <!-- Warped Brane Lattice Slice 2 (Middle: Σ_1) -->
+  <g fill="none">
+    <path d="M 88 188 Q 204 158 320 202 Q 436 158 552 188 L 502 220 Q 410 198 320 232 Q 230 198 138 220 Z"
+          fill="#00E5FF" fill-opacity="0.1" stroke="#00E5FF" stroke-opacity="0.8" stroke-width="1.6" />
+    <path d="M 113 204 Q 216 178 320 217 Q 424 178 527 204" stroke="#8B5CF6" stroke-opacity="0.5" stroke-width="1" />
+    <line x1="204" y1="176" x2="228" y2="210" stroke="#00E5FF" stroke-opacity="0.4" stroke-width="1" />
+    <line x1="436" y1="176" x2="412" y2="210" stroke="#00E5FF" stroke-opacity="0.4" stroke-width="1" />
+  </g>
+
+  <!-- Warped Brane Lattice Slice 3 (Bottom: Σ_2) -->
+  <g fill="none">
+    <path d="M 88 252 Q 204 222 320 264 Q 436 222 552 252 L 502 284 Q 410 262 320 294 Q 230 262 138 284 Z"
+          fill="#8B5CF6" fill-opacity="0.1" stroke="#8B5CF6" stroke-opacity="0.7" stroke-width="1.5" />
+    <path d="M 113 268 Q 216 242 320 279 Q 424 242 527 268" stroke="#00E5FF" stroke-opacity="0.4" stroke-width="1" />
+  </g>
+
+  <!-- Null Light Cones (ds² = 0) -->
+  <!-- Left Null Cone -->
+  <g transform="translate(182, 198)">
+    <polygon points="0,0 -22,-36 22,-36" fill="url(#fol-cone)" stroke="#00E5FF" stroke-width="1.2" filter="url(#fol-blur)" />
+    <ellipse cx="0" cy="-36" rx="22" ry="6" fill="none" stroke="#00E5FF" stroke-width="1.2" />
+    <polygon points="0,0 -18,30 18,30" fill="url(#fol-cone)" stroke="#00E5FF" stroke-opacity="0.55" stroke-width="1" />
+    <ellipse cx="0" cy="30" rx="18" ry="5" fill="none" stroke="#00E5FF" stroke-opacity="0.55" stroke-width="1" />
+    <circle cx="0" cy="0" r="3" fill="#00E5FF" filter="url(#fol-blur)" />
+  </g>
+
+  <!-- Right Null Cone -->
+  <g transform="translate(458, 198)">
+    <polygon points="0,0 -22,-36 22,-36" fill="url(#fol-cone)" stroke="#00E5FF" stroke-width="1.2" filter="url(#fol-blur)" />
+    <ellipse cx="0" cy="-36" rx="22" ry="6" fill="none" stroke="#00E5FF" stroke-width="1.2" />
+    <polygon points="0,0 -18,30 18,30" fill="url(#fol-cone)" stroke="#00E5FF" stroke-opacity="0.55" stroke-width="1" />
+    <ellipse cx="0" cy="30" rx="18" ry="5" fill="none" stroke="#00E5FF" stroke-opacity="0.55" stroke-width="1" />
+    <circle cx="0" cy="0" r="3" fill="#00E5FF" filter="url(#fol-blur)" />
+  </g>
+
+  <!-- Central Orbifold Fixed Points & Normal Vector n^a -->
+  <g filter="url(#fol-blur)">
+    <circle cx="320" cy="147" r="4.5" fill="#F59E0B" />
+    <circle cx="320" cy="217" r="4.5" fill="#F59E0B" />
+    <circle cx="320" cy="279" r="4.5" fill="#F59E0B" />
+  </g>
+
+  <!-- Hypersurface Normal Vector (Emerald) -->
+  <g stroke="#10B981" stroke-width="1.8" fill="#10B981">
+    <line x1="252" y1="138" x2="252" y2="96" filter="url(#fol-blur)" />
+    <polygon points="248,100 252,90 256,100" />
+  </g>
+
+  <!-- Slice & Physics Labels -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9">
+    <text x="560" y="130" fill="#C4B5FD">Σ₀ (UV)</text>
+    <text x="560" y="194" fill="#00E5FF">Σ₁ (BULK)</text>
+    <text x="560" y="258" fill="#C4B5FD">Σ₂ (IR)</text>
+    <text x="260" y="100" fill="#10B981">nᵃ (KILLING)</text>
+    <text x="134" y="154" fill="#67E8F9" font-size="8">ds² = 0</text>
+    <text x="484" y="154" fill="#67E8F9" font-size="8">NULL CONE</text>
+  </g>
+
+  <!-- Bottom Formula Strip -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9">
+    <text x="32" y="336" fill="#94A3B8">METRIC: <tspan fill="#00E5FF">ds² = e²ᴬ⁽ʸ⁾η_μν dx^μ dx^ν + dy²</tspan></text>
+    <text x="378" y="336" fill="#94A3B8">EXTRINSIC: <tspan fill="#10B981">K_ij = 0</tspan></text>
+    <text x="520" y="336" fill="#F59E0B">D = 5 / 11</text>
+  </g>
+</svg>

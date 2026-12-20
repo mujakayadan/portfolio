@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Comparative Governance Random Forest and Causal Graph Schematic">
+  <defs>
+    <radialGradient id="gov-glow-bg" cx="50%" cy="52%" r="56%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.18" />
+      <stop offset="52%" stop-color="#F59E0B" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0" />
+    </radialGradient>
+    <filter id="gov-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.6" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <pattern id="gov-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#1E293B" stroke-width="0.7" opacity="0.65" />
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="640" height="360" fill="#0B1120" />
+  <rect width="640" height="360" fill="url(#gov-grid)" />
+  <rect width="640" height="360" fill="url(#gov-glow-bg)" />
+
+  <!-- HUD Frame -->
+  <g stroke="#10B981" stroke-opacity="0.5" stroke-width="1.2" fill="none">
+    <path d="M 16 32 L 16 16 L 32 16" />
+    <path d="M 608 16 L 624 16 L 624 32" />
+    <path d="M 16 328 L 16 344 L 32 344" />
+    <path d="M 608 344 L 624 344 L 624 328" />
+  </g>
+  <line x1="24" y1="42" x2="616" y2="42" stroke="#1E293B" stroke-width="1" />
+  <line x1="24" y1="318" x2="616" y2="318" stroke="#1E293B" stroke-width="1" />
+
+  <!-- Header -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10">
+    <circle cx="32" cy="29" r="3.5" fill="#10B981" filter="url(#gov-blur)" />
+    <text x="44" y="33" fill="#10B981" letter-spacing="1.4" font-weight="600">POL://CAUSAL.FOREST</text>
+    <text x="210" y="33" fill="#94A3B8" letter-spacing="0.8">COMPARATIVE GOVERNANCE: RANDOM FOREST &amp; DAG</text>
+    <text x="536" y="33" fill="#F59E0B" letter-spacing="1">TREES: 500</text>
+  </g>
+
+  <!-- Left Panel: Random Forest Ensemble -->
+  <g transform="translate(32, 62)">
+    <rect x="0" y="0" width="272" height="236" rx="8" fill="#0F172A" fill-opacity="0.9" stroke="#1E293B" stroke-width="1.2" />
+    <text x="14" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9" fill="#00E5FF" font-weight="600">RANDOM FOREST ENSEMBLE</text>
+    <text x="198" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8" fill="#64748B">GINI SPLIT</text>
+
+    <!-- Background Ensemble Tree Silhouettes -->
+    <g stroke="#8B5CF6" stroke-opacity="0.28" stroke-width="1.2" fill="none">
+      <line x1="68" y1="68" x2="40" y2="116" />
+      <line x1="68" y1="68" x2="96" y2="116" />
+      <line x1="40" y1="116" x2="26" y2="164" />
+      <line x1="40" y1="116" x2="56" y2="164" />
+      <line x1="208" y1="74" x2="180" y2="122" />
+      <line x1="208" y1="74" x2="236" y2="122" />
+      <line x1="236" y1="122" x2="220" y2="168" />
+      <line x1="236" y1="122" x2="252" y2="168" />
+    </g>
+
+    <!-- Foreground Primary Decision Tree -->
+    <g stroke-width="1.8" fill="none">
+      <line x1="136" y1="54" x2="84" y2="108" stroke="#00E5FF" />
+      <line x1="136" y1="54" x2="188" y2="108" stroke="#10B981" />
+      <line x1="84" y1="108" x2="54" y2="164" stroke="#00E5FF" />
+      <line x1="84" y1="108" x2="114" y2="164" stroke="#F59E0B" />
+      <line x1="188" y1="108" x2="158" y2="164" stroke="#10B981" />
+      <line x1="188" y1="108" x2="218" y2="164" stroke="#8B5CF6" />
+    </g>
+
+    <!-- Split Nodes -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8" text-anchor="middle">
+      <rect x="104" y="42" width="64" height="22" rx="5" fill="#131C31" stroke="#00E5FF" stroke-width="1.4" filter="url(#gov-blur)" />
+      <text x="136" y="56" fill="#E2E8F0">INST_IDX</text>
+
+      <rect x="56" y="96" width="56" height="22" rx="5" fill="#131C31" stroke="#00E5FF" stroke-width="1.2" />
+      <text x="84" y="110" fill="#67E8F9">GDP_t0</text>
+
+      <rect x="160" y="96" width="56" height="22" rx="5" fill="#131C31" stroke="#10B981" stroke-width="1.2" />
+      <text x="188" y="110" fill="#6EE7B7">TENURE</text>
+
+      <!-- Leaf Nodes -->
+      <circle cx="54" cy="168" r="10" fill="#00E5FF" fill-opacity="0.22" stroke="#00E5FF" stroke-width="1.4" />
+      <text x="54" y="171" fill="#00E5FF">0.78</text>
+
+      <circle cx="114" cy="168" r="10" fill="#F59E0B" fill-opacity="0.22" stroke="#F59E0B" stroke-width="1.4" />
+      <text x="114" y="171" fill="#F59E0B">0.41</text>
+
+      <circle cx="158" cy="168" r="10" fill="#10B981" fill-opacity="0.24" stroke="#10B981" stroke-width="1.4" filter="url(#gov-blur)" />
+      <text x="158" y="171" fill="#10B981">0.89</text>
+
+      <circle cx="218" cy="168" r="10" fill="#8B5CF6" fill-opacity="0.22" stroke="#8B5CF6" stroke-width="1.4" />
+      <text x="218" y="171" fill="#C4B5FD">0.62</text>
+    </g>
+
+    <!-- Feature Importance Micro-Bars -->
+    <g transform="translate(14, 196)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8">
+      <text x="0" y="10" fill="#94A3B8">IMP:</text>
+      <rect x="30" y="2" width="76" height="8" rx="2" fill="#10B981" />
+      <rect x="112" y="2" width="52" height="8" rx="2" fill="#00E5FF" />
+      <rect x="170" y="2" width="34" height="8" rx="2" fill="#F59E0B" />
+      <rect x="210" y="2" width="24" height="8" rx="2" fill="#8B5CF6" />
+      <text x="0" y="26" fill="#64748B">MONARCHY vs DEMOCRACY OOB ACC: 87.4%</text>
+    </g>
+  </g>
+
+  <!-- Right Panel: Causal Inference DAG -->
+  <g transform="translate(324, 62)">
+    <rect x="0" y="0" width="284" height="236" rx="8" fill="#0F172A" fill-opacity="0.9" stroke="#1E293B" stroke-width="1.2" />
+    <text x="14" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9" fill="#10B981" font-weight="600">CAUSAL INFERENCE DAG</text>
+    <text x="184" y="20" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8" fill="#F59E0B">do(REGIME)</text>
+
+    <!-- Directed Causal Edges -->
+    <g fill="none" stroke-width="1.7">
+      <!-- Confounder -> Regime (Backdoor dashed amber) -->
+      <path d="M 122 68 Q 76 86 64 122" stroke="#F59E0B" stroke-dasharray="4 3" />
+      <polygon points="61,116 64,126 69,118" fill="#F59E0B" />
+
+      <!-- Confounder -> Outcome (Backdoor dashed amber) -->
+      <path d="M 162 68 Q 208 86 220 122" stroke="#F59E0B" stroke-dasharray="4 3" />
+      <polygon points="215,118 220,126 223,116" fill="#F59E0B" />
+
+      <!-- Direct Causal Effect: Regime -> Outcome (Emerald glow) -->
+      <line x1="88" y1="146" x2="190" y2="146" stroke="#10B981" stroke-width="2.2" filter="url(#gov-blur)" />
+      <polygon points="186,141 196,146 186,151" fill="#10B981" />
+
+      <!-- Mediated Path: Regime -> Stability -> Outcome (Cyan) -->
+      <path d="M 76 168 Q 100 198 122 198" stroke="#00E5FF" />
+      <polygon points="118,194 126,198 118,202" fill="#00E5FF" />
+      <path d="M 166 198 Q 188 198 208 168" stroke="#00E5FF" />
+      <polygon points="203,170 211,164 209,174" fill="#00E5FF" />
+    </g>
+
+    <!-- DAG Nodes -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8.5" text-anchor="middle">
+      <!-- Confounders Z -->
+      <circle cx="142" cy="64" r="22" fill="#131C31" stroke="#F59E0B" stroke-width="1.6" />
+      <text x="142" y="62" fill="#F59E0B" font-weight="600">Z</text>
+      <text x="142" y="73" fill="#94A3B8" font-size="7">HISTORY</text>
+
+      <!-- Treatment X (Regime) -->
+      <circle cx="62" cy="146" r="24" fill="#131C31" stroke="#8B5CF6" stroke-width="1.8" filter="url(#gov-blur)" />
+      <text x="62" y="144" fill="#C4B5FD" font-weight="600">REGIME</text>
+      <text x="62" y="155" fill="#94A3B8" font-size="7">M / D</text>
+
+      <!-- Outcome Y (Growth) -->
+      <circle cx="222" cy="146" r="24" fill="#131C31" stroke="#10B981" stroke-width="1.8" filter="url(#gov-blur)" />
+      <text x="222" y="144" fill="#6EE7B7" font-weight="600">OUTCOME</text>
+      <text x="222" y="155" fill="#94A3B8" font-size="7">GROWTH</text>
+
+      <!-- Mediator M (Stability) -->
+      <circle cx="142" cy="198" r="20" fill="#131C31" stroke="#00E5FF" stroke-width="1.5" />
+      <text x="142" y="197" fill="#67E8F9" font-weight="600">M</text>
+      <text x="142" y="207" fill="#94A3B8" font-size="7">STAB</text>
+    </g>
+
+    <text x="142" y="136" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="8" fill="#10B981">ATE +0.42</text>
+  </g>
+
+  <!-- Bottom Telemetry -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="9">
+    <text x="32" y="336" fill="#94A3B8">PANEL: <tspan fill="#00E5FF">174 STATES × 120 YRS</tspan></text>
+    <text x="236" y="336" fill="#94A3B8">BACKDOOR ADJ: <tspan fill="#10B981">VERIFIED</tspan></text>
+    <text x="434" y="336" fill="#94A3B8">P-VAL: <tspan fill="#F59E0B">&lt; 0.001</tspan></text>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+---
+import { ArcadeSection } from "../components/ArcadeSection";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="CS Arcade & Trivia — Muja Kayadan"
+  description="Interactive Computer Science Arcade & Trivia Lab: Beat Dijkstra shortest-path routing, Binary Search Tree visualizer & traversal tracer, and Benchmark Muja engineering trivia."
+  site="portfolio"
+  activeSection="arcade"
+>
+  <div class="bg-[#070B14] min-h-[calc(100vh-8rem)] py-8 sm:py-12">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <ArcadeSection client:load />
+    </div>
+  </div>
+</BaseLayout>

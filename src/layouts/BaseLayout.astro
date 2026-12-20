@@ -15,7 +15,7 @@ interface Props {
   title: string;
   description?: string;
   site?: ActivitySite;
-  activeSection?: "portfolio" | "papers";
+  activeSection?: "portfolio" | "papers" | "arcade";
   citation?: CitationMeta;
 }
 
@@ -27,18 +27,20 @@ const {
   citation,
 } = Astro.props;
 
+const isEditorialSurface = activeSection === "papers" || site === "blog";
+const themeMode = isEditorialSurface ? "editorial" : "obsidian";
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakayadan.com").href;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme={themeMode}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
-    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="icon" type="image/webp" href="/logo.webp" />
 
     <!-- OpenGraph & Twitter -->
     <meta property="og:type" content={citation ? "article" : "website"} />
@@ -68,52 +70,124 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="min-h-screen bg-[#FAF9F6] text-[#141413] flex flex-col">
-    <header class="sticky top-0 z-30 bg-[#FAF9F6]/90 backdrop-blur-md border-b border-[#E5E3DC]">
+  <body
+    class:list={[
+      "min-h-screen flex flex-col",
+      isEditorialSurface
+        ? "bg-[#FAF9F6] text-[#141413]"
+        : "scifi-shell bg-[#070B14] text-slate-200 selection:bg-[#00E5FF]/25 selection:text-white",
+    ]}
+  >
+    <header
+      class:list={[
+        "sticky top-0 z-30 backdrop-blur-md border-b transition-colors",
+        isEditorialSurface
+          ? "bg-[#FAF9F6]/90 border-[#E5E3DC]"
+          : "bg-[#070B14]/85 border-slate-800/80",
+      ]}
+    >
       <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <a href="/" class="flex items-center gap-3 group">
-          <img src="/logo.png" alt="Muja Kayadan" class="w-8 h-8 object-contain rounded-full" />
+          <div class="relative">
+            <img
+              src="/logo.webp"
+              alt="Muja Kayadan"
+              class:list={[
+                "w-8 h-8 object-contain rounded-full",
+                !isEditorialSurface && "ring-1 ring-[#00E5FF]/40",
+              ]}
+            />
+            {!isEditorialSurface && (
+              <span
+                aria-hidden="true"
+                class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#10B981] ring-2 ring-[#070B14]"
+              />
+            )}
+          </div>
           <div class="flex items-baseline gap-2.5">
-            <span class="font-serif text-lg font-semibold text-[#141413] group-hover:text-[#1D4ED8] transition-colors">
+            <span
+              class:list={[
+                "font-serif text-lg font-semibold transition-colors",
+                isEditorialSurface
+                  ? "text-[#141413] group-hover:text-[#1D4ED8]"
+                  : "text-slate-100 group-hover:text-[#00E5FF]",
+              ]}
+            >
               Muja Kayadan
             </span>
-            <span class="hidden sm:inline text-xs text-[#5C5C58]">
-              Research &amp; Engineering
+            <span
+              class:list={[
+                "hidden sm:inline font-mono text-[11px] tracking-wider uppercase",
+                isEditorialSurface ? "text-[#5C5C58]" : "text-slate-400",
+              ]}
+            >
+              {isEditorialSurface ? "Research & Engineering" : "SYS // ML & CS"}
             </span>
           </div>
         </a>
 
-        <nav aria-label="Primary navigation" class="flex items-center gap-5 text-sm">
+        <nav aria-label="Primary navigation" class="flex items-center gap-3 sm:gap-5 text-sm">
           <a
             href="/#experience"
-            class="hidden md:inline text-[#5C5C58] hover:text-[#141413] transition-colors"
+            class:list={[
+              "hidden lg:inline transition-colors",
+              isEditorialSurface
+                ? "text-[#5C5C58] hover:text-[#141413]"
+                : "text-slate-400 hover:text-[#00E5FF]",
+            ]}
           >
             Experience
           </a>
           <a
             href="/#projects"
-            class="hidden sm:inline text-[#5C5C58] hover:text-[#141413] transition-colors"
+            class:list={[
+              "hidden md:inline transition-colors",
+              isEditorialSurface
+                ? "text-[#5C5C58] hover:text-[#141413]"
+                : "text-slate-400 hover:text-[#00E5FF]",
+            ]}
           >
             Projects
           </a>
           <a
             href="/#contact"
-            class="hidden sm:inline text-[#5C5C58] hover:text-[#141413] transition-colors"
+            class:list={[
+              "hidden md:inline transition-colors",
+              isEditorialSurface
+                ? "text-[#5C5C58] hover:text-[#141413]"
+                : "text-slate-400 hover:text-[#00E5FF]",
+            ]}
           >
             Contact
+          </a>
+          <a
+            href="/arcade"
+            aria-current={activeSection === "arcade" ? "page" : undefined}
+            class:list={[
+              "px-3 py-1.5 rounded-full font-mono text-xs font-semibold transition-colors border",
+              activeSection === "arcade"
+                ? "bg-[#8B5CF6] text-white border-[#8B5CF6] shadow-[0_0_16px_rgba(139,92,246,0.35)]"
+                : isEditorialSurface
+                  ? "bg-white text-[#141413] border-[#E5E3DC] hover:border-[#8B5CF6] hover:text-[#6D28D9]"
+                  : "bg-[#8B5CF6]/15 text-[#C4B5FD] border-[#8B5CF6]/40 hover:bg-[#8B5CF6]/30 hover:text-white",
+            ]}
+          >
+            Arcade
           </a>
           <a
             href="/papers"
             aria-current={activeSection === "papers" ? "page" : undefined}
             class:list={[
-              "px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors",
+              "px-3.5 py-1.5 rounded-full font-mono text-xs font-semibold transition-colors",
               activeSection === "papers"
                 ? "bg-[#1D4ED8] text-white"
-                : "bg-[#141413] text-[#FAF9F6] hover:bg-[#1D4ED8]",
+                : isEditorialSurface
+                  ? "bg-[#141413] text-[#FAF9F6] hover:bg-[#1D4ED8]"
+                  : "bg-[#00E5FF] text-[#070B14] hover:bg-[#38EDFF] shadow-[0_0_16px_rgba(0,229,255,0.2)]",
             ]}
           >
             Papers &amp; Blog
@@ -126,13 +200,59 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
       <slot />
     </main>
 
-    <footer class="border-t border-[#E5E3DC] py-8 text-center text-xs text-[#5C5C58]">
+    <footer
+      class:list={[
+        "border-t py-8 text-center text-xs",
+        isEditorialSurface
+          ? "border-[#E5E3DC] text-[#5C5C58]"
+          : "border-slate-800/80 bg-[#070B14]/80 text-slate-400",
+      ]}
+    >
       <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <p>© {new Date().getFullYear()} Muja Kayadan</p>
-        <div class="flex items-center gap-4">
-          <a href="/papers" class="hover:text-[#141413] transition-colors">Papers</a>
-          <a href="https://github.com/mujakayadan" target="_blank" rel="noopener noreferrer" class="hover:text-[#141413] transition-colors">GitHub</a>
-          <a href="https://www.linkedin.com/in/muja-kayadan/" target="_blank" rel="noopener noreferrer" class="hover:text-[#141413] transition-colors">LinkedIn</a>
+        <p class="font-mono text-[11px]">
+          © {new Date().getFullYear()} Muja Kayadan {!isEditorialSurface && "// OBSIDIAN_CORE"}
+        </p>
+        <div class="flex items-center gap-4 font-mono text-[11px]">
+          <a
+            href="/arcade"
+            class:list={[
+              "transition-colors",
+              isEditorialSurface ? "hover:text-[#141413]" : "hover:text-[#00E5FF]",
+            ]}
+          >
+            Arcade
+          </a>
+          <a
+            href="/papers"
+            class:list={[
+              "transition-colors",
+              isEditorialSurface ? "hover:text-[#141413]" : "hover:text-[#00E5FF]",
+            ]}
+          >
+            Papers
+          </a>
+          <a
+            href="https://github.com/mujakayadan"
+            target="_blank"
+            rel="noopener noreferrer"
+            class:list={[
+              "transition-colors",
+              isEditorialSurface ? "hover:text-[#141413]" : "hover:text-[#00E5FF]",
+            ]}
+          >
+            GitHub
+          </a>
+          <a
+            href="https://www.linkedin.com/in/muja-kayadan/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class:list={[
+              "transition-colors",
+              isEditorialSurface ? "hover:text-[#141413]" : "hover:text-[#00E5FF]",
+            ]}
+          >
+            LinkedIn
+          </a>
         </div>
       </div>
     </footer>

@@ -1,0 +1,230 @@
+name: Validate Upstream LaTeX Paper
+
+on:
+  workflow_call:
+    inputs:
+      paper_dir:
+        description: "Directory containing the LaTeX paper relative to caller repo root"
+        type: string
+        required: false
+        default: "paper"
+      tex_file:
+        description: "Main .tex file name (or comma-separated list of .tex files) inside paper_dir"
+        type: string
+        required: false
+        default: "main.tex"
+      bib_file:
+        description: "Optional BibTeX file name inside paper_dir (ignored if absent)"
+        type: string
+        required: false
+        default: "references.bib"
+      figure_dir:
+        description: "Optional figure directory relative to paper_dir (falls back to paper_dir)"
+        type: string
+        required: false
+        default: "figures"
+      portfolio_ref:
+        description: "Git ref of mujakayadan/portfolio to validate against"
+        type: string
+        required: false
+        default: "main"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-paper:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout caller paper repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: paper-repo
+
+      - name: Checkout mujakayadan/portfolio validator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/portfolio
+          ref: ${{ inputs.portfolio_ref }}
+          path: portfolio
+
+      - name: Install poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
+      - name: Install pnpm
+        run: npm install -g pnpm@11.20.0
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: "pnpm"
+          cache-dependency-path: portfolio/pnpm-lock.yaml
+
+      - name: Install portfolio dependencies
+        run: pnpm --dir portfolio install --frozen-lockfile
+
+      - name: Validate LaTeX AST and KaTeX integrity
+        working-directory: portfolio
+        env:
+          CALLER_REPO_DIR: ${{ github.workspace }}/paper-repo
+          PAPER_DIR: ${{ inputs.paper_dir }}
+          TEX_FILE: ${{ inputs.tex_file }}
+          BIB_FILE: ${{ inputs.bib_file }}
+          FIGURE_DIR: ${{ inputs.figure_dir }}
+        run: |
+          node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          import os from "node:os";
+          import path from "node:path";
+          import katex from "katex";
+          import { convertLatexDocument } from "./scripts/import-papers.mjs";
+
+          const callerRoot = process.env.CALLER_REPO_DIR;
+          const paperDir = path.resolve(callerRoot, process.env.PAPER_DIR || "paper");
+          const texFiles = (process.env.TEX_FILE || "main.tex")
+            .split(",")
+            .map((entry) => entry.trim())
+            .filter(Boolean);
+          const bibName = (process.env.BIB_FILE || "").trim();
+          const figureSubdir = (process.env.FIGURE_DIR || "figures").trim();
+
+          if (!fs.existsSync(paperDir)) {
+            console.error(`ERROR: paper_dir does not exist: ${paperDir}`);
+            process.exit(1);
+          }
+
+          if (texFiles.length === 0) {
+            console.error("ERROR: tex_file input must specify at least one .tex file");
+            process.exit(1);
+          }
+
+          const figureCandidate = path.resolve(paperDir, figureSubdir);
+          const figureSourceDir = fs.existsSync(figureCandidate) ? figureCandidate : paperDir;
+          const bibCandidate = bibName ? path.resolve(paperDir, bibName) : "";
+          const bibPath = bibCandidate && fs.existsSync(bibCandidate) ? bibCandidate : null;
+          const tmpOutDir = fs.mkdtempSync(path.join(os.tmpdir(), "paper-validate-"));
+
+          function stripCodeAndMath(text) {
+            return text
+              .replace(/```[\s\S]*?```/g, "")
+              .replace(/`[^`\n]+`/g, "")
+              .replace(/\$\$[\s\S]*?\$\$/g, "")
+              .replace(/(?<!\\)\$(?:\\.|[^$\\\n])+?(?<!\\)\$/g, "");
+          }
+
+          function collectMathExpressions(text) {
+            const withoutCode = text.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]+`/g, "");
+            const out = [];
+            for (const match of withoutCode.matchAll(
+              /\$\$([\s\S]*?)\$\$|(?<!\\)\$((?:\\.|[^$\\\n])+?)(?<!\\)\$/g,
+            )) {
+              if (match[1] !== undefined) {
+                out.push({ tex: match[1], displayMode: true });
+              } else if (match[2] !== undefined) {
+                out.push({ tex: match[2], displayMode: false });
+              }
+            }
+            return out;
+          }
+
+          const failures = [];
+
+          try {
+            for (const relTex of texFiles) {
+              const texPath = path.resolve(paperDir, relTex);
+              if (!fs.existsSync(texPath)) {
+                failures.push(`${relTex}: file not found at ${texPath}`);
+                continue;
+              }
+
+              const slug = path.basename(relTex, ".tex");
+              const figurePublicDir = path.join(tmpOutDir, slug);
+
+              const result = convertLatexDocument({
+                texPath,
+                baseDir: paperDir,
+                bibPath,
+                slug,
+                figureSourceDir,
+                figurePublicDir,
+                pdfMap: null,
+                paperMetadata: { fallbackTitle: slug },
+              });
+
+              if (!result.title.trim()) {
+                failures.push(`${relTex}: extracted title is empty`);
+              }
+              if (!result.abstract.trim()) {
+                failures.push(`${relTex}: extracted abstract is empty`);
+              }
+              if (!result.markdown.trim()) {
+                failures.push(`${relTex}: converted markdown body is empty`);
+              }
+
+              // 1. No unconverted LaTeX commands outside math and code spans
+              const prose = stripCodeAndMath(
+                `${result.title}\n${result.abstract}\n${result.markdown}`,
+              );
+              const leftoverCmds = prose.match(/\\[A-Za-z@]+/g) ?? [];
+              if (leftoverCmds.length > 0) {
+                const unique = [...new Set(leftoverCmds)];
+                failures.push(
+                  `${relTex}: unconverted LaTeX commands in prose: ${unique.join(", ")}`,
+                );
+              }
+              if (prose.includes("@twocolumnfalse")) {
+                failures.push(`${relTex}: leaked @twocolumnfalse macro in prose`);
+              }
+
+              // 2. No leaked tabular column specs in Markdown table rows
+              const tableLines = result.markdown
+                .split("\n")
+                .filter((line) => line.trimStart().startsWith("|"));
+              for (const row of tableLines) {
+                if (row.includes(">{}")) {
+                  failures.push(`${relTex}: leaked >{} column spec in table row: ${row.slice(0, 100)}`);
+                }
+                if (row.includes("@{}")) {
+                  failures.push(`${relTex}: leaked @{} column spec in table row: ${row.slice(0, 100)}`);
+                }
+                if (/p\{\d+(?:\.\d+)?(?:cm|mm|in|pt|em)\}/.test(row)) {
+                  failures.push(`${relTex}: leaked p{width} column spec in table row: ${row.slice(0, 100)}`);
+                }
+              }
+
+              // 3. All inline and display math must compile cleanly in KaTeX
+              const mathItems = [
+                ...collectMathExpressions(result.abstract),
+                ...collectMathExpressions(result.markdown),
+              ];
+              for (const { tex, displayMode } of mathItems) {
+                try {
+                  katex.renderToString(tex, { displayMode, throwOnError: true });
+                } catch (err) {
+                  const message = err instanceof Error ? err.message : String(err);
+                  failures.push(
+                    `${relTex}: KaTeX error in ${displayMode ? "display" : "inline"} math "${tex.slice(0, 80)}": ${message}`,
+                  );
+                }
+              }
+
+              console.log(
+                `Checked ${relTex}: ${result.headings.length} headings, ${mathItems.length} math expressions`,
+              );
+            }
+          } finally {
+            fs.rmSync(tmpOutDir, { recursive: true, force: true });
+          }
+
+          if (failures.length > 0) {
+            console.error("\nLaTeX / KaTeX validation failed:");
+            for (const failure of failures) {
+              console.error(`  - ${failure}`);
+            }
+            process.exit(1);
+          }
+
+          console.log("\nAll LaTeX AST and KaTeX integrity checks passed.");
+          EOF
