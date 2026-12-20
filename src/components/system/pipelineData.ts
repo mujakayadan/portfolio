@@ -81,6 +81,7 @@ export const UPSTREAM_PAPER_REPOS: readonly string[] = [
   "llm-token-economy",
   "cinema-narrative-gnn",
   "skill-lora-bench",
+  "plenum",
 ];
 
 export const SYSTEM_LAYERS: readonly SystemLayerMeta[] = [
@@ -93,8 +94,8 @@ export const SYSTEM_LAYERS: readonly SystemLayerMeta[] = [
 export const SYSTEM_NODES: readonly SystemNode[] = [
   {
     id: "paper-repos",
-    label: "9 Upstream Paper Repos",
-    shortLabel: "9 Paper Repos",
+    label: "10 Upstream Paper Repos",
+    shortLabel: "10 Paper Repos",
     sublabel: "LaTeX + BibTeX + Figures",
     layer: "sources",
     status: "live",
@@ -111,7 +112,7 @@ export const SYSTEM_NODES: readonly SystemNode[] = [
       { label: "PR validation", value: "validate-paper-reusable", tag: "CI" },
       { label: "Checkout depth", value: "fetch-depth: 0 (git updatedAt)", tag: "CFG" },
     ],
-    itemsTitle: "Connected Upstream Repositories (9)",
+    itemsTitle: `Connected Upstream Repositories (${UPSTREAM_PAPER_REPOS.length})`,
     items: [...UPSTREAM_PAPER_REPOS],
   },
   {
@@ -276,7 +277,7 @@ export const SYSTEM_NODES: readonly SystemNode[] = [
     width: 196,
     height: 82,
     summary:
-      "Converts ASTs from all 9 upstream repositories into Markdown with two-pass cross-references, tables, and BibTeX citations, extracts PDF figures via poppler-utils, emits src/generated/papers.ts and public/papers/, and enforces zero leaked LaTeX macros or tabular specs. Math blocks compile under KaTeX throwOnError in importedPapersIntegrity.test.mjs and validate-paper-reusable.yml.",
+      "Converts ASTs from all 10 upstream repositories into Markdown with two-pass cross-references, tables, and BibTeX citations, extracts PDF figures via poppler-utils, emits src/generated/papers.ts and public/papers/, and enforces zero leaked LaTeX macros or tabular specs. Math blocks compile under KaTeX throwOnError in importedPapersIntegrity.test.mjs and validate-paper-reusable.yml.",
     details: [
       { label: "Importer script", value: "scripts/import-papers.mjs", tag: "FILE" },
       { label: "Figure tooling", value: "poppler-utils for PDF figure extraction", tag: "CFG" },

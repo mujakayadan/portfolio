@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [dev, main]
 
 jobs:
   build:
@@ -69,6 +69,15 @@ jobs:
           path: skill-lora-bench
           fetch-depth: 0
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/plenum
+          ref: mujakayadan/feat/experiment-papers
+          path: plenum
+          sparse-checkout: paper
+          persist-credentials: false
+          fetch-depth: 0
+
       - name: Install poppler-utils
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
@@ -87,6 +96,7 @@ jobs:
 
       - name: Import upstream papers
         env:
+          PLENUM_PAPER_DIR: ${{ github.workspace }}/plenum/paper
           MONARCHY_PAPER_DIR: ${{ github.workspace }}/monarchy-vs-democracy/paper
           GENOFORMER_PAPER_DIR: ${{ github.workspace }}/genoformer/paper
           WILDLIFE_PAPER_DIR: ${{ github.workspace }}/fairfield-wildlife/paper

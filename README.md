@@ -5,7 +5,7 @@
 ## Surfaces
 
 - **Portfolio (`/`)**: Obsidian control-plane view hydrated from live YARBA `snake_case` content and GitHub public repositories, with an interactive terminal hero, ambient service animations, and the `ops-persona` incoming-call chat interface.
-- **System Topology (`/system`)**: Interactive architecture explainer mapping YARBA API endpoints, the 9 upstream paper repositories, Zenodo DOIs, GitHub public repos, zero-dep LaTeX AST ingestion, Astro 7 SSG, AWS S3 + CloudFront edge delivery, and end-to-end request tracing.
+- **System Topology (`/system`)**: Interactive architecture explainer mapping YARBA API endpoints, the 10 upstream paper repositories, Zenodo DOIs, GitHub public repos, zero-dep LaTeX AST ingestion, Astro 7 SSG, AWS S3 + CloudFront edge delivery, and end-to-end request tracing.
 - **CS Arcade (`/arcade`)**: Interactive engineering lab featuring original browser experiments and live YARBA-driven trivia.
 - **Research Papers & Blog (`/papers`, `/papers/<slug>`, `/posts/<slug>`)**: Warm editorial reading surface with full-text LaTeX-to-Markdown conversion (`scripts/latex-ast.mjs`, `scripts/import-papers.mjs`), KaTeX math rendering, BibTeX & DOI extraction, PDF figures (`poppler-utils`), and Google Scholar `citation_*` metadata.
 
@@ -22,6 +22,8 @@ pnpm install
 pnpm run import:papers
 pnpm run dev
 ```
+
+The Plenum study comes from `../plenum/paper` or `PLENUM_PAPER_DIR`. CI and deployment check out `mujakayadan/feat/experiment-papers` from `mujakayadan/plenum`. Publishing a paper update there dispatches `paper-updated` to this repository.
 
 ## Verification
 
