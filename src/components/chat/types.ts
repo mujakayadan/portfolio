@@ -10,12 +10,6 @@ export interface ChatMessage extends PortfolioChatHistoryMessage {
 export const CALL_EVENT_NAME = "muja:call";
 export const CONVERSATION_STORAGE_KEY = "portfolio_chat_conversation_id";
 
-export const PERSONA_MEDIA = {
-  videoSrc: "/persona/muja-call.mp4",
-  captionsSrc: "/persona/muja-call.vtt",
-  posterSrc: "/persona/muja-call-poster.webp",
-} as const;
-
 export const COUNCIL_STAGES = [
   { id: "router", label: "router" },
   { id: "profile", label: "profile retriever" },
@@ -29,3 +23,6 @@ export const INITIAL_MESSAGE: ChatMessage = {
   content:
     "Connection established. Ask about projects, research papers, systems architecture, or engineering work.",
 };
+
+export const tours = { scan: "Scan-to-BIM", career: "YARBA", chess: "LLM Chess" };
+export type Tour = keyof typeof tours;

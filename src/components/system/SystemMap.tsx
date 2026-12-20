@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useIsActiveViewport, usePrefersReducedMotion } from "../../lib/motion";
 import {
   getSystemNode,
   REQUEST_TRACE_HOPS,
@@ -12,13 +13,6 @@ import {
 const TRACE_STEP_MS = 1150;
 const SVG_WIDTH = 1084;
 const SVG_HEIGHT = 556;
-
-function readPrefersReducedMotion(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-    return false;
-  }
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 function tagBadgeClasses(tag: SystemDetailEntry["tag"]): string {
   switch (tag) {
@@ -46,46 +40,13 @@ export function SystemMap() {
   const [isTracing, setIsTracing] = useState(false);
   const [traceHopIndex, setTraceHopIndex] = useState<number>(-1);
   const [traceCompleted, setTraceCompleted] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState<boolean>(readPrefersReducedMotion);
-  const [isInView, setIsInView] = useState(true);
-  const [isPageVisible, setIsPageVisible] = useState(true);
-
+  const reducedMotion = usePrefersReducedMotion();
+  const active = useIsActiveViewport(containerRef);
   const activeHop = traceHopIndex >= 0 ? (REQUEST_TRACE_HOPS[traceHopIndex] ?? null) : null;
-  const animationsAllowed = !reducedMotion && isInView && isPageVisible;
+  const animationsAllowed = !reducedMotion && active;
 
   useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    const syncVisibility = () => setIsPageVisible(document.visibilityState !== "hidden");
-    syncVisibility();
-    document.addEventListener("visibilitychange", syncVisibility);
-    return () => document.removeEventListener("visibilitychange", syncVisibility);
-  }, []);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (entry) setIsInView(entry.isIntersecting);
-      },
-      { threshold: 0.05 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!isTracing || !isInView || !isPageVisible) return;
+    if (!isTracing || !active) return;
     const timer = window.setTimeout(() => {
       const next = traceHopIndex + 1;
       if (next >= REQUEST_TRACE_HOPS.length) {
@@ -99,7 +60,7 @@ export function SystemMap() {
       setTraceHopIndex(next);
     }, TRACE_STEP_MS);
     return () => window.clearTimeout(timer);
-  }, [isTracing, traceHopIndex, isInView, isPageVisible]);
+  }, [isTracing, traceHopIndex, active]);
 
   useEffect(() => {
     const packetEl = packetRef.current;

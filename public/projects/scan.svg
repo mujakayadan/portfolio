@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 330">
+ <title>Point cloud building model</title><defs>
+  <radialGradient id="sky"><stop stop-color="#136271"/><stop offset="1" stop-color="#09202b"/></radialGradient>
+  <pattern id="cloud" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#7bfdf7"/><circle cx="6" cy="6" r=".9" fill="#3192ab"/></pattern>
+  <pattern id="grid" width="50" height="25" patternUnits="userSpaceOnUse"><path d="M0 0 50 25M0 25 50 0" stroke="#57e8fb" opacity=".28" fill="none"/></pattern>
+  <g id="floor" stroke="#7ffffa" stroke-width="1.4">
+   <path d="M120 137 326 37 474 110 269 212Z" fill="#0c404b"/>
+   <path d="M120 137 269 212 474 110V120L269 222 120 147Z" fill="#137484"/>
+   <path d="M120 137V95L269 170V212Z" fill="url(#cloud)"/>
+   <path d="M269 212V170L474 68V110Z" fill="#0d3649"/>
+   <path d="M310 150V192M351 129V171M392 109V151M433 89V131M170 120V162M220 145V187"/>
+   <path d="M120 95 326 -5 474 68 269 170Z" fill="url(#cloud)"/>
+  </g>
+ </defs>
+ <rect width="600" height="330" fill="url(#sky)"/>
+ <rect y="139" width="600" height="200" fill="url(#grid)"/>
+ <use href="#floor" y="97"/><use href="#floor" y="45"/>
+ <path d="M120 140 326 40 474 113 269 215Z" fill="#48ffef" opacity=".18"/>
+ <path d="M300 7V323" stroke="#c6ffff" stroke-dasharray="5 5"/>
+ <path d="M49 200 300 73V240L49 330Z" fill="url(#cloud)" opacity=".55"/>
+ <path d="M300 7V323" stroke="#3bfff5" stroke-width="14" opacity=".14"/>
+</svg>

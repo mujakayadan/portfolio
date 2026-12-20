@@ -65,7 +65,7 @@ describe("SystemMap", () => {
 
     const personaNode = screen.getByRole("button", { name: /Ops-Persona Call Asset/i });
     fireEvent.click(personaNode);
-    expect(within(inspector).getByText("public/persona/muja-call.mp4")).toBeInTheDocument();
+    expect(within(inspector).getByText("public/persona/studio.mp4")).toBeInTheDocument();
   });
 
   it("toggles tracing state and populates the per-hop log readout", () => {

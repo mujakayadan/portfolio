@@ -1,10 +1,11 @@
-import { useRef } from "react";
+import { useState } from "react";
 import { getProjectAsset } from "../../data/projectAssets";
 import { safeHttpUrl } from "../../lib/portfolioFacts";
 import { trackActivity } from "../../services/activityLogger";
 import type { GithubRepo } from "../../types/github";
 import type { YarbaProject } from "../../types/yarba";
-import { useIsActiveViewport, usePrefersReducedMotion } from "./motion";
+import type { Tour } from "../chat/types";
+import { ProjectLab } from "../ProjectLab";
 
 interface ProjectsSectionProps {
   projects: YarbaProject[];
@@ -24,11 +25,59 @@ function formatPushDate(iso: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const reducedMotion = usePrefersReducedMotion();
-  const isActive = useIsActiveViewport(sectionRef);
+const highlights = [
+  { pattern: /scan-to-bim/i, title: "Scan-to-BIM", image: "scan", domain: "Computer vision" },
+  { pattern: /yarba/i, title: "YARBA", image: "career", domain: "AI platform" },
+  { pattern: /llm chess/i, title: "LLM Chess", image: "chess", domain: "Model evaluation" },
+] as const;
 
+function Project({ project }: { project: YarbaProject }) {
+  const href = safeHttpUrl(project.link);
+  return (
+    <>
+      <ul>
+        {project.bullet_points.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
+      {href && (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() =>
+            trackActivity({
+              site: "portfolio",
+              event: "project_click",
+              target: slugify(project.name),
+              metadata: { name: project.name },
+            })
+          }
+        >
+          Open project ↗
+        </a>
+      )}
+    </>
+  );
+}
+
+export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
+  const [topic, setTopic] = useState<Tour | null>(null);
+  const [all, setAll] = useState(false);
+  const [query, setQuery] = useState("");
+  const selected = new Set<YarbaProject>();
+  for (const { pattern } of highlights) {
+    const match = projects.find((p) => pattern.test(p.name));
+    if (match) selected.add(match);
+  }
+  for (const project of projects) {
+    if (selected.size >= 3) break;
+    selected.add(project);
+  }
+  const search = query.trim().toLowerCase();
+  const results = !search
+    ? projects
+    : projects.filter((p) => [p.name, ...p.bullet_points].join(" ").toLowerCase().includes(search));
   const safeRepos = repos
     .map((repo) => {
       const safeUrl = safeHttpUrl(repo.html_url);
@@ -38,144 +87,92 @@ export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
 
   if (projects.length === 0 && safeRepos.length === 0) return null;
 
-  const shouldPulse = !reducedMotion && isActive;
-
   return (
-    <div ref={sectionRef} className="space-y-10">
+    <div>
       {projects.length > 0 && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-4">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#00E5FF]">
-                {"service.registry // live units"}
-              </p>
-              <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-50 mt-1.5">
-                Projects
-              </h2>
-              <p className="mt-1 text-sm text-slate-400">
-                Registered systems with architectural schematics and live health telemetry.
-              </p>
-            </div>
-            <span className="font-mono text-xs text-[#10B981] inline-flex items-center gap-2 border border-[#10B981]/30 bg-[#10B981]/5 px-3 py-1 rounded-full">
-              <span
-                aria-hidden="true"
-                className={`w-1.5 h-1.5 rounded-full bg-[#10B981] ${shouldPulse ? "animate-pulse" : ""}`}
+        <>
+          <div className="section-head">
+            <h2>{all ? "All projects" : "Selected projects"}</h2>
+            {projects.length > selected.size && (
+              <button
+                type="button"
+                aria-expanded={all}
+                onClick={() => {
+                  setTopic(null);
+                  setAll(!all);
+                  setQuery("");
+                }}
+              >
+                {all ? "Show selected ←" : `All projects (${projects.length}) →`}
+              </button>
+            )}
+          </div>
+          {all ? (
+            <div className="work-index">
+              <input
+                type="search"
+                aria-label="Search projects"
+                placeholder="Search by project or technology"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
               />
-              {projects.length} registered
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {projects.map((project) => {
-              const asset = getProjectAsset(project.name);
-              const projectHref = safeHttpUrl(project.link);
-              return (
-                <article
-                  key={`${project.name}-${project.date}`}
-                  className="group scifi-panel rounded-xl overflow-hidden flex flex-col justify-between transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_40px_rgba(0,229,255,0.08)]"
-                >
-                  <div>
-                    <div className="relative aspect-[16/9] overflow-hidden border-b border-slate-800/80 bg-[#070B14]">
-                      <img
-                        src={asset.src}
-                        alt={asset.alt}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                      <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2">
-                        <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border bg-[#070B14]/90 backdrop-blur-sm font-mono text-[10px] tracking-wider uppercase"
-                          style={{
-                            borderColor: `${asset.accent}66`,
-                            color: asset.accent,
-                          }}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`w-1.5 h-1.5 rounded-full ${shouldPulse ? "animate-pulse" : ""}`}
-                            style={{ backgroundColor: asset.accent }}
-                          />
-                          {asset.codeTag}
-                        </span>
-                      </div>
-                      <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#070B14]/88 border border-[#10B981]/35 font-mono text-[10px] text-[#10B981]">
-                          <span
-                            aria-hidden="true"
-                            className="w-1.5 h-1.5 rounded-full bg-[#10B981]"
-                          />
-                          UP
-                        </span>
-                        {project.date && (
-                          <span className="px-2 py-0.5 rounded bg-[#070B14]/88 border border-slate-800 font-mono text-[10px] text-slate-300">
-                            {project.date}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="p-6">
-                      <div className="flex items-center justify-between gap-3">
-                        <h3 className="font-serif text-xl font-semibold text-slate-50 group-hover:text-[#00E5FF] transition-colors">
-                          {project.name}
-                        </h3>
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-500">
-                          200 OK
-                        </span>
-                      </div>
-                      {project.bullet_points.length > 0 && (
-                        <ul className="mt-3 space-y-1.5 text-sm text-slate-300 leading-relaxed list-disc pl-5 marker:text-slate-500">
-                          {project.bullet_points.map((point) => (
-                            <li key={point}>{point}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  </div>
-
-                  {projectHref && (
-                    <div className="px-6 pb-5 pt-3 border-t border-slate-800/70">
-                      <a
-                        href={projectHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() =>
-                          trackActivity({
-                            site: "portfolio",
-                            event: "project_click",
-                            target: slugify(project.name),
-                            metadata: { name: project.name },
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#00E5FF] hover:text-[#38EDFF] transition-colors"
-                      >
-                        Inspect service ↗
-                      </a>
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {safeRepos.length > 0 && (
-        <div id="live-repos" className="space-y-5">
-          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-800/80 pb-3">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#8B5CF6]">
-                {"github.api // live repos"}
-              </p>
-              <h3 className="font-serif text-xl sm:text-2xl font-semibold text-slate-50 mt-1">
-                Live Repos
-              </h3>
+              {results.length === 0 && <p role="status">No projects match this search.</p>}
+              {results.map((project) => (
+                <details key={project.name}>
+                  <summary>{project.name}</summary>
+                  <Project project={project} />
+                </details>
+              ))}
             </div>
-            <span className="font-mono text-xs text-slate-400">
-              {safeRepos.length} public source repos
-            </span>
-          </div>
-
+          ) : (
+            <div className="work-grid">
+              {[...selected].map((project) => {
+                const highlight = highlights.find((h) => h.pattern.test(project.name));
+                const asset = getProjectAsset(project.name);
+                return (
+                  <div key={project.name}>
+                    <details>
+                      <summary>
+                        <img
+                          src={highlight ? `/projects/${highlight.image}.svg` : asset.src}
+                          alt=""
+                          width="600"
+                          height="330"
+                        />
+                        <small>{highlight?.domain || project.date}</small>
+                        <strong>{highlight?.title || project.name}</strong>
+                      </summary>
+                      <Project project={project} />
+                    </details>
+                    {highlight && (
+                      <button
+                        className="try-demo"
+                        type="button"
+                        aria-expanded={topic === highlight.image}
+                        onClick={() => setTopic(topic === highlight.image ? null : highlight.image)}
+                      >
+                        {topic === highlight.image ? "Close" : "Try"} {highlight.title} demo{" "}
+                        {topic === highlight.image ? "−" : "↗"}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {topic && (
+            <ProjectLab
+              key={topic}
+              topic={topic}
+              projects={projects}
+              close={() => setTopic(null)}
+            />
+          )}
+        </>
+      )}
+      {safeRepos.length > 0 && (
+        <details id="live-repos">
+          <summary>Recent GitHub repositories ({Math.min(9, safeRepos.length)})</summary>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {safeRepos.slice(0, 9).map(({ repo, safeUrl }) => (
               <a
@@ -232,7 +229,7 @@ export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
               </a>
             ))}
           </div>
-        </div>
+        </details>
       )}
     </div>
   );

@@ -16,6 +16,8 @@ import {
   type ChatMessage,
   CONVERSATION_STORAGE_KEY,
   INITIAL_MESSAGE,
+  type Tour,
+  tours,
 } from "./chat/types";
 import { useMotionPause } from "./chat/useMotionPause";
 
@@ -24,6 +26,8 @@ interface SharedChatProps {
 }
 
 export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
+  const [invitation, setInvitation] = useState(0);
+  const [intro, setIntro] = useState<Tour | "hello">("hello");
   const [callState, setCallState] = useState<CallState>("idle");
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState("");
@@ -45,8 +49,13 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
   }, []);
 
   useEffect(() => {
-    const handleCallEvent = () => {
-      triggerIncomingCall();
+    const handleCallEvent = (event: Event) => {
+      const topic = (event as CustomEvent).detail?.topic;
+      if (typeof topic === "string" && Object.hasOwn(tours, topic)) {
+        setInvitation((id) => id + 1);
+        setIntro(topic as Tour);
+        setCallState("connected");
+      } else triggerIncomingCall();
     };
     window.addEventListener(CALL_EVENT_NAME, handleCallEvent);
     return () => {
@@ -69,6 +78,7 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
 
   const handleAnswer = () => {
     trackActivity({ site, event: "chat_open" });
+    setIntro("hello");
     setCallState("connected");
   };
 
@@ -81,12 +91,13 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
   };
 
   const handleReplayGreeting = () => {
+    setIntro("hello");
     setCallState("connected");
   };
 
-  const handleHangUp = () => {
+  const handleHangUp = useCallback(() => {
     setCallState("idle");
-  };
+  }, []);
 
   const submitMessage = async () => {
     const trimmed = input.trim();
@@ -97,9 +108,9 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
       role: "user",
       content: trimmed,
     };
-    const nextHistory: PortfolioChatHistoryMessage[] = [...messages, userMsg].map(
-      ({ role, content }) => ({ role, content }),
-    );
+    const nextHistory: PortfolioChatHistoryMessage[] = messages
+      .filter((item) => !item.isError && item.id !== INITIAL_MESSAGE.id)
+      .map(({ role, content }) => ({ role, content }));
 
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
@@ -152,7 +163,15 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
 
       {callState === "connected" && (
         <ConnectedCallView
-          site={site}
+          key={invitation}
+          intro={intro}
+          onTurn={(question, answer) =>
+            setMessages((prev) => [
+              ...prev,
+              { id: `question-${Date.now()}`, role: "user", content: question },
+              { id: `reply-${Date.now()}`, role: "assistant", content: answer },
+            ])
+          }
           animate={animate}
           onContinueToChat={handleContinueToChat}
           onHangUp={handleHangUp}

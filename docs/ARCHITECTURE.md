@@ -13,7 +13,7 @@ flowchart LR
     Zenodo["Zenodo DOIs\n(Metadata & HTML Abstracts)"]
     GitHubAPI["GitHub Public Repos API\napi.github.com/users/<login>/repos"]
     YarbaAPI["YARBA API\napi.yarba.app"]
-    Persona["Ops-Persona Assets\npublic/persona/muja-call.{mp4,vtt}"]
+    Persona["Ops-Persona Assets\npublic/persona/studio.mp4 + timed audio"]
   end
 
   subgraph Ingestion["02 // CI & Ingestion"]
@@ -90,11 +90,17 @@ sequenceDiagram
     Y-->>V: PopularArticleItem[]
   end
   opt Interactive Call / Chat
-    V->>P: Load muja-call.mp4, muja-call.vtt, muja-call-poster.webp
+    V->>P: Load studio.mp4, speech.webp and timed audio
     V->>Y: POST /api/v1/public/portfolio/chat {subdomain, message, conversation_id, history}
     Y-->>V: {response, conversation_id}
   end
 ```
+
+When PUBLIC_CALL_API_URL is set, API Gateway routes typed questions or mono 16 kHz PCM to the portfolio-voice Lambda in us-east-1. ElevenLabs transcribes speech. Direct matches skip inference. Amazon Nova Micro selects other replies using public YARBA notes and up to four topic IDs. The client can play only prerecorded clips. No public synthesis endpoint exists. Text chat remains separate.
+
+DynamoDB atomically reserves quota before paid work. Limits are 6 turns per minute and 30 per UTC day per IP (IPv6 /64), 16 per client session per UTC day, 100 daily and 1,500 monthly across the site. Speech has separate caps of 480 seconds daily and 5,400 monthly, rounded up per turn. Failed calls consume reservations. Session IDs are replaceable and origin checks cannot authenticate callers. Gateway throttling supplements the global caps. Cloud infrastructure costs can still accrue after quotas are exhausted.
+
+For an emergency shutdown, disable the POST /turn route in API Gateway, clear PUBLIC_CALL_API_URL and rebuild the site. Restore the route with the stack configuration before re-enabling calls. Rotate the encrypted /portfolio/call/scribe parameter and recycle the Lambda runtime after a key change.
 
 ## 4. API Contracts & Surface Map
 
@@ -119,7 +125,7 @@ Schema drift verification runs via `scripts/generate-yarba-types.mjs` against `$
 
 | Route                       | Theme                 | Purpose                                                                                                         |
 | --------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `/`                         | Obsidian (`MUJA//OS`) | Control-plane portfolio, terminal hero, live YARBA sections, public repos, embedded arcade                      |
+| `/`                         | Obsidian (`MUJA//OS`) | YARBA project search, GitHub repositories, interactive knot, terminal dialog and research links                 |
 | `/papers`, `/papers/<slug>` | Editorial (`#FAF9F6`) | Research paper index, full-text LaTeX-derived manuscripts, KaTeX math, BibTeX, Google Scholar `citation_*` tags |
 | `/posts/<slug>`             | Editorial (`#FAF9F6`) | Long-form engineering posts                                                                                     |
 | `/arcade`                   | Obsidian (`MUJA//OS`) | Interactive CS Arcade & YARBA-driven trivia lab                                                                 |

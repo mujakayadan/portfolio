@@ -13,8 +13,8 @@ export function RobotCallLauncher({ site, animate, onClick }: RobotCallLauncherP
     <button
       type="button"
       onClick={onClick}
-      aria-label="Incoming call from muja.agent — click to open"
-      className={`group relative flex items-center gap-3 rounded-full pl-2 pr-4 py-1.5 shadow-2xl border transition-all cursor-pointer focus:outline-none focus-visible:ring-2 ${
+      aria-label="Talk to muja.agent"
+      className={`group relative flex items-center gap-3 rounded-full pl-2 pr-2 sm:pr-4 py-1.5 shadow-2xl border transition-all cursor-pointer focus:outline-none focus-visible:ring-2 ${
         isBlog
           ? "bg-[#141413] text-[#FAF9F6] border-[#141413] hover:border-[#1D4ED8] focus-visible:ring-[#1D4ED8]"
           : "bg-[#0B1120]/95 text-slate-100 border-[#00E5FF]/45 hover:border-[#00E5FF] shadow-[0_0_28px_rgba(0,229,255,0.22)] focus-visible:ring-[#00E5FF]"
@@ -129,7 +129,7 @@ export function RobotCallLauncher({ site, animate, onClick }: RobotCallLauncherP
         </span>
       </span>
 
-      <span className="flex flex-col items-start text-left leading-tight">
+      <span className="hidden sm:flex flex-col items-start text-left leading-tight">
         <span
           className={`flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.14em] uppercase ${
             isBlog ? "text-[#34D399]" : "text-[#10B981]"
@@ -141,7 +141,7 @@ export function RobotCallLauncher({ site, animate, onClick }: RobotCallLauncherP
               animate ? "muja-led-blink" : ""
             }`}
           />
-          INCOMING CALL
+          Talk to
         </span>
         <span className="font-mono text-xs font-semibold tracking-tight text-white">
           muja.agent

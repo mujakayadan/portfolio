@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 330">
+ <title>AI resume builder</title><defs>
+ <radialGradient id="bg"><stop stop-color="#6440bd"/><stop offset="1" stop-color="#191436"/></radialGradient>
+ <linearGradient id="paper" x2="1" y2="1"><stop stop-color="#9382ff"/><stop offset="1" stop-color="#302268"/></linearGradient>
+ <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#c3bafa" opacity=".4"/></pattern>
+ <g id="cv" stroke="#c2b2ff">
+ <rect width="170" height="216" rx="12" fill="url(#paper)" stroke-width="2"/>
+ <circle cx="41" cy="43" r="20" fill="#d8ceff"/>
+ <path d="M73 35H144M73 48H120M24 92H144M24 107H118M24 122H138M24 161H144M24 176H110M24 191H124" fill="none" stroke="#ebe2ff" stroke-width="5" stroke-linecap="round"/>
+ </g></defs>
+ <rect width="600" height="330" fill="url(#bg)"/><rect width="600" height="330" fill="url(#dots)"/>
+ <g transform="translate(300 174) rotate(-12) skewY(-6)">
+ <use href="#cv" x="-173" y="-132" opacity=".4"/><use href="#cv" x="-129" y="-120" opacity=".65"/><use href="#cv" x="-85" y="-108"/>
+ </g>
+ <path fill="#e8dcff" d="M415 98Q418 163 480 166Q418 170 415 234Q411 170 350 166Q411 163 415 98M476 69Q477 98 505 99Q477 101 476 129Q474 101 447 99Q474 98 476 69"/>
+</svg>

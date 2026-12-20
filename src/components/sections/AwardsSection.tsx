@@ -9,24 +9,10 @@ export const AwardsSection = ({ awards }: AwardsSectionProps) => {
 
   return (
     <div className="space-y-5">
-      <div className="border-b border-slate-800/80 pb-4">
-        <p className="font-mono text-xs uppercase tracking-[0.18em] text-amber-400">
-          {"achievements // unlocked"}
-        </p>
-        <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-slate-50 mt-1.5">
-          Awards
-        </h2>
-        <p className="mt-1 text-sm text-slate-400">
-          Verified research honors and competition distinctions.
-        </p>
-      </div>
-
+      <h2>Awards</h2>
       <div className="space-y-4">
         {awards.map((award) => (
-          <article
-            key={award.name}
-            className="scifi-panel rounded-xl p-5 border-amber-400/20 hover:border-amber-400/45 transition-colors"
-          >
+          <article key={award.name} className="border-t border-white/15 pt-4">
             <div className="flex items-start gap-4">
               <div
                 aria-hidden="true"
@@ -51,10 +37,6 @@ export const AwardsSection = ({ awards }: AwardsSectionProps) => {
               </div>
 
               <div className="min-w-0 flex-1">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-300">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                  Achievement Unlocked
-                </span>
                 <h3 className="font-serif text-lg font-semibold text-slate-50 mt-1">
                   {award.name}
                 </h3>
