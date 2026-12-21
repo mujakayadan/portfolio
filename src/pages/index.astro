@@ -24,7 +24,7 @@ const featuredPapers = papers.slice(0, 4).map((paper) => ({
   site="portfolio"
   activeSection="portfolio"
 >
-  <BootSequence roles={initialData?.work_experience.length ?? 0} projects={initialData?.projects.length ?? 0} papers={papers.length} />
+  <BootSequence />
   <PortfolioView
     client:load
     initialData={initialData}
