@@ -404,89 +404,6 @@ html {
 [data-page="portfolio"] body {
   background: radial-gradient(ellipse 65vw 570px at 86% 6%, #36175d55, transparent), #080a10;
 }
-.evidence {
-  margin-left: 10%;
-  padding: 0 6%;
-  border-inline: 1px solid #c8aafc33;
-  position: relative;
-  background: linear-gradient(135deg, #bd8bff08, transparent);
-  font:
-    13px / 1.45 "JetBrains Mono",
-    monospace;
-  color: #eee5ff;
-}
-.evidence:before,
-.evidence:after {
-  content: "";
-  position: absolute;
-  inset: -1px auto auto -1px;
-  width: 13px;
-  height: 13px;
-  border-top: 2px solid #be94ff;
-  border-left: 2px solid #be94ff;
-}
-.evidence:after {
-  inset: auto -1px -1px auto;
-  transform: rotate(180deg);
-}
-.evidence .readout {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 0;
-  color: #cba6ff;
-  font-size: 12px;
-  letter-spacing: 0.055em;
-}
-.evidence .readout:first-child {
-  color: #7defda;
-}
-.evidence > a {
-  display: block;
-  padding: 16px 0;
-  border-block-start: 1px solid #cabaff26;
-  position: relative;
-}
-.evidence > a:last-of-type {
-  border-bottom: 1px solid #cabaff26;
-}
-.evidence strong {
-  display: block;
-  font:
-    550 clamp(25px, 2.3vw, 35px) / 1.5 "JetBrains Mono",
-    monospace;
-  letter-spacing: -0.07em;
-}
-.evidence i {
-  float: right;
-  color: #ccaaff;
-  font-style: normal;
-}
-.evidence a:hover i {
-  transform: translate(3px, 3px);
-}
-.evidence small,
-.evidence a span {
-  color: #aab2c6;
-  font-size: 12px;
-}
-.evidence .meter {
-  position: absolute;
-  right: 0;
-  width: 29%;
-  top: 44%;
-  background: linear-gradient(90deg, #9c71fd, #c699ff);
-  height: 10px;
-  mask: repeating-linear-gradient(90deg, black 0 3px, transparent 3px 6px);
-}
-.evidence .meter span {
-  display: block;
-  height: 100%;
-  background: #6af4e5;
-}
-.evidence img {
-  margin: auto;
-}
 .replay {
   margin-top: 24px;
   color: #c9aaff;
@@ -494,27 +411,10 @@ html {
     12px "JetBrains Mono",
     monospace;
 }
-@media (max-width: 1000px) {
-  .evidence .meter {
-    display: none;
-  }
-  .evidence {
-    margin-left: 4%;
-  }
-}
 @media (max-width: 800px) {
-  .evidence {
-    margin: 38px 0 0;
-    padding: 0 5%;
-  }
   .wordmark img {
     width: 46px;
     height: 29px;
-  }
-  .evidence small,
-  .evidence a span,
-  .evidence .readout {
-    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
