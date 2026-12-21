@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getProjectAsset } from "../../data/projectAssets";
 import { safeHttpUrl } from "../../lib/portfolioFacts";
 import { trackActivity } from "../../services/activityLogger";
@@ -78,6 +78,27 @@ export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
   const [expanded, setExpanded] = useState(false);
   const [all, setAll] = useState(true);
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    const reveal = () => {
+      const match = /^#project-(\d+)$/.exec(location.hash);
+      if (!match || !projects[Number(match[1])]) return;
+      setTopic(null);
+      setAll(true);
+      setExpanded(true);
+      setQuery("");
+      const id = match[0].slice(1);
+      requestAnimationFrame(() => {
+        const row = document.getElementById(id);
+        if (row instanceof HTMLDetailsElement && location.hash === `#${id}`) {
+          row.open = true;
+          row.scrollIntoView?.({ behavior: "instant" });
+        }
+      });
+    };
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => window.removeEventListener("hashchange", reveal);
+  }, [projects]);
   const selected = highlights.flatMap((h) =>
     projects.filter((p) => h.pattern.test(p.name)).slice(0, 1),
   );
@@ -125,7 +146,7 @@ export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
               />
               {results.length === 0 && <p role="status">No projects match this search.</p>}
               {(search || expanded ? results : results.slice(0, 6)).map((project) => (
-                <details key={project.name}>
+                <details id={`project-${projects.indexOf(project)}`} key={project.name}>
                   <summary>{project.name}</summary>
                   {highlights.map((h) =>
                     h.pattern.test(project.name) ? (

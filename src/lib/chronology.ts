@@ -1,6 +1,8 @@
 import type { YarbaPortfolioContent, YarbaProject } from "../types/yarba";
 
 export interface Writing {
+  minutes?: number;
+  tags?: string[];
   title: string;
   date: string;
   href: string;
