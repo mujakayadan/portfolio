@@ -9,6 +9,8 @@ import {
   shoot,
 } from "../src/components/games/golfPhysics";
 
+import { methods } from "../src/components/games/optimizer";
+
 function load(course) {
   const data = readFileSync(`public/terrain/${course.id}.bin`);
   return readGrid(data.buffer.slice(data.byteOffset, data.byteOffset + data.length), course);
@@ -33,6 +35,25 @@ describe("Bay Area golf grids", () => {
       expect(distance(p, grid.cup)).toBe(0);
     });
   }
+  it("projects six distinct putts from the same tee without mutating shot history", () => {
+    const g = load(courses[0]);
+    const tuning = { rate: 0.22, momentum: 0.8, angle: bearing(g.tee, g.cup) };
+    const shots = methods.map((method) => shoot(g, g.tee, tuning, false, { method, decay: 0.01 }));
+    expect(
+      new Set(shots.map((shot) => Math.round(distance(shot.path.at(-1), g.cup) * g.meters))).size,
+    ).toBe(6);
+    for (const shot of shots) {
+      expect(shot.outcome).toBe("rest");
+      expect(shot.path[0]).toEqual(g.tee);
+      expect(shot.memory.iteration).toBe(shot.path.length - 1);
+      const engine = { method: shot.memory.method, memory: shot.memory, decay: 0.01 };
+      const next = shoot(g, shot.path.at(-1), tuning, true, engine);
+      expect(next.memory.iteration).toBe(shot.memory.iteration + 1);
+    }
+    const adam = shoot(g, g.tee, tuning, false, { method: "Adam", decay: 0 });
+    const zero = shoot(g, g.tee, tuning, false, { method: "AdamW", decay: 0 });
+    expect(adam.path).toEqual(zero.path);
+  });
   it("detects water and out-of-bounds shots during high-speed strokes", () => {
     const g = load(courses[0]);
     const tuning = { momentum: 0.95, rate: 0.35, angle: 90 };

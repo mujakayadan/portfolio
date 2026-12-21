@@ -13,10 +13,20 @@ import {
   shoot,
   width,
 } from "./golfPhysics";
+import { type GolfOptions, OptimizerBar } from "./OptimizerBar";
+import { type Memory, methods, type Projection } from "./optimizer";
 import { usePrefersReducedMotion, useViewportActive } from "./useViewportActive";
 import "../../styles/bay-golf.css";
 
-export function BayGolf({ course, next }: { course: Course; next: () => void }) {
+export function BayGolf({
+  course,
+  next,
+  options,
+}: {
+  course: Course;
+  options: GolfOptions;
+  next: () => void;
+}) {
   const [grid, setGrid] = useState<Grid>();
   const [failed, fail] = useState(false);
   const [retry, load] = useState(0);
@@ -59,7 +69,7 @@ export function BayGolf({ course, next }: { course: Course; next: () => void }) 
         Loading {course.name} elevations…
       </p>
     );
-  return <Round grid={grid} next={next} />;
+  return <Round grid={grid} options={options} next={next} />;
 }
 
 function Profile({ grid, from }: { grid: Grid; from: Point2D }) {
@@ -104,7 +114,7 @@ function score(strokes: number, par: number) {
 }
 const metersAway = (grid: Grid, p: Point2D) => Math.round(distance(p, grid.cup) * grid.meters);
 
-function Round({ grid, next }: { grid: Grid; next: () => void }) {
+function Round({ grid, next, options }: { grid: Grid; options: GolfOptions; next: () => void }) {
   const { tee, cup, course } = grid;
   const canvas = useRef<HTMLCanvasElement>(null);
   const board = useRef<HTMLDivElement>(null);
@@ -120,7 +130,28 @@ function Round({ grid, next }: { grid: Grid; next: () => void }) {
   const start = last ? rest(last) : tee;
   const won = last?.outcome === "sunk";
   const ball = rolling ? rolling.path[frame] : start;
-  const preview = useMemo(() => shoot(grid, start, tuning), [grid, start, tuning]);
+  const { method, compare, decay } = options;
+  const [memory, remember] = useState<Memory>();
+  const preview = useMemo(
+    () => shoot(grid, start, tuning, false, { method, memory, decay }),
+    [grid, start, tuning, method, memory, decay],
+  );
+  const paths = useMemo<Projection[]>(() => {
+    if (!compare || rolling || won) return [];
+    return methods.map((name) => {
+      const shot =
+        name === method ? preview : shoot(grid, start, tuning, false, { method: name, decay });
+      const result =
+        shot.outcome === "rest"
+          ? `${metersAway(grid, rest(shot))} m`
+          : shot.outcome === "sunk"
+            ? "In!"
+            : shot.outcome === "water"
+              ? "Water"
+              : "Out";
+      return { method: name, path: shot.path, result };
+    });
+  }, [compare, rolling, won, method, preview, grid, start, tuning, decay]);
   const strokes = history.length + (rolling ? 1 : 0);
 
   useEffect(() => {
@@ -138,13 +169,23 @@ function Round({ grid, next }: { grid: Grid; next: () => void }) {
     const trail = history.slice(-6);
     if (rolling)
       trail.push({ ...rolling, outcome: "rest", path: rolling.path.slice(0, frame + 1) });
-    paintRound(canvas.current, base, ball, trail, rolling || won ? null : preview, won);
-  }, [ball, base, frame, history, preview, rolling, won]);
+    paintRound(
+      canvas.current,
+      base,
+      ball,
+      trail,
+      rolling || won ? null : preview,
+      won,
+      paths,
+      method,
+    );
+  }, [ball, base, frame, history, preview, rolling, won, paths, method]);
 
   useEffect(() => {
     if (!rolling) return;
     const finish = () => {
       record((list) => [...list, rolling]);
+      if (rolling.outcome === "rest") remember(rolling.memory);
       roll(null);
     };
     if (reduced || !active) {
@@ -168,7 +209,7 @@ function Round({ grid, next }: { grid: Grid; next: () => void }) {
   function putt(single = false) {
     if (won || rolling) return;
     advance(0);
-    roll(single ? shoot(grid, start, tuning, true) : preview);
+    roll(single ? shoot(grid, start, tuning, true, { method, decay, memory }) : preview);
   }
   const slope = grid.slope(ball);
   const remaining = metersAway(grid, ball);
@@ -184,120 +225,134 @@ function Round({ grid, next }: { grid: Grid; next: () => void }) {
             ? `${remaining.toLocaleString("en-US")} m left. Adjust the next shot or tap the map to aim.`
             : course.id === "tam"
               ? "Aim along the ridge. Too far south and the valley takes over."
-              : "Tap the map to aim and set power. Dots show the first few steps.";
+              : "Tap the map to aim and set power. Use 1 Step to follow the slope without a kick.";
   return (
-    <div className="bay-round" ref={board}>
-      <div className="bay-field">
-        <canvas
-          ref={canvas}
-          width={width * 2}
-          height={height * 2}
-          role="img"
-          aria-label={`${course.name} elevation map. Putt from ${course.tee[0]} to ${course.cup[0]}. Aim on the map or use the sliders.`}
-          onClick={(e) => {
-            if (rolling || won) return;
-            const r = e.currentTarget.getBoundingClientRect();
-            const target = {
-              x: ((e.clientX - r.left) * width) / r.width,
-              y: ((e.clientY - r.top) * height) / r.height,
-            };
-            // The pennant and pole are part of the aim target, particularly on touch screens.
-            const scale = compact ? 1.35 : 1;
-            const onFlag =
-              distance(target, cup) <= 12 * scale ||
-              (target.x >= cup.x - 5 * scale &&
-                target.x <= cup.x + 22 * scale &&
-                target.y >= cup.y - 32 * scale &&
-                target.y <= cup.y);
-            adjust(aim(start, onFlag ? cup : target, tuning.momentum));
-          }}
-        />
-        <div className="bay-stats">
-          <div>
-            Strokes{" "}
-            <b>
-              {strokes} / {course.par}
-            </b>
-          </div>
-          <div>
-            Elevation <b>{Math.round(grid.elevation(ball))} m</b>
-          </div>
-          <div>
-            Grade <b>{(100 * Math.hypot(slope.x, slope.y)).toFixed(1)}%</b>
-          </div>
-          <div>
-            To flag{" "}
-            <b>{remaining >= 1000 ? `${(remaining / 1000).toFixed(2)} km` : `${remaining} m`}</b>
-          </div>
-        </div>
-      </div>
-      <div className="bay-controls">
-        <Profile grid={grid} from={start} />
-        <div className="bay-tuning">
-          {(
-            [
-              ["rate", "Learning rate", "η", 0.01, 0.35, 0.01],
-              ["momentum", "Momentum", "β", 0, 0.95, 0.05],
-              ["angle", "Kick angle", "θ", -180, 180, 1],
-            ] as const
-          ).map(([key, label, glyph, min, max, step]) => (
-            <label key={key}>
-              <span>
-                {label} <i>{glyph}</i>
-              </span>
-              <strong>{key === "angle" ? `${tuning.angle}°` : tuning[key].toFixed(2)}</strong>
-              <input
-                type="range"
-                aria-label={label}
-                min={min}
-                max={max}
-                step={step}
-                disabled={!!rolling || won}
-                value={tuning[key]}
-                onChange={(e) => adjust({ ...tuning, [key]: Number(e.target.value) })}
-              />
-            </label>
-          ))}
-        </div>
-        <div className="bay-buttons">
-          <button
-            className="strike"
-            type="button"
-            disabled={!!rolling}
-            onClick={() => (won ? next() : putt())}
-          >
-            {won ? "Next hole →" : rolling ? "Rolling…" : "Putt ↗"}
-          </button>
-          <button
-            type="button"
-            title="One downhill gradient step without a kick"
-            disabled={!!rolling || won}
-            onClick={() => putt(true)}
-          >
-            1 Step
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              roll(null);
-              record([]);
-              adjust(defaults);
+    <>
+      <OptimizerBar
+        terrain
+        options={options}
+        paths={paths}
+        disabled={!!rolling || won}
+        resetMemory={() => remember(undefined)}
+      />
+      <div className="bay-round" ref={board}>
+        <div className="bay-field">
+          <canvas
+            ref={canvas}
+            width={width * 2}
+            height={height * 2}
+            role="img"
+            aria-label={`${course.name} elevation map. Putt from ${course.tee[0]} to ${course.cup[0]}. Aim on the map or use the sliders.`}
+            onClick={(e) => {
+              if (rolling || won) return;
+              const r = e.currentTarget.getBoundingClientRect();
+              const target = {
+                x: ((e.clientX - r.left) * width) / r.width,
+                y: ((e.clientY - r.top) * height) / r.height,
+              };
+              // The pennant and pole are part of the aim target, particularly on touch screens.
+              const scale = compact ? 1.35 : 1;
+              const onFlag =
+                distance(target, cup) <= 12 * scale ||
+                (target.x >= cup.x - 5 * scale &&
+                  target.x <= cup.x + 22 * scale &&
+                  target.y >= cup.y - 32 * scale &&
+                  target.y <= cup.y);
+              adjust(aim(start, onFlag ? cup : target, tuning.momentum));
             }}
-          >
-            Reset Hole
-          </button>
+          />
+          <div className="bay-stats">
+            <div>
+              Strokes{" "}
+              <b>
+                {strokes} / {course.par}
+              </b>
+            </div>
+            <div>
+              Elevation <b>{Math.round(grid.elevation(ball))} m</b>
+            </div>
+            <div>
+              Grade <b>{(100 * Math.hypot(slope.x, slope.y)).toFixed(1)}%</b>
+            </div>
+            <div>
+              To flag{" "}
+              <b>
+                {!compare && remaining >= 1000
+                  ? `${(remaining / 1000).toFixed(2)} km`
+                  : `${remaining} m`}
+              </b>
+            </div>
+          </div>
         </div>
-        <p role="status">{feedback}</p>
+        <div className="bay-controls">
+          <Profile grid={grid} from={start} />
+          <div className="bay-tuning">
+            {(
+              [
+                ["rate", "Learning rate", "η", 0.01, 0.35, 0.01],
+                ["momentum", method === "Momentum" ? "Momentum" : "Ball roll", "β", 0, 0.95, 0.05],
+                ["angle", "Kick angle", "θ", -180, 180, 1],
+              ] as const
+            ).map(([key, label, glyph, min, max, step]) => (
+              <label key={key}>
+                <span>
+                  {label} <i>{glyph}</i>
+                </span>
+                <strong>{key === "angle" ? `${tuning.angle}°` : tuning[key].toFixed(2)}</strong>
+                <input
+                  type="range"
+                  aria-label={label}
+                  min={min}
+                  max={max}
+                  step={step}
+                  disabled={!!rolling || won}
+                  value={tuning[key]}
+                  onChange={(e) => adjust({ ...tuning, [key]: Number(e.target.value) })}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="bay-buttons">
+            <button
+              className="strike"
+              type="button"
+              disabled={!!rolling}
+              onClick={() => (won ? next() : putt())}
+            >
+              {won ? "Next hole →" : rolling ? "Rolling…" : "Putt ↗"}
+            </button>
+            <button
+              type="button"
+              title="One optimizer step without a kick"
+              disabled={!!rolling || won}
+              onClick={() => putt(true)}
+            >
+              1 Step
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                roll(null);
+                record([]);
+                remember(undefined);
+                adjust(defaults);
+              }}
+            >
+              Reset Hole
+            </button>
+          </div>
+          <p role="status">{feedback}</p>
+        </div>
+        <div className="bay-credit">
+          <span>
+            <a href="https://www.usgs.gov/3dep-product-news" target="_blank" rel="noreferrer">
+              USGS 3DEP ↗
+            </a>{" "}
+            · {grid.meters} m grid · {course.contours} m contours
+          </span>
+          <span>Elevation drives the gradient. Sea level is out of play.</span>
+        </div>
       </div>
-      <div className="bay-credit">
-        <span>
-          <a href="https://www.usgs.gov/3dep-product-news" target="_blank" rel="noreferrer">
-            USGS 3DEP ↗
-          </a>{" "}
-          · {grid.meters} m grid · {course.contours} m contours
-        </span>
-        <span>Elevation drives the gradient. Sea level is out of play.</span>
-      </div>
-    </div>
+    </>
   );
 }

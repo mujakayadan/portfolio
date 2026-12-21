@@ -1,4 +1,5 @@
 import { cupRadius, type Grid, height, type Point2D, type Shot, width } from "./golfPhysics";
+import { drawProjections, type Method, type Projection } from "./optimizer";
 
 type Pen = CanvasRenderingContext2D;
 const palette = [
@@ -227,6 +228,8 @@ export function paintRound(
   trail: Shot[],
   preview: Shot | null,
   won: boolean,
+  paths: Projection[],
+  method: Method,
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -240,7 +243,8 @@ export function paintRound(
     line(ctx, shot.path, hazard ? "#ff7176" : "#4cfff1", 2);
     circle(ctx, shot.path[0], 3, "#4cfff1", "#0b222e");
   }
-  if (preview) {
+  if (paths.length) drawProjections(ctx, paths, method);
+  else if (preview) {
     const first = preview.path.slice(0, 9);
     line(ctx, first, "#051528aa", 3.8);
     line(ctx, first, "#fff6aa", 2.4, [1, 5]);

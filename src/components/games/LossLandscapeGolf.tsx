@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BayGolf } from "./BayGolf";
-import { courses, nextVelocity, type Point2D } from "./golfPhysics";
+import { courses, type Point2D } from "./golfPhysics";
+import { type GolfOptions, OptimizerBar, useGolfOptions } from "./OptimizerBar";
+import {
+  drawProjections,
+  type Memory,
+  type Method,
+  methods,
+  type Projection,
+  update,
+} from "./optimizer";
 import { usePrefersReducedMotion, useViewportActive } from "./useViewportActive";
 
 interface LandscapeHole {
@@ -27,6 +36,7 @@ type HoleStatus = "ready" | "rolling" | "converged" | "trapped" | "diverged";
 interface SimSnapshot {
   pos: Point2D;
   vel: Point2D;
+  memory?: Memory;
   trail: Point2D[];
   strokes: number;
   status: HoleStatus;
@@ -262,46 +272,86 @@ function formatStrokeScore(strokes: number, par: number): string {
   return `+${diff} OVER`;
 }
 
-function stepPhysics(
-  pos: Point2D,
-  vel: Point2D,
+// One simulation supplies the comparison paths, animated frames and final
+// result. Projecting a stroke never commits velocity or moment estimates.
+function simulate(
   hole: LandscapeHole,
-  lr: number,
+  base: SimSnapshot,
+  method: Method,
+  decay: number,
+  learningRate: number,
   momentum: number,
-): { pos: Point2D; vel: Point2D; status: HoleStatus | null } {
-  const g = hole.grad(pos.x, pos.y);
-  const nextVel = nextVelocity(vel, g, lr, momentum);
-  const nextPos = {
-    x: pos.x + nextVel.x,
-    y: pos.y + nextVel.y,
-  };
-
-  const outX =
-    nextPos.x < hole.domain.xMin - DIVERGE_MARGIN || nextPos.x > hole.domain.xMax + DIVERGE_MARGIN;
-  const outY =
-    nextPos.y < hole.domain.yMin - DIVERGE_MARGIN || nextPos.y > hole.domain.yMax + DIVERGE_MARGIN;
-  const nextLoss = hole.loss(nextPos.x, nextPos.y);
-
-  if (
-    !Number.isFinite(nextPos.x) ||
-    !Number.isFinite(nextPos.y) ||
-    !Number.isFinite(nextLoss) ||
-    outX ||
-    outY ||
-    nextLoss > DIVERGE_LOSS_LIMIT
-  ) {
-    return { pos: nextPos, vel: nextVel, status: "diverged" };
+  angleDeg: number,
+  single = false,
+) {
+  const { domain } = hole;
+  const strokes = base.strokes + 1;
+  const path = [base.pos];
+  let vel = { ...base.vel };
+  let memory = base.memory;
+  if (!single) {
+    const rad = (angleDeg * Math.PI) / 180;
+    vel.x += Math.cos(rad) * learningRate * 1.15;
+    vel.y += Math.sin(rad) * learningRate * 1.15;
   }
-
-  if (distance(nextPos, hole.globalMin) <= hole.captureRadius) {
-    return { pos: nextPos, vel: { x: 0, y: 0 }, status: "converged" };
+  function finish(status: HoleStatus, message: string) {
+    const pos = path[path.length - 1];
+    const end: SimSnapshot = {
+      pos,
+      vel,
+      memory,
+      strokes,
+      status,
+      message,
+      trail: [...base.trail, ...path.slice(1)].slice(-220),
+    };
+    return { path, end };
   }
-
-  return { pos: nextPos, vel: nextVel, status: null };
+  let speed = 0;
+  for (let i = 0; i < (single ? 1 : BURST_STEPS); i++) {
+    const p = path[path.length - 1];
+    const step = update(
+      { method, memory, decay },
+      p,
+      hole.grad(p.x, p.y),
+      vel,
+      learningRate,
+      momentum,
+    );
+    memory = step.memory;
+    vel = step.drift;
+    const x = p.x + step.delta.x,
+      y = p.y + step.delta.y;
+    speed = Math.hypot(step.delta.x, step.delta.y);
+    const loss = hole.loss(x, y);
+    if (Number.isFinite(x) && Number.isFinite(y)) path.push({ x, y });
+    if (
+      !Number.isFinite(loss) ||
+      loss > DIVERGE_LOSS_LIMIT ||
+      x < domain.xMin - DIVERGE_MARGIN ||
+      x > domain.xMax + DIVERGE_MARGIN ||
+      y < domain.yMin - DIVERGE_MARGIN ||
+      y > domain.yMax + DIVERGE_MARGIN
+    )
+      return finish("diverged", "Out of bounds. Reset the hole and try a lower learning rate.");
+    if (distance({ x, y }, hole.globalMin) <= hole.captureRadius)
+      return finish(
+        "converged",
+        `Sunk L* in ${strokes} (${formatStrokeScore(strokes, hole.par)})!`,
+      );
+  }
+  if (single) return finish("ready", `Single gradient step complete (stroke ${strokes}).`);
+  const at = path[path.length - 1];
+  const g = hole.grad(at.x, at.y);
+  if (hole.trap && distance(at, hole.trap) < 0.32 && speed < 0.04 && Math.hypot(g.x, g.y) < 0.45)
+    return finish("trapped", "Stalled in the local trap. Steer the kick out of the well.");
+  const loss = Math.max(0, hole.loss(at.x, at.y) - hole.loss(hole.globalMin.x, hole.globalMin.y));
+  return finish("ready", `Stroke ${strokes} settled at L=${loss.toFixed(3)}. Aim next putt.`);
 }
 
 export function LossLandscapeGolf() {
   const [index, choose] = useState(0);
+  const options = useGolfOptions();
   const course = courses[index];
   const hole = HOLES[index - courses.length];
   return (
@@ -349,33 +399,82 @@ export function LossLandscapeGolf() {
       </div>
       {course ? (
         <BayGolf
+          options={options}
           key={course.id}
           course={course}
           next={() => choose((index + 1) % courses.length)}
         />
       ) : (
-        <ClassicGolf key={hole.id} hole={hole} />
+        <ClassicGolf options={options} key={hole.id} hole={hole} />
       )}
     </div>
   );
 }
 
-function ClassicGolf({ hole }: { hole: LandscapeHole }) {
+function ClassicGolf({ hole, options }: { hole: LandscapeHole; options: GolfOptions }) {
+  const { method, decay, compare } = options;
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const heatmapRef = useRef<{ holeId: string; canvas: HTMLCanvasElement } | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const remainingStepsRef = useRef(0);
-  const liveRef = useRef<SimSnapshot>(makeInitialSnapshot(hole));
-
   const prefersReducedMotion = usePrefersReducedMotion();
   const isViewportActive = useViewportActive(containerRef);
 
   const [learningRate, setLearningRate] = useState(hole.defaultLr);
   const [momentum, setMomentum] = useState(hole.defaultMomentum);
   const [angleDeg, setAngleDeg] = useState(hole.defaultAngleDeg);
-  const [snapshot, setSnapshot] = useState<SimSnapshot>(() => makeInitialSnapshot(hole));
-  const [divergenceFlash, setDivergenceFlash] = useState(false);
+  const [lie, setLie] = useState<SimSnapshot>(() => makeInitialSnapshot(hole));
+  const [rolling, roll] = useState<ReturnType<typeof simulate> | null>(null);
+  const [index, advance] = useState(0);
+  const snapshot = useMemo<SimSnapshot>(
+    () =>
+      rolling
+        ? {
+            ...lie,
+            pos: rolling.path[index],
+            strokes: rolling.end.strokes,
+            status: "rolling",
+            message: `Rolling stroke ${rolling.end.strokes} with ${method}…`,
+            trail: [...lie.trail, ...rolling.path.slice(1, index + 1)].slice(-220),
+          }
+        : lie,
+    [rolling, index, lie, method],
+  );
+  const disabled = !!rolling || lie.status === "diverged" || lie.status === "converged";
+  const preview = useMemo(
+    () => simulate(hole, lie, method, decay, learningRate, momentum, angleDeg),
+    [hole, lie, method, decay, learningRate, momentum, angleDeg],
+  );
+  const paths = useMemo<Projection[]>(() => {
+    if (disabled || !compare) return [];
+    return methods.map((name) => {
+      const shot =
+        name === method
+          ? preview
+          : simulate(
+              hole,
+              { ...lie, vel: { x: 0, y: 0 }, memory: undefined },
+              name,
+              decay,
+              learningRate,
+              momentum,
+              angleDeg,
+            );
+      const { pos, status } = shot.end;
+      const result =
+        status === "converged"
+          ? "In!"
+          : status === "diverged"
+            ? "Out"
+            : distance(pos, hole.globalMin).toFixed(3);
+      return {
+        method: name,
+        result,
+        path: shot.path.map((p) =>
+          worldToScreen(p, hole, CANVAS_LOGICAL_WIDTH, CANVAS_LOGICAL_HEIGHT),
+        ),
+      };
+    });
+  }, [disabled, compare, method, preview, hole, lie, decay, learningRate, momentum, angleDeg]);
 
   const currentLoss = useMemo(
     () => hole.loss(snapshot.pos.x, snapshot.pos.y) - hole.loss(hole.globalMin.x, hole.globalMin.y),
@@ -385,14 +484,6 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
     const g = hole.grad(snapshot.pos.x, snapshot.pos.y);
     return Math.hypot(g.x, g.y);
   }, [hole, snapshot.pos.x, snapshot.pos.y]);
-
-  const stopAnimation = useCallback(() => {
-    if (rafRef.current !== null) {
-      window.cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    remainingStepsRef.current = 0;
-  }, []);
 
   const drawScene = useCallback(
     (state: SimSnapshot) => {
@@ -521,12 +612,13 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
         }
       }
 
+      drawProjections(ctx, paths, method);
       // Draw ball + aim vector
       const ballPt = worldToScreen(state.pos, hole, CANVAS_LOGICAL_WIDTH, CANVAS_LOGICAL_HEIGHT);
       const clampedX = Math.max(8, Math.min(CANVAS_LOGICAL_WIDTH - 8, ballPt.x));
       const clampedY = Math.max(8, Math.min(CANVAS_LOGICAL_HEIGHT - 8, ballPt.y));
 
-      if (state.status !== "converged" && state.status !== "diverged") {
+      if (!paths.length && (state.status === "ready" || state.status === "trapped")) {
         const rad = (angleDeg * Math.PI) / 180;
         const aimLen = 28 + learningRate * 110;
         const ax = clampedX + Math.cos(rad) * aimLen;
@@ -556,7 +648,7 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
         ctx.fillStyle = "#F43F5E";
         ctx.font = '700 11px "JetBrains Mono", monospace';
         ctx.textAlign = "center";
-        ctx.fillText("NaN BOOM", clampedX, clampedY - 26);
+        ctx.fillText("OUT", clampedX, clampedY - 26);
       }
 
       // Ball body
@@ -570,236 +662,55 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
 
       ctx.restore();
     },
-    [angleDeg, hole, learningRate],
+    [angleDeg, hole, learningRate, paths, method],
   );
 
   useEffect(() => {
     drawScene(snapshot);
   }, [drawScene, snapshot]);
 
-  const finishBurst = useCallback(
-    (state: SimSnapshot): SimSnapshot => {
-      if (state.status === "converged" || state.status === "diverged") {
-        return state;
-      }
-      const g = hole.grad(state.pos.x, state.pos.y);
-      const speed = Math.hypot(state.vel.x, state.vel.y);
-      const gMag = Math.hypot(g.x, g.y);
-      const nearTrap = hole.trap ? distance(state.pos, hole.trap) < 0.32 : false;
-
-      if (nearTrap && speed < 0.04 && gMag < 0.45) {
-        return {
-          ...state,
-          status: "trapped",
-          message:
-            "Stalled in local trap — increase β momentum or steer kick angle out of the well.",
-        };
-      }
-
-      return {
-        ...state,
-        status: "ready",
-        message: `Stroke ${state.strokes} settled at L=${Math.max(
-          0,
-          hole.loss(state.pos.x, state.pos.y) - hole.loss(hole.globalMin.x, hole.globalMin.y),
-        ).toFixed(3)}. Aim next putt.`,
-      };
-    },
-    [hole],
-  );
-
-  const runInstantBurst = useCallback(
-    (startState: SimSnapshot, steps: number) => {
-      let cur = startState;
-      for (let i = 0; i < steps; i += 1) {
-        const res = stepPhysics(cur.pos, cur.vel, hole, learningRate, momentum);
-        const trail = [...cur.trail, res.pos].slice(-220);
-        if (res.status === "diverged") {
-          setDivergenceFlash(true);
-          cur = {
-            pos: res.pos,
-            vel: { x: 0, y: 0 },
-            trail,
-            strokes: cur.strokes,
-            status: "diverged",
-            message: "Overshot to NaN — gradient exploded! Lower η or β and reset.",
-          };
-          break;
-        }
-        if (res.status === "converged") {
-          cur = {
-            pos: res.pos,
-            vel: { x: 0, y: 0 },
-            trail,
-            strokes: cur.strokes,
-            status: "converged",
-            message: `Converged to L* in ${cur.strokes} strokes (${formatStrokeScore(cur.strokes, hole.par)})!`,
-          };
-          break;
-        }
-        cur = { ...cur, pos: res.pos, vel: res.vel, trail };
-      }
-      const finalized = finishBurst(cur);
-      liveRef.current = finalized;
-      setSnapshot(finalized);
-    },
-    [finishBurst, hole, learningRate, momentum],
-  );
-
-  // When scrolled offscreen or tab hidden mid-roll, finalize remaining steps so status never sticks on "rolling"
   useEffect(() => {
-    if (!isViewportActive && (rafRef.current !== null || liveRef.current.status === "rolling")) {
-      const remaining = remainingStepsRef.current;
-      stopAnimation();
-      if (liveRef.current.status === "rolling") {
-        runInstantBurst(liveRef.current, Math.max(0, remaining));
-      }
+    if (!rolling) return;
+    function finish(end: SimSnapshot) {
+      setLie(end);
+      roll(null);
     }
-  }, [isViewportActive, runInstantBurst, stopAnimation]);
-
-  useEffect(() => stopAnimation, [stopAnimation]);
-
-  function handleReset() {
-    stopAnimation();
-    const fresh = makeInitialSnapshot(hole);
-    liveRef.current = fresh;
-    setDivergenceFlash(false);
-    setSnapshot(fresh);
-  }
-
-  function handleSingleStep() {
-    if (snapshot.status === "converged" || snapshot.status === "diverged") return;
-    stopAnimation();
-    const base = liveRef.current;
-    const result = stepPhysics(base.pos, base.vel, hole, learningRate, momentum);
-    const nextTrail = [...base.trail, result.pos].slice(-220);
-    const nextStrokes = base.strokes + 1;
-    let nextState: SimSnapshot;
-
-    if (result.status === "diverged") {
-      setDivergenceFlash(true);
-      nextState = {
-        pos: result.pos,
-        vel: { x: 0, y: 0 },
-        trail: nextTrail,
-        strokes: nextStrokes,
-        status: "diverged",
-        message: "Gradient exploded past domain bounds — lower η or β and reset.",
-      };
-    } else if (result.status === "converged") {
-      nextState = {
-        pos: result.pos,
-        vel: { x: 0, y: 0 },
-        trail: nextTrail,
-        strokes: nextStrokes,
-        status: "converged",
-        message: `Sunk L* in ${nextStrokes} (${formatStrokeScore(nextStrokes, hole.par)})!`,
-      };
-    } else {
-      nextState = {
-        pos: result.pos,
-        vel: result.vel,
-        trail: nextTrail,
-        strokes: nextStrokes,
-        status: "ready",
-        message: `Single gradient step complete (stroke ${nextStrokes}).`,
-      };
-    }
-    liveRef.current = nextState;
-    setSnapshot(nextState);
-  }
-
-  function handlePutt() {
-    if (snapshot.status === "converged" || snapshot.status === "diverged") return;
-    stopAnimation();
-
-    const rad = (angleDeg * Math.PI) / 180;
-    const impulse = learningRate * 1.15;
-    const initialVel = {
-      x: liveRef.current.vel.x + Math.cos(rad) * impulse,
-      y: liveRef.current.vel.y + Math.sin(rad) * impulse,
-    };
-
-    const started: SimSnapshot = {
-      ...liveRef.current,
-      vel: initialVel,
-      strokes: liveRef.current.strokes + 1,
-      status: "rolling",
-      message: `Rolling stroke ${liveRef.current.strokes + 1} (η=${learningRate.toFixed(2)}, β=${momentum.toFixed(2)})...`,
-    };
-    liveRef.current = started;
-
     if (prefersReducedMotion || !isViewportActive) {
-      runInstantBurst(started, BURST_STEPS);
+      finish(rolling.end);
       return;
     }
-
-    setSnapshot(started);
-    remainingStepsRef.current = BURST_STEPS;
-
-    const tick = () => {
-      if (remainingStepsRef.current <= 0) {
-        rafRef.current = null;
-        const finalized = finishBurst(liveRef.current);
-        liveRef.current = finalized;
-        setSnapshot(finalized);
-        return;
+    let frame = 0;
+    const begin = performance.now();
+    const tick = (time: number) => {
+      const next = Math.max(0, Math.floor((time - begin) / 18));
+      if (next >= rolling.path.length) finish(rolling.end);
+      else {
+        advance(next);
+        frame = requestAnimationFrame(tick);
       }
-      remainingStepsRef.current -= 1;
-      const cur = liveRef.current;
-      const res = stepPhysics(cur.pos, cur.vel, hole, learningRate, momentum);
-      const trail = [...cur.trail, res.pos].slice(-220);
-
-      if (res.status === "diverged") {
-        setDivergenceFlash(true);
-        const blown: SimSnapshot = {
-          pos: res.pos,
-          vel: { x: 0, y: 0 },
-          trail,
-          strokes: cur.strokes,
-          status: "diverged",
-          message: "Overshot to NaN — gradient exploded! Lower η or β and reset.",
-        };
-        liveRef.current = blown;
-        setSnapshot(blown);
-        rafRef.current = null;
-        remainingStepsRef.current = 0;
-        return;
-      }
-
-      if (res.status === "converged") {
-        const won: SimSnapshot = {
-          pos: res.pos,
-          vel: { x: 0, y: 0 },
-          trail,
-          strokes: cur.strokes,
-          status: "converged",
-          message: `Converged to L* in ${cur.strokes} strokes (${formatStrokeScore(cur.strokes, hole.par)})!`,
-        };
-        liveRef.current = won;
-        setSnapshot(won);
-        rafRef.current = null;
-        remainingStepsRef.current = 0;
-        return;
-      }
-
-      const next: SimSnapshot = {
-        ...cur,
-        pos: res.pos,
-        vel: res.vel,
-        trail,
-      };
-      liveRef.current = next;
-      setSnapshot(next);
-      rafRef.current = window.requestAnimationFrame(tick);
     };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [rolling, prefersReducedMotion, isViewportActive]);
 
-    rafRef.current = window.requestAnimationFrame(tick);
+  function handleReset() {
+    roll(null);
+    setLie(makeInitialSnapshot(hole));
+  }
+  function handleSingleStep() {
+    if (!disabled)
+      setLie(simulate(hole, lie, method, decay, learningRate, momentum, angleDeg, true).end);
+  }
+  function handlePutt() {
+    if (disabled) return;
+    advance(0);
+    roll(preview);
   }
 
   function handleCanvasAim(event: React.MouseEvent<HTMLCanvasElement>) {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (disabled) return;
     const rect = canvas.getBoundingClientRect();
     const sx = ((event.clientX - rect.left) / rect.width) * CANVAS_LOGICAL_WIDTH;
     const sy = ((event.clientY - rect.top) / rect.height) * CANVAS_LOGICAL_HEIGHT;
@@ -825,6 +736,12 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
 
   return (
     <div ref={containerRef}>
+      <OptimizerBar
+        options={options}
+        paths={paths}
+        disabled={disabled}
+        resetMemory={() => setLie({ ...lie, vel: { x: 0, y: 0 }, memory: undefined })}
+      />
       {/* Telemetry Row */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">
@@ -859,7 +776,7 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
       {/* Canvas2D Contour Surface */}
       <div
         className={`mt-4 overflow-hidden rounded-xl border bg-[#070B14] ${
-          divergenceFlash ? "border-rose-500/80" : "border-slate-800"
+          snapshot.status === "diverged" ? "border-rose-500/80" : "border-slate-800"
         }`}
       >
         <canvas
@@ -883,6 +800,7 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
             </div>
             <input
               type="range"
+              disabled={!!rolling}
               min={0.01}
               max={0.35}
               step={0.01}
@@ -895,17 +813,18 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
 
           <label className="block">
             <div className="flex items-center justify-between font-mono text-[11px] text-slate-300">
-              <span>Momentum (β)</span>
+              <span>{method === "Momentum" ? "Momentum" : "Ball roll"} (β)</span>
               <span className="font-bold text-[#C4B5FD]">{momentum.toFixed(2)}</span>
             </div>
             <input
               type="range"
+              disabled={!!rolling}
               min={0}
               max={0.95}
               step={0.05}
               value={momentum}
               onChange={(e) => setMomentum(Number(e.target.value))}
-              aria-label="Momentum"
+              aria-label={method === "Momentum" ? "Momentum" : "Ball roll"}
               className="mt-1.5 w-full accent-[#8B5CF6]"
             />
           </label>
@@ -917,6 +836,7 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
             </div>
             <input
               type="range"
+              disabled={!!rolling}
               min={-180}
               max={180}
               step={5}
@@ -932,11 +852,7 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
           <button
             type="button"
             onClick={handlePutt}
-            disabled={
-              snapshot.status === "rolling" ||
-              snapshot.status === "converged" ||
-              snapshot.status === "diverged"
-            }
+            disabled={disabled}
             className="cursor-pointer rounded-md border border-[#10B981]/60 bg-[#10B981]/20 px-4 py-2 font-mono text-xs font-bold text-[#10B981] transition hover:bg-[#10B981]/30 disabled:cursor-not-allowed disabled:opacity-40"
           >
             PUTT / STEP
@@ -944,11 +860,7 @@ function ClassicGolf({ hole }: { hole: LandscapeHole }) {
           <button
             type="button"
             onClick={handleSingleStep}
-            disabled={
-              snapshot.status === "rolling" ||
-              snapshot.status === "converged" ||
-              snapshot.status === "diverged"
-            }
+            disabled={disabled}
             className="cursor-pointer rounded-md border border-[#00E5FF]/50 bg-[#00E5FF]/10 px-3 py-2 font-mono text-xs font-semibold text-[#00E5FF] transition hover:bg-[#00E5FF]/20 disabled:cursor-not-allowed disabled:opacity-40"
           >
             1 Step

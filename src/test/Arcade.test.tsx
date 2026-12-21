@@ -116,7 +116,7 @@ describe("ArcadeSection", () => {
     expect(screen.getByRole("heading", { name: /East Peak.*Stinson Beach/ })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /H1: Saddle/ }));
     expect(screen.getByLabelText("Learning rate")).toBeInTheDocument();
-    expect(screen.getByLabelText("Momentum")).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Momentum" })).toBeInTheDocument();
     expect(screen.getByLabelText("Kick angle")).toBeInTheDocument();
 
     // Switch hole and take a step
@@ -130,6 +130,27 @@ describe("ArcadeSection", () => {
     expect(screen.getByText(/Tune η, β, and kick angle/i)).toBeInTheDocument();
   });
 
+  it("compares all six paths and clears optimizer history without moving the ball", () => {
+    render(<ArcadeSection content={null} />);
+    const choose = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+    choose("H1: Saddle");
+    choose("Compare paths");
+    choose("AdamW");
+    const decay = screen.getByRole("slider", { name: "Weight decay" });
+    fireEvent.change(decay, { target: { value: "0" } });
+    const metric = (name: string) =>
+      screen.getByRole("button", { name }).querySelector("small")?.textContent;
+    expect(metric("AdamW")).toEqual(metric("Adam"));
+    expect(metric("Adam")).toMatch(/^\d/);
+    choose("1 Step");
+    choose("RMSprop");
+    expect(screen.getByText(/Single gradient step complete .stroke 1/)).toBeVisible();
+    expect(screen.queryByRole("slider", { name: "Weight decay" })).toBeNull();
+    choose("H3: Twin");
+    expect(screen.getByRole("button", { name: "RMSprop" })).toHaveAttribute("aria-pressed", "true");
+    choose("1 Step");
+    expect(screen.getByText(/Single gradient step complete .stroke 1/)).toBeVisible();
+  });
   it("hides Dossier Quiz when content yields zero questions and falls back from defaultTab=trivia", () => {
     render(<ArcadeSection content={EMPTY_CONTENT} defaultTab="trivia" />);
 
