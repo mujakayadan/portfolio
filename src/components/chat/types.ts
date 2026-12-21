@@ -19,7 +19,7 @@ export const INITIAL_MESSAGE: ChatMessage = {
   id: "initial-greeting",
   role: "assistant",
   content:
-    "I’m Muja’s AI assistant. Ask about his background, technical decisions, research or life outside work. You can also describe a role and ask which experience fits it.",
+    "I’m Muja’s AI assistant. Ask a question, paste a job description, or pick a command to draft a prompt.",
 };
 
 export const tours = { scan: "Scan-to-BIM", career: "YARBA", chess: "LLM Chess" };

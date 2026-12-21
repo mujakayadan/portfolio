@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type ActivitySite, trackActivity } from "../services/activityLogger";
 import {
   PortfolioChatApiError,
@@ -26,9 +26,39 @@ interface SharedChatProps {
 }
 
 export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
+  const container = useRef<HTMLDivElement>(null);
+  const [left, setLeft] = useState(false);
+  const dock = { left, onDock: () => setLeft(!left) };
   const [invitation, setInvitation] = useState(0);
   const [intro, setIntro] = useState<Tour | "hello">("hello");
   const [callState, setCallState] = useState<CallState>("idle");
+  const open = callState !== "idle";
+  useEffect(() => {
+    const viewport = window.visualViewport,
+      el = container.current;
+    if (!open || !viewport || !el) return;
+    // Mobile keyboards can shrink the visual viewport without resizing the layout.
+    const sync = () => {
+      const offset =
+        viewport.scale === 1 ? Math.max(0, innerHeight - viewport.height - viewport.offsetTop) : 0;
+      el.style.setProperty("--keyboard", `${String(offset)}px`);
+      el.style.setProperty(
+        "--visible-height",
+        `${String(viewport.scale === 1 ? viewport.height : innerHeight)}px`,
+      );
+      el.toggleAttribute("data-short", viewport.height < 490);
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+      el.style.removeProperty("--keyboard");
+      el.style.removeProperty("--visible-height");
+      el.removeAttribute("data-short");
+    };
+  }, [open]);
   const [messages, setMessages] = useState<ChatMessage[]>([INITIAL_MESSAGE]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -72,9 +102,9 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
   }, [triggerIncomingCall, site]);
 
   useEffect(() => {
-    if (callState !== "ringing") return;
+    if (callState !== "ringing" && callState !== "chat") return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !event.defaultPrevented) {
         setCallState("idle");
       }
     };
@@ -157,12 +187,15 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+    <div ref={container} className="assistant-dock" data-left={left}>
       <style>{CALL_KEYFRAMES_CSS}</style>
 
       {callState === "ringing" && (
         <RingingCard
-          site={site}
+          onChat={() => {
+            trackActivity({ site, event: "chat_open" });
+            handleContinueToChat();
+          }}
           animate={animate}
           onAnswer={handleAnswer}
           onDecline={handleDecline}
@@ -171,6 +204,7 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
 
       {callState === "connected" && (
         <ConnectedCallView
+          {...dock}
           key={invitation}
           intro={intro}
           onTurn={(question, answer) =>
@@ -181,13 +215,17 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
             ])
           }
           animate={animate}
-          onContinueToChat={handleContinueToChat}
+          onContinueToChat={(draft) => {
+            if (draft) setInput(draft);
+            handleContinueToChat();
+          }}
           onHangUp={handleHangUp}
         />
       )}
 
       {callState === "chat" && (
         <ChatPanel
+          {...dock}
           site={site}
           animate={animate}
           messages={messages}

@@ -3,6 +3,8 @@ import {
   type PortfolioChatHistoryMessage,
   sendPortfolioChatMessage,
 } from "../../services/portfolioChatApi";
+import { CallWaveform } from "./CallWaveform";
+import { Icon } from "./Icon";
 import mouthTracks from "./mouthTracks.json";
 import { StudioPortrait, type Timing } from "./StudioPortrait";
 import { useQuestionRecorder } from "./useQuestionRecorder";
@@ -24,15 +26,43 @@ interface Reply {
 interface Props {
   animate: boolean;
   intro: Clip;
-  onContinueToChat: () => void;
+  onContinueToChat: (draft: string) => void;
+  left: boolean;
+  onDock: () => void;
   onHangUp: () => void;
   onTurn: (question: string, answer: string) => void;
 }
 
-export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, onTurn }: Props) {
+function Duration() {
+  const [start] = useState(() => Date.now());
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(
+      () => setSeconds(Math.floor((Date.now() - start) / 1000)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [start]);
+  return (
+    <time>
+      {String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}
+    </time>
+  );
+}
+export function ConnectedCallView({
+  left,
+  onDock,
+  animate,
+  intro,
+  onContinueToChat,
+  onHangUp,
+  onTurn,
+}: Props) {
   const audio = useRef<HTMLAudioElement>(null);
   const task = useRef<AbortController | null>(null);
   const topic = useRef<string[]>([]);
+  const [typing, setTyping] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
   const [compact, setCompact] = useState(false);
   const session = useRef("");
   const history = useRef<PortfolioChatHistoryMessage[]>([]);
@@ -94,7 +124,8 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
     if (typeof value === "string" && !value.trim()) return;
     const signal = begin();
     setQuestion(typeof value === "string" ? value : "Transcribing…");
-    setInput("");
+    if (typeof value === "string") setInput("");
+    setTyping(false);
     setAnswer("");
     try {
       let result: Reply;
@@ -141,7 +172,10 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
       } else setError("Text reply · voice unavailable");
     } catch (e) {
       if (signal.aborted) return;
-      if (typeof value === "string") setInput(value);
+      if (typeof value === "string") {
+        setInput(value);
+        setTyping(true);
+      }
       setQuestion("");
       setError(
         e instanceof Error && /^(Call limit|I missed)/.test(e.message)
@@ -155,6 +189,9 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
   const speech = useSpeechInput((text) => void ask(text));
   const mic = useQuestionRecorder((blob) => void ask(blob));
   const listening = mic.status !== "off" || speech.isListening;
+  useEffect(() => {
+    if (typing && !compact) field.current?.focus({ preventScroll: true });
+  }, [typing, compact]);
   const mountedClip = useRef(clip);
   useEffect(() => {
     const player = audio.current;
@@ -176,127 +213,210 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
       return;
     }
     interrupt();
+    setTyping(false);
     setError("");
     if (endpoint) void mic.start();
     else speech.toggleListening();
   };
+  const micLabel = listening ? (mic.status === "requesting" ? "Cancel" : "Send now") : "Talk";
+  const problem = error || speech.error || mic.error;
+  const status = listening
+    ? mic.status === "requesting"
+      ? "Requesting mic…"
+      : "Listening…"
+    : busy
+      ? "Thinking…"
+      : playing
+        ? muted
+          ? "Speaking · muted"
+          : "Speaking"
+        : ready
+          ? "Ready"
+          : "Connected";
   return (
     <section
-      className={compact ? "video-call compact" : "video-call"}
+      className={compact ? "video-call compact" : "video-call muja-panel-enter"}
+      data-typing={typing}
       aria-label="Connected call with muja.agent"
     >
       <div className="camera">
         <StudioPortrait audio={audio} animate={animate} timing={timing} />
-        <audio
-          ref={audio}
-          muted={muted}
-          onPlaying={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={() => setPlaying(false)}
-          onError={() => {
-            setPlaying(false);
-            setError("Audio unavailable. Read the caption below.");
-          }}
-        />
-        <div className="camera-header">
-          <span>Muja · AI twin</span>
-          <button type="button" disabled={listening} onClick={() => setCompact(!compact)}>
-            {compact ? "Expand" : "Minimize"}
-          </button>
-          <button className="end-call" type="button" aria-label="Hang up" onClick={onHangUp}>
-            End call ×
-          </button>
-        </div>
-        <div className="camera-status" role="status">
-          {listening
-            ? mic.status === "requesting"
-              ? "Requesting mic…"
-              : "Listening…"
-            : busy
-              ? "Thinking…"
-              : playing
-                ? muted
-                  ? "Speaking · muted"
-                  : "Speaking"
-                : "Ready"}
-        </div>
       </div>
-      <div className="call-body">
-        <div className="captions" aria-live="polite" key={answer}>
-          {question && <small>{question}</small>}
-          {answer && <p>{answer}</p>}
-          {(error || speech.error || mic.error) && (
-            <p className="call-error">{error || speech.error || mic.error}</p>
-          )}
-        </div>
-        <div className="call-actions">
-          {(endpoint || speech.isSupported) && (
-            <button type="button" className="talk" aria-pressed={listening} onClick={toggleMic}>
-              {listening ? (mic.status === "requesting" ? "Cancel" : "Send now") : "● Talk"}
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={!ready || listening}
-            onClick={() => {
-              const player = audio.current;
-              if (!player) return;
-              if (playing) player.pause();
-              else {
-                setError("");
-                void player.play().catch(() => setError("Playback blocked."));
-              }
-            }}
-          >
-            {playing ? "Pause" : "Play"}
-          </button>
-          <button type="button" aria-pressed={muted} onClick={() => setMuted(!muted)}>
-            {muted ? "Unmute" : "Mute"}
-          </button>
-          <button type="button" onClick={onContinueToChat}>
-            Text chat
-          </button>
-        </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void ask(input.trim());
-          }}
+      <audio
+        ref={audio}
+        muted={muted}
+        onPlaying={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onError={() => {
+          setPlaying(false);
+          setError("Audio unavailable. Read the caption below.");
+        }}
+      />
+      <header className="camera-header">
+        <button
+          type="button"
+          title={compact ? "Expand" : "Minimize"}
+          aria-label={compact ? "Expand" : "Minimize"}
+          disabled={listening}
+          onClick={() => setCompact(!compact)}
         >
-          <input
-            placeholder="Ask me anything about my background…"
-            aria-label="Video call question"
-            value={input}
-            disabled={listening}
-            maxLength={400}
-            onChange={(e) => setInput(e.target.value)}
-          />
-          <button
-            type="submit"
-            disabled={busy || listening || !input.trim()}
-            aria-label="Send question"
-          >
-            ↑
-          </button>
-        </form>
-        <div className="call-tours">
-          {prompts.map(([label, prompt]) => (
-            <button
-              key={label}
-              type="button"
-              disabled={listening || busy}
-              onClick={() => void ask(prompt)}
-            >
-              {label}
-            </button>
-          ))}
+          <Icon name={compact ? "max" : "min"} />
+        </button>
+        <div>
+          <strong>Muja · AI twin</strong>
+          <Duration />
         </div>
-        <p className="call-note">
-          {endpoint
-            ? "Talk sends up to 15s to ElevenLabs. AI selects recorded replies or writes an answer using portfolio facts. Your camera stays off."
-            : "Recorded tours · Questions get text replies via YARBA. Talk uses browser speech recognition."}
-        </p>
-      </div>
+        <button
+          type="button"
+          className="dock-switch"
+          onClick={onDock}
+          title={left ? "Move right" : "Move left"}
+          aria-label={left ? "Move right" : "Move left"}
+        >
+          <Icon name="dock" />
+        </button>
+        {compact && (
+          <button type="button" className="hang" aria-label="Hang up" onClick={onHangUp}>
+            <Icon name="end" />
+          </button>
+        )}
+      </header>
+      {!compact && (
+        <div className="call-body">
+          <div className="voice-line">
+            <div role="status">
+              <CallWaveform active={playing || listening} animate={animate} site="portfolio" />
+              {status}
+            </div>
+            {ready && (
+              <button
+                type="button"
+                disabled={listening}
+                aria-label={playing ? "Pause" : "Play"}
+                title={playing ? "Pause" : "Play"}
+                onClick={() => {
+                  const player = audio.current;
+                  if (!player) return;
+                  if (playing) player.pause();
+                  else {
+                    setError("");
+                    void player.play().catch(() => setError("Playback blocked."));
+                  }
+                }}
+              >
+                <Icon name={playing ? "pause" : "play"} />
+              </button>
+            )}
+          </div>
+          <div className="captions" key={answer} aria-live="polite">
+            {question && <small>{question}</small>}
+            {answer && <p>{answer}</p>}
+          </div>
+          {problem && (
+            <p className="call-error" role="alert">
+              {problem}
+            </p>
+          )}
+          {typing && (
+            <>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!busy && !listening) void ask(input.trim());
+                }}
+              >
+                <input
+                  ref={field}
+                  placeholder="Type a question…"
+                  aria-label="Video call question"
+                  value={input}
+                  disabled={listening}
+                  maxLength={400}
+                  onChange={(e) => setInput(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  disabled={busy || listening || !input.trim()}
+                  aria-label="Send question"
+                >
+                  <Icon name="send" />
+                </button>
+              </form>
+              <div className="call-tours">
+                {prompts.map(([label, prompt]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    disabled={listening || busy}
+                    onClick={() => void ask(prompt)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <div className="handset">
+            {(endpoint || speech.isSupported) && (
+              <button
+                type="button"
+                aria-pressed={listening}
+                aria-describedby="mic-policy"
+                onClick={toggleMic}
+              >
+                <span className={listening ? "hang" : "talk"}>
+                  <Icon name={listening ? "stop" : "mic"} />
+                </span>
+                {micLabel}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMuted(!muted)}
+              aria-pressed={muted}
+              title={muted ? "Unmute speaker" : "Mute speaker"}
+            >
+              <span>
+                <Icon name={muted ? "muted" : "speaker"} />
+              </span>
+              {muted ? "Unmute" : "Mute"}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTyping(!typing)}
+              aria-expanded={typing}
+              disabled={listening}
+            >
+              <span>
+                <Icon name="keyboard" />
+              </span>
+              {typing ? "Hide" : "Type"}
+            </button>
+            <button
+              type="button"
+              aria-label="Text chat"
+              onClick={() => onContinueToChat(input.trim())}
+            >
+              <span>
+                <Icon name="terminal" />
+              </span>
+              Text chat
+            </button>
+            <button type="button" aria-label="Hang up" onClick={onHangUp}>
+              <span className="hang">
+                <Icon name="end" />
+              </span>
+              End
+            </button>
+          </div>
+          <p id="mic-policy" className="call-note">
+            {endpoint
+              ? "Talk sends up to 15s to ElevenLabs. Replies use recorded clips or AI text. Camera off."
+              : "Recorded voice · Text replies via YARBA. Talk uses browser speech recognition. Camera off."}
+          </p>
+        </div>
+      )}
     </section>
   );
 }
