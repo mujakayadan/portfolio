@@ -28,7 +28,7 @@ const BASE_TABS: TabDef[] = [
     id: "loss-golf",
     label: "Loss Golf",
     code: "01",
-    subtitle: "Sink a gradient in the fewest shots",
+    subtitle: "Putt down real Bay Area hills",
     accent: "border-[#10B981] bg-[#10B981]/15 text-[#10B981]",
   },
   {
