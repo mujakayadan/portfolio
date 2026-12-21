@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useIsActiveViewport, usePrefersReducedMotion } from "../../lib/motion";
 import type { YarbaWorkExperience } from "../../types/yarba";
+import { PointList } from "../PointList";
 
 interface ExperienceSectionProps {
   experiences: YarbaWorkExperience[];
@@ -110,11 +111,10 @@ export const ExperienceSection = ({ experiences }: ExperienceSectionProps) => {
 
                 {isOpen && exp.responsibilities.length > 0 && (
                   <div id={panelId} className="px-6 pb-6 text-slate-300">
-                    <ul className="list-disc space-y-3 pl-4 text-sm leading-relaxed marker:text-[#65eee1]">
-                      {exp.responsibilities.map((point) => (
-                        <li key={point}>{point}</li>
-                      ))}
-                    </ul>
+                    <PointList
+                      points={exp.responsibilities}
+                      className="list-disc space-y-3 pl-4 text-sm leading-relaxed marker:text-[#65eee1]"
+                    />
                     <button
                       className="ask-context"
                       type="button"
