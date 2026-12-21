@@ -62,7 +62,7 @@ describe("SharedChat call-bot", () => {
   it("moves and minimizes the call and carries typed questions to the console", async () => {
     render(<SharedChat />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Answer call/ }));
     await screen.findByText("AI introduction");
     fireEvent.click(screen.getByRole("button", { name: "Move left" }));
     fireEvent.click(screen.getByRole("button", { name: "Minimize" }));
@@ -87,11 +87,11 @@ describe("SharedChat call-bot", () => {
     // idle -> ringing
     fireEvent.click(launcher);
     expect(screen.getByRole("region", { name: /Incoming call from muja\.agent/i })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Answer call" })).toBeVisible();
+    expect(screen.getByRole("button", { name: /^Answer call/ })).toBeVisible();
     expect(screen.getByRole("button", { name: "Decline call" })).toBeVisible();
 
     // ringing -> connected
-    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Answer call/ }));
     expect(trackActivity).toHaveBeenCalledWith({ site: "portfolio", event: "chat_open" });
     const connected = screen.getByRole("region", { name: /Connected call with muja\.agent/i });
     expect(connected).toBeVisible();
@@ -99,8 +99,11 @@ describe("SharedChat call-bot", () => {
     expect(await screen.findByText("AI introduction")).toBeVisible();
     expect(connected.querySelector("audio")).toHaveAttribute("src", "/persona/hello.mp3");
     expect(connected.querySelector("video")).toHaveAttribute("src", "/persona/studio.mp4");
-    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
-    expect(screen.getByRole("button", { name: "Unmute" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Mute speaker" }));
+    expect(screen.getByRole("button", { name: "Unmute speaker" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     fireEvent.ended(connected.querySelector("audio") as HTMLAudioElement);
     expect(connected).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
@@ -157,7 +160,7 @@ describe("SharedChat call-bot", () => {
   it("hides push-to-talk mic button when SpeechRecognition is unsupported", () => {
     render(<SharedChat site="portfolio" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Answer call/ }));
     fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     expect(screen.queryByRole("button", { name: /Push to talk|Stop voice input/i })).toBeNull();
@@ -191,7 +194,7 @@ describe("SharedChat call-bot", () => {
 
     render(<SharedChat site="portfolio" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Answer call/ }));
     fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     const micBtn = screen.getByRole("button", { name: "Push to talk" });
@@ -223,7 +226,7 @@ describe("SharedChat call-bot", () => {
 
     render(<SharedChat site="portfolio" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Answer call/ }));
     fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     fireEvent.change(screen.getByLabelText("Chat message"), {
@@ -269,7 +272,7 @@ describe("SharedChat call-bot", () => {
 
     render(<SharedChat site="blog" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Answer call/ }));
     fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     fireEvent.change(screen.getByLabelText("Chat message"), { target: { value: "Ping" } });
@@ -305,7 +308,7 @@ describe("SharedChat call-bot", () => {
 
     render(<SharedChat site="portfolio" />);
     fireEvent.click(screen.getByRole("button", { name: /Talk to muja\.agent/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Answer call/ }));
     fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
 
     fireEvent.change(screen.getByLabelText("Chat message"), { target: { value: "Show links" } });

@@ -29,6 +29,7 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
   const container = useRef<HTMLDivElement>(null);
   const [left, setLeft] = useState(false);
   const dock = { left, onDock: () => setLeft(!left) };
+  const [handsFree, setHandsFree] = useState(false);
   const [invitation, setInvitation] = useState(0);
   const [intro, setIntro] = useState<Tour | "hello">("hello");
   const [callState, setCallState] = useState<CallState>("idle");
@@ -90,6 +91,7 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
       }
       const topic = (event as CustomEvent).detail?.topic;
       if (typeof topic === "string" && Object.hasOwn(tours, topic)) {
+        setHandsFree(false);
         setInvitation((id) => id + 1);
         setIntro(topic as Tour);
         setCallState("connected");
@@ -114,7 +116,8 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
     };
   }, [callState]);
 
-  const handleAnswer = () => {
+  const handleAnswer = (mic: boolean) => {
+    setHandsFree(mic);
     trackActivity({ site, event: "chat_open" });
     setIntro("hello");
     setCallState("connected");
@@ -129,6 +132,7 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
   };
 
   const handleReplayGreeting = () => {
+    setHandsFree(false);
     setIntro("hello");
     setCallState("connected");
   };
@@ -207,6 +211,7 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
           {...dock}
           key={invitation}
           intro={intro}
+          handsFree={handsFree}
           onTurn={(question, answer) =>
             setMessages((prev) => [
               ...prev,

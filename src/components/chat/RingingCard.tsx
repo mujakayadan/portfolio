@@ -2,11 +2,12 @@ import { Icon } from "./Icon";
 
 interface RingingCardProps {
   animate: boolean;
-  onAnswer: () => void;
+  onAnswer: (mic: boolean) => void;
   onDecline: () => void;
   onChat: () => void;
 }
 export function RingingCard({ animate, onAnswer, onDecline, onChat }: RingingCardProps) {
+  const voice = Boolean(import.meta.env.PUBLIC_CALL_API_URL);
   return (
     <section aria-label="Incoming call from muja.agent" className="incoming muja-panel-enter">
       <div className="caller">
@@ -30,14 +31,28 @@ export function RingingCard({ animate, onAnswer, onDecline, onChat }: RingingCar
           </span>
           Text chat
         </button>
-        <button type="button" aria-label="Answer call" onClick={onAnswer}>
+        <button
+          type="button"
+          aria-label={voice ? "Answer call with mic" : "Answer call"}
+          aria-describedby="answer-policy"
+          onClick={() => onAnswer(voice)}
+        >
           <span className="accept">
             <Icon name="video" />
           </span>
-          Answer
+          {voice ? "Answer + mic" : "Answer"}
         </button>
       </div>
-      <p className="call-note">Your camera stays off. The mic starts only when you choose Talk.</p>
+      {voice && (
+        <button type="button" className="listen-only" onClick={() => onAnswer(false)}>
+          Listen only
+        </button>
+      )}
+      <p className="call-note" id="answer-policy">
+        {voice
+          ? "Answer + mic keeps your mic on so you can interrupt. Speech clips up to 15s go to ElevenLabs. Your camera stays off."
+          : "Your camera stays off. Choose Talk for browser voice input."}
+      </p>
     </section>
   );
 }
