@@ -162,10 +162,11 @@ describe("portfolio command interpreter", () => {
       expect(text).toContain("12 papers indexed");
       expect(text).toContain("200 OK");
       const error = script.events.find((e) => e.text.includes("\x1b[91mHTTP/1.1 404"));
-      const admin = script.events.find((e) => e.text.includes("admin: Don't worry, Muja is here."));
+      const admin = script.events.find((e) => e.text.includes("Don't worry, Muja is here."));
       expect(error).toBeDefined();
       expect(admin?.at).toBeGreaterThan(error?.at ?? Infinity);
-      expect(text.indexOf("admin:")).toBeLessThan(text.indexOf("ssh muja@edge"));
+      expect(admin?.text).toContain("admin@local");
+      expect(text.indexOf("admin@local")).toBeLessThan(text.indexOf("ssh muja@edge"));
       expect(script.duration).toBeGreaterThan(11500);
       expect(script.duration).toBeLessThan(17500);
     }

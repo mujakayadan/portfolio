@@ -2,6 +2,7 @@ import type { TerminalHeroProps } from "./commands";
 
 export const ansi = (code: number, text: string) => `\x1b[${code}m${text}\x1b[0m`;
 export const guest = `${ansi(92, "guest@local")}:${ansi(94, "~")}$ `;
+const admin = `${ansi(92, "admin@local")}:${ansi(94, "~")}$ `;
 const remote = `${ansi(92, "muja@edge")}:${ansi(94, "~/site")}$ `;
 
 // A scripted incident, confined to the emulator. All counts come from the current snapshot.
@@ -22,9 +23,9 @@ export function sequence({ content, paperCount }: TerminalHeroProps, alternate: 
   write(`${guest}curl -Is https://mujakayadan.com\r\n`);
   write(`${ansi(91, "HTTP/1.1 404 Not Found")}\r\n`, 370);
   write(`${ansi(90, "content-length: 0")}\r\n\r\n`);
-  write(`${ansi(96, "admin: Don't worry, Muja is here.")}\r\n\r\n`, 690);
+  write(`${admin}${ansi(96, "Don't worry, Muja is here.")}\r\n\r\n`, 690);
   at += 1250;
-  command(guest, "ssh muja@edge");
+  command(admin, "ssh muja@edge");
   write(`${ansi(90, `Last login: ${new Date(Date.now() - 86400000).toUTCString()}`)}\r\n`, 170);
   command(remote, "git show --stat --oneline");
   write(`${ansi(93, alternate ? "31a5def" : "d3ad404")} ${message}\r\n`, 80);

@@ -25,13 +25,13 @@ function formatPushDate(iso: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-const highlights = [
+export const highlights = [
   { pattern: /scan-to-bim/i, title: "Scan-to-BIM", image: "scan", domain: "Computer vision" },
   { pattern: /yarba/i, title: "YARBA", image: "career", domain: "AI platform" },
   { pattern: /llm chess/i, title: "LLM Chess", image: "chess", domain: "Model evaluation" },
 ] as const;
 
-function Project({ project }: { project: YarbaProject }) {
+export function Project({ project }: { project: YarbaProject }) {
   const href = safeHttpUrl(project.link);
   return (
     <>

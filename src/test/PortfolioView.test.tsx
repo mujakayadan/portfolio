@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { PortfolioView } from "../components/PortfolioView";
 
 import type { GithubRepo } from "../types/github";
@@ -98,6 +98,18 @@ const sampleRepos: GithubRepo[] = [
 ];
 
 describe("PortfolioView", () => {
+  beforeEach(() => history.replaceState(null, "", "/"));
+  it("visits a year and filters the default timeline", () => {
+    render(
+      <PortfolioView initialData={sampleContent} featuredPapers={[]} paperCount={0} repos={[]} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "2025" }));
+    expect(screen.getByText("Example Robotics")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /^Work \d/ }));
+    expect(screen.queryByText("YARBA")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "All years" }));
+    expect(screen.getByText("YARBA")).toBeVisible();
+  });
   it("renders work before research and keeps commands in a dialog", () => {
     const featuredPapers = [{ title: "Recent paper", href: "/papers/example", date: "2026" }];
     render(
@@ -111,10 +123,15 @@ describe("PortfolioView", () => {
 
     expect(screen.getByRole("heading", { name: /Ada Lovelace/ })).toBeVisible();
     expect(screen.getByRole("button", { name: /Terminal/ })).toBeVisible();
-    expect(screen.getByRole("link", { name: "View projects" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Explore timeline" })).toHaveAttribute(
       "href",
-      "#projects",
+      "#timeline",
     );
+    expect(screen.getByRole("button", { name: "Timeline" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Sections" }));
     expect(screen.getByRole("link", { name: /Read archive/ })).toHaveAttribute("href", "/papers");
     expect(screen.getByText("Recent paper")).toBeVisible();
     expect(
@@ -176,6 +193,7 @@ describe("PortfolioView", () => {
     );
     expect(screen.getByRole("button", { name: /Replay intro/ })).toBeVisible();
 
+    fireEvent.click(screen.getByRole("button", { name: "Sections" }));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "GRAPH" } });
     expect(screen.getByText("Delta")).toBeVisible();
     expect(screen.queryByText("Alpha")).toBeNull();

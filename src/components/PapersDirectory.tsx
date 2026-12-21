@@ -8,6 +8,7 @@ import { fetchPopularArticles } from "../services/yarbaApi";
 import type { PublicationEntry } from "../types/content";
 import type { PopularArticleItem } from "../types/yarba";
 import { PublicationsIndex } from "./PublicationsIndex";
+import { Scene } from "./Scene";
 
 type CategoryFilter = "all" | "paper" | "engineering";
 type SortMode = "popular" | "latest";
@@ -23,6 +24,7 @@ export const PapersDirectory = ({
   initialPopular = [],
   authorName = "Muja Kayadan",
 }: PapersDirectoryProps) => {
+  const [phase, setPhase] = useState(0);
   const [filter, setFilter] = useState<CategoryFilter>("all");
   const [sortBy, setSortBy] = useState<SortMode>("popular");
   const [mobileIndexOpen, setMobileIndexOpen] = useState(false);
@@ -59,7 +61,32 @@ export const PapersDirectory = ({
   );
 
   return (
-    <div className="max-w-[1720px] mx-auto px-4 sm:px-6 xl:px-8 pt-10 pb-20">
+    <div className="journal">
+      <header className="journal-title">
+        <div>
+          <p>Research journal &nbsp; / &nbsp; {authorName}</p>
+          <h1 className="font-serif">
+            Papers &amp; <em>field notes</em>
+          </h1>
+          <span>Experiments, benchmarks and engineering notes from my desk.</span>
+        </div>
+        <figure>
+          <Scene world="papers" phase={phase} />
+          <label>
+            Phase{" "}
+            <input
+              type="range"
+              min={-3.14}
+              max={3.14}
+              step={0.01}
+              value={phase}
+              aria-label="Wave phase"
+              onChange={(e) => setPhase(e.target.valueAsNumber)}
+            />{" "}
+            {phase.toFixed(2)} rad
+          </label>
+        </figure>
+      </header>
       <div className="xl:grid xl:grid-cols-[260px_minmax(0,1fr)] xl:gap-10 items-start">
         <aside
           aria-label="Publications index"
@@ -75,17 +102,7 @@ export const PapersDirectory = ({
 
         <div className="min-w-0 max-w-5xl">
           <header className="pb-8 border-b border-[#E5E3DC]">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#1D4ED8] mb-2">
-              Research &amp; Engineering Journal
-            </p>
-            <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#141413] tracking-tight">
-              Papers, Systems &amp; Technical Notes
-            </h1>
-            <p className="mt-3 text-base text-[#5C5C58] max-w-2xl leading-relaxed">
-              Working papers, empirical benchmarks, and engineering write-ups by {authorName}.
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-3">
                 <fieldset
                   aria-label="Filter publications"
@@ -174,7 +191,7 @@ export const PapersDirectory = ({
           </header>
 
           <section className="mt-8 space-y-6" aria-label="Publications">
-            {filtered.map((entry) => {
+            {filtered.map((entry, index) => {
               const variant =
                 entry.variants[entry.defaultLang] ?? entry.variants.en ?? entry.variants.tr;
               if (!variant) return null;
@@ -185,6 +202,7 @@ export const PapersDirectory = ({
               return (
                 <article
                   key={entry.slug}
+                  data-folio={String(index + 1).padStart(2, "0")}
                   className="bg-white border border-[#E5E3DC] rounded-xl p-6 sm:p-8 hover:border-[#141413]/40 transition-colors"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C5C58] mb-3">
