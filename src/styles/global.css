@@ -126,6 +126,7 @@
    ============================================================================ */
 
 .editorial-prose {
+  overflow-wrap: anywhere;
   font-family: "Newsreader", "Source Serif 4", Georgia, "Times New Roman", serif;
   font-size: 1.075rem;
   line-height: 1.78;

@@ -470,6 +470,9 @@
   padding-top: 22px;
   border-bottom-color: #20365377;
 }
+[data-page="papers"] article {
+  overflow-wrap: anywhere;
+}
 [data-page="papers"] article > header h1 {
   letter-spacing: -0.04em;
 }
