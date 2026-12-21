@@ -97,6 +97,8 @@
   margin-top: 18px;
 }
 .bay-field {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   border: 1px solid #403d61;
   border-radius: 7px;
@@ -112,10 +114,12 @@
 }
 .bay-stats {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid #403d61;
 }
 .bay-stats div {
+  align-content: center;
   padding: 11px 0 10px;
   text-align: center;
   border-right: 1px solid #403d61;
@@ -271,11 +275,12 @@
     gap: 0;
   }
   .bay-buttons {
-    grid-template-columns: 1.3fr 1fr 1.2fr;
+    margin-right: 38px;
+    grid-template-columns: 1.25fr 0.8fr 1.1fr;
   }
   .bay-buttons .strike {
     grid-column: auto;
-    font-size: 12px;
+    font-size: clamp(9px, 2.9vw, 12px);
   }
   .bay-buttons button {
     padding: 8px 1px;
