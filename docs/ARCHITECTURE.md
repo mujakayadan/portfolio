@@ -96,6 +96,8 @@ sequenceDiagram
   end
 ```
 
+With the mic enabled, the browser processes 20 ms frames locally with libfvad. It requests echo cancellation and compares speech candidates against the decoded playback audio to reject delayed copies. Confirmed speech pauses the player and aborts the previous browser request. Server work already started may still consume quota. Only detected turns are uploaded, with a short lead-in to preserve the opening consonant. A 520 ms pause ends a turn. At 15 seconds the detector waits for silence before accepting another turn.
+
 When PUBLIC_CALL_API_URL is set, API Gateway routes typed questions or mono 16 kHz PCM to the portfolio-voice Lambda in us-east-1. ElevenLabs transcribes speech. Direct matches skip inference. For other questions, the worker loads the public YARBA profile with /portfolio/call/yarba from Parameter Store and caches it for up to five minutes. It ranks public sections by question terms, carries a source ID for follow-ups and sends selected excerpts to Amazon Nova Micro for a written answer. Shared profileExtras.json supplies owner-confirmed and GitHub facts in both modes. The client can play only prerecorded clips. No public synthesis endpoint exists. Text chat remains separate.
 
 DynamoDB atomically reserves quota before paid work. Limits are 6 turns per minute and 30 per UTC day per IP (IPv6 /64), 16 per client session per UTC day, 100 daily and 1,500 monthly across the site. Speech has separate caps of 480 seconds daily and 5,400 monthly, rounded up per turn. Failed calls consume reservations. Session IDs are replaceable and origin checks cannot authenticate callers. Gateway throttling supplements the global caps. Cloud infrastructure costs can still accrue after quotas are exhausted.
