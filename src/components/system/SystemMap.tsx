@@ -539,7 +539,10 @@ export function SystemMap() {
                 <span className="text-slate-600">{"//"}</span>
                 <span className="text-slate-400">{selectedNode.id}</span>
               </div>
-              <h2 className="text-lg font-semibold text-slate-100 leading-snug">
+              <h2
+                key={selectedNode.id}
+                className="inspector-heading text-lg font-semibold text-slate-100 leading-snug"
+              >
                 {selectedNode.label}
               </h2>
               <p className="font-mono text-xs text-slate-400 mt-0.5">{selectedNode.sublabel}</p>

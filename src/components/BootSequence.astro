@@ -4,19 +4,27 @@
     <div class="tty-bar">
       <span class="tty-host">[0] 0:sh*</span>
       <span class="tty-mode">portfolio.local</span>
-      <button type="button" id="takeover" hidden>^C Take over</button>
-      <form method="dialog"><button type="submit">Esc Skip intro</button></form>
+      <button type="button" id="takeover" hidden>Take over</button>
+      <form method="dialog"><button type="submit">Skip · Ctrl+C / Ctrl+X</button></form>
     </div>
   </div>
 </dialog>
 <script is:inline>
   (() => {
+    const dialog = document.getElementById("boot");
+    // Capture before xterm and before hydration, including when focus is on a button.
+    window.addEventListener("keydown", (event) => {
+      if (!dialog.open || dialog.hasAttribute('data-interactive') || !event.ctrlKey || event.altKey || event.metaKey) return;
+      if(!["c","x"].includes(event.key.toLowerCase())) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      dialog.close();
+    }, true);
     if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     try {
       if (sessionStorage.getItem("muja:tty")) return;
       sessionStorage.setItem("muja:tty","1");
     } catch {}
-    const dialog = document.getElementById("boot");
     dialog.showModal();
     // A failed hydration must never trap someone in the opening.
     setTimeout(() => {

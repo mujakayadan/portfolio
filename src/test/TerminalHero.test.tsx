@@ -161,7 +161,13 @@ describe("portfolio command interpreter", () => {
       expect(text).toContain("2 roles, 2 projects");
       expect(text).toContain("12 papers indexed");
       expect(text).toContain("200 OK");
-      expect(script.duration).toBeLessThan(8000);
+      const error = script.events.find((e) => e.text.includes("\x1b[91mHTTP/1.1 404"));
+      const admin = script.events.find((e) => e.text.includes("admin: Don't worry, Muja is here."));
+      expect(error).toBeDefined();
+      expect(admin?.at).toBeGreaterThan(error?.at ?? Infinity);
+      expect(text.indexOf("admin:")).toBeLessThan(text.indexOf("ssh muja@edge"));
+      expect(script.duration).toBeGreaterThan(11500);
+      expect(script.duration).toBeLessThan(17500);
     }
   });
 });
