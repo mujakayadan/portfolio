@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { BayGolf } from "./BayGolf";
+import { courses, nextVelocity, type Point2D } from "./golfPhysics";
 import { usePrefersReducedMotion, useViewportActive } from "./useViewportActive";
-
-interface Point2D {
-  x: number;
-  y: number;
-}
 
 interface LandscapeHole {
   id: string;
@@ -273,10 +270,7 @@ function stepPhysics(
   momentum: number,
 ): { pos: Point2D; vel: Point2D; status: HoleStatus | null } {
   const g = hole.grad(pos.x, pos.y);
-  const nextVel = {
-    x: momentum * vel.x - lr * g.x,
-    y: momentum * vel.y - lr * g.y,
-  };
+  const nextVel = nextVelocity(vel, g, lr, momentum);
   const nextPos = {
     x: pos.x + nextVel.x,
     y: pos.y + nextVel.y,
@@ -307,18 +301,75 @@ function stepPhysics(
 }
 
 export function LossLandscapeGolf() {
+  const [index, choose] = useState(0);
+  const course = courses[index];
+  const hole = HOLES[index - courses.length];
+  return (
+    <div
+      className="golf-game rounded-xl border border-slate-800 bg-[#0B1120] p-5 text-slate-100 sm:p-6"
+      id="loss-golf"
+    >
+      <div className="golf-header">
+        <div>
+          <p>LOSS LANDSCAPE GOLF</p>
+          <h3>
+            {course ? (
+              <>
+                {course.tee[0]} <span>→</span> {course.cup[0]}
+              </>
+            ) : (
+              hole.name
+            )}
+          </h3>
+          <small>{course ? `San Francisco Bay Area · Par ${course.par}` : hole.subtitle}</small>
+        </div>
+        <fieldset aria-label="Select hole" className="golf-holes">
+          <div>
+            <b>Bay Area</b>
+            {courses.map((c, i) => (
+              <button key={c.id} type="button" aria-pressed={i === index} onClick={() => choose(i)}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div>
+            <b>Classic</b>
+            {HOLES.map((h, i) => (
+              <button
+                key={h.id}
+                type="button"
+                aria-pressed={hole === h}
+                onClick={() => choose(courses.length + i)}
+              >
+                {h.code}: {h.name.split(" ")[0]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+      {course ? (
+        <BayGolf
+          key={course.id}
+          course={course}
+          next={() => choose((index + 1) % courses.length)}
+        />
+      ) : (
+        <ClassicGolf key={hole.id} hole={hole} />
+      )}
+    </div>
+  );
+}
+
+function ClassicGolf({ hole }: { hole: LandscapeHole }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const heatmapRef = useRef<{ holeId: string; canvas: HTMLCanvasElement } | null>(null);
   const rafRef = useRef<number | null>(null);
   const remainingStepsRef = useRef(0);
-  const liveRef = useRef<SimSnapshot>(makeInitialSnapshot(HOLES[0]));
+  const liveRef = useRef<SimSnapshot>(makeInitialSnapshot(hole));
 
   const prefersReducedMotion = usePrefersReducedMotion();
   const isViewportActive = useViewportActive(containerRef);
-
-  const [holeIndex, setHoleIndex] = useState(0);
-  const hole = HOLES[holeIndex];
 
   const [learningRate, setLearningRate] = useState(hole.defaultLr);
   const [momentum, setMomentum] = useState(hole.defaultMomentum);
@@ -608,19 +659,6 @@ export function LossLandscapeGolf() {
 
   useEffect(() => stopAnimation, [stopAnimation]);
 
-  function applyHole(nextIndex: number) {
-    stopAnimation();
-    const nextHole = HOLES[nextIndex];
-    const fresh = makeInitialSnapshot(nextHole);
-    liveRef.current = fresh;
-    setHoleIndex(nextIndex);
-    setLearningRate(nextHole.defaultLr);
-    setMomentum(nextHole.defaultMomentum);
-    setAngleDeg(nextHole.defaultAngleDeg);
-    setDivergenceFlash(false);
-    setSnapshot(fresh);
-  }
-
   function handleReset() {
     stopAnimation();
     const fresh = makeInitialSnapshot(hole);
@@ -786,41 +824,7 @@ export function LossLandscapeGolf() {
           : "text-[#00E5FF]";
 
   return (
-    <div
-      ref={containerRef}
-      className="rounded-xl border border-slate-800 bg-[#0B1120] p-5 text-slate-100 sm:p-6"
-    >
-      {/* Header & Hole Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-        <div>
-          <p className="font-mono text-[11px] tracking-widest text-[#00E5FF] uppercase">
-            {"OPTIMIZATION LAB // LOSS LANDSCAPE GOLF"}
-          </p>
-          <h3 className="mt-1 text-lg font-bold text-white">
-            {hole.name}{" "}
-            <span className="font-mono text-xs font-normal text-slate-400">— {hole.subtitle}</span>
-          </h3>
-        </div>
-
-        <fieldset className="flex flex-wrap items-center gap-1.5" aria-label="Select hole">
-          {HOLES.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => applyHole(idx)}
-              aria-pressed={idx === holeIndex}
-              className={`cursor-pointer rounded-md border px-2.5 py-1.5 font-mono text-xs font-semibold transition ${
-                idx === holeIndex
-                  ? "border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]"
-                  : "border-slate-700 bg-[#070B14] text-slate-300 hover:border-slate-500"
-              }`}
-            >
-              {item.code}: {item.name.split(" ")[0]}
-            </button>
-          ))}
-        </fieldset>
-      </div>
-
+    <div ref={containerRef}>
       {/* Telemetry Row */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-lg border border-slate-800 bg-[#070B14] px-3 py-2">

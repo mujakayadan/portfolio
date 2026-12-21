@@ -1,0 +1,315 @@
+.golf-game {
+  color: #f6f5ff;
+  scroll-margin-top: 14px;
+  --foam: #65f4da;
+  --muted: #b2afcf;
+}
+.golf-header,
+.bay-credit,
+.bay-profile div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.golf-header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #51416c;
+}
+.golf-header p,
+.golf-holes,
+.bay-round {
+  font:
+    12px / 1.5 "JetBrains Mono",
+    monospace;
+}
+.golf-header p,
+.golf-holes b,
+.bay-stats div,
+.bay-profile div {
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.golf-header p,
+.golf-header span,
+.bay-credit a {
+  color: var(--foam);
+}
+.golf-header h3 {
+  font-size: clamp(16px, 1.6vw, 21px);
+  font-weight: 700;
+  margin: 4px 0;
+}
+.golf-header small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.golf-holes {
+  display: grid;
+  gap: 6px;
+}
+.golf-holes > div {
+  display: grid;
+  grid-template-columns: 72px repeat(3, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+.golf-holes b,
+.bay-stats div,
+.bay-profile div,
+.bay-credit {
+  color: var(--muted);
+}
+.golf-holes button,
+.bay-buttons button,
+.bay-load button {
+  background: #211a39;
+  color: #e5dbfa;
+  border: 1px solid #51416c;
+  cursor: pointer;
+  padding: 7px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.golf-holes button:hover {
+  border-color: var(--foam);
+}
+.golf-holes button[aria-pressed="true"],
+.bay-buttons button:enabled:hover,
+.bay-load button:hover {
+  border-color: var(--foam);
+  color: var(--foam);
+  background: #083333;
+}
+.bay-load {
+  display: grid;
+  place-content: center;
+  min-height: 355px;
+  color: var(--foam);
+  font-family: monospace;
+}
+.bay-round {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 259px;
+  gap: 14px 20px;
+  margin-top: 18px;
+}
+.bay-field {
+  min-width: 0;
+  border: 1px solid #403d61;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #091026;
+}
+.bay-field canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.bay-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid #403d61;
+}
+.bay-stats div {
+  padding: 11px 0 10px;
+  text-align: center;
+  border-right: 1px solid #403d61;
+}
+.bay-stats div:last-child {
+  border: none;
+}
+.bay-stats b {
+  color: white;
+  display: block;
+  font-size: 16px;
+  line-height: 1.65;
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+.bay-stats div:nth-child(2) b,
+.bay-profile strong {
+  color: var(--foam);
+}
+.bay-stats div:last-child b {
+  color: #ff9acb;
+}
+.bay-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  background: #0b0e23;
+  border-radius: 7px;
+  border: 1px solid #403d61;
+}
+.bay-profile strong {
+  text-transform: none;
+}
+.bay-profile svg {
+  display: block;
+  width: 100%;
+  height: 50px;
+  margin-top: 5px;
+  border-bottom: 1px solid #40415d;
+}
+.bay-tuning {
+  display: grid;
+  gap: 12px;
+}
+.bay-tuning label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  --color: #6cf4dc;
+}
+.bay-tuning label:nth-child(2) {
+  --color: #cba3ff;
+}
+.bay-tuning label:nth-child(3) {
+  --color: #ffd28c;
+}
+.bay-tuning i,
+.bay-tuning strong {
+  color: var(--color);
+}
+.bay-tuning input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--color);
+  height: 21px;
+  cursor: pointer;
+}
+.bay-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.bay-buttons .strike {
+  grid-column: 1 / -1;
+  color: #092222;
+  background: var(--foam);
+  border-color: var(--foam);
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 10px;
+}
+.bay-buttons button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.bay-controls p {
+  color: #d5ceeb;
+  font-size: 11px;
+  min-height: 4.5em;
+}
+.bay-credit {
+  grid-column: 1 / -1;
+  font-size: 11px;
+}
+@media (max-width: 1010px) {
+  .bay-round {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bay-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+  }
+  .bay-tuning {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    align-content: space-between;
+  }
+  .bay-profile {
+    grid-column: 2;
+  }
+  .bay-controls p {
+    min-height: 0;
+  }
+}
+@media (max-width: 840px) {
+  .golf-holes {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .bay-controls {
+    display: flex;
+    padding: 10px;
+    gap: 8px;
+  }
+  .bay-controls p {
+    padding-right: 42px;
+  }
+  .bay-profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bay-profile div {
+    flex: 1;
+    font-size: 9px;
+    gap: 2px;
+  }
+  .bay-profile svg {
+    width: 33%;
+    height: 24px;
+    margin: 0;
+  }
+  .bay-tuning {
+    gap: 6px;
+  }
+  .bay-tuning label {
+    gap: 0;
+  }
+  .bay-buttons {
+    grid-template-columns: 1.3fr 1fr 1.2fr;
+  }
+  .bay-buttons .strike {
+    grid-column: auto;
+    font-size: 12px;
+  }
+  .bay-buttons button {
+    padding: 8px 1px;
+    font-size: 10px;
+  }
+  .golf-holes > div {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .golf-holes b {
+    display: none;
+  }
+  .golf-holes button {
+    font-size: clamp(9px, 2.35vw, 11px);
+    padding: 9px 0;
+    letter-spacing: -0.04em;
+  }
+  .bay-round {
+    gap: 9px;
+    margin-top: 10px;
+  }
+  .golf-header {
+    padding-bottom: 10px;
+  }
+  .bay-stats div {
+    font-size: 9px;
+    letter-spacing: 0;
+    padding: 6px 0;
+  }
+  .bay-stats b {
+    font-size: 12px;
+  }
+  .bay-credit {
+    font-size: 10px;
+    gap: 4px;
+  }
+}

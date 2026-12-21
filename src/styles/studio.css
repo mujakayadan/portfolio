@@ -280,12 +280,12 @@ html {
     max-width: 96ch;
   }
 }
-/* Leave the activity ticker and timeline controls clear of the floating call button. */
+/* Keep the portfolio and game controls clear of the floating call button. */
 @media (min-width: 640px) and (max-width: 1940px) {
-  [data-page="portfolio"] .assistant-dock > .call-launcher {
+  :is([data-page="portfolio"], [data-page="arcade"]) .assistant-dock > .call-launcher {
     padding-inline: 7px;
   }
-  [data-page="portfolio"] .call-launcher > .call-label {
+  :is([data-page="portfolio"], [data-page="arcade"]) .call-launcher > .call-label {
     display: none;
   }
 }
