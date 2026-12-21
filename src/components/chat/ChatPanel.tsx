@@ -1,9 +1,10 @@
-import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import type { ActivitySite } from "../../services/activityLogger";
 import { CallWaveform } from "./CallWaveform";
+import { Icon } from "./Icon";
 import type { ChatMessage } from "./types";
-import { prompts } from "./types";
+import "../../styles/console.css";
 import { useSpeechInput } from "./useSpeechInput";
 
 const ALLOWED_PROTOCOLS = new Set(["https:", "http:", "mailto:"]);
@@ -45,6 +46,8 @@ const MARKDOWN_COMPONENTS: Components = {
 };
 
 interface ChatPanelProps {
+  left: boolean;
+  onDock: () => void;
   site: ActivitySite;
   animate: boolean;
   messages: ChatMessage[];
@@ -56,7 +59,55 @@ interface ChatPanelProps {
   onHangUp: () => void;
 }
 
+const shortcuts = [
+  {
+    name: "/work",
+    label: "Experience and outcomes",
+    prompt: "Where has Muja worked and what measurable results did he deliver?",
+  },
+  {
+    name: "/projects",
+    label: "Explore the builds",
+    prompt: "Which of Muja’s projects are worth exploring? Include links and technical tradeoffs.",
+  },
+  {
+    name: "/research",
+    label: "Papers and experiments",
+    prompt: "What has Muja published? Walk me through one experiment and its results.",
+  },
+  { name: "/fit", label: "Match a role", prompt: "How does Muja’s experience fit this role? " },
+  { name: "/life", label: "Beyond work", prompt: "What does Muja enjoy outside of work?" },
+  { name: "/video", label: "Join video call", prompt: "" },
+];
+
+function CopyReply({ text }: { text: string }) {
+  const [status, setStatus] = useState("Copy reply");
+  return (
+    <button
+      type="button"
+      aria-label={status}
+      title={status}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setStatus("Copied");
+        } catch {
+          setStatus("Copy failed");
+        }
+      }}
+    >
+      {status === "Copy failed" ? (
+        "Select text to copy"
+      ) : (
+        <Icon name={status === "Copied" ? "check" : "copy"} />
+      )}
+    </button>
+  );
+}
+
 export function ChatPanel({
+  left,
+  onDock,
   site,
   animate,
   messages,
@@ -67,215 +118,245 @@ export function ChatPanel({
   onReplayGreeting,
   onHangUp,
 }: ChatPanelProps) {
-  const isBlog = site === "blog";
-  const endRef = useRef<HTMLDivElement | null>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef(input);
+  const draft = useRef("");
+  const [item, setItem] = useState(0);
+  const [back, setBack] = useState(0);
+  const palette = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  const previous = messages.filter((m) => m.role === "user").reverse();
+  const commands = input.startsWith("/") && !input.includes(" ");
+  const options = commands ? shortcuts.filter((c) => c.name.startsWith(input.toLowerCase())) : [];
+  const active = options[item] ?? options[0];
+  useEffect(() => {
+    if (active)
+      palette.current
+        ?.querySelector<HTMLElement>("[data-active=true]")
+        ?.scrollIntoView?.({ block: "nearest" });
+  }, [active]);
 
   useEffect(() => {
     inputRef.current = input;
+    if (field.current) {
+      const pinned =
+        log.current &&
+        log.current.scrollHeight - log.current.clientHeight - log.current.scrollTop < 10;
+      field.current.style.height = "auto";
+      field.current.style.height = `${Math.min(115, field.current.scrollHeight)}px`;
+      if (pinned && log.current) log.current.scrollTop = log.current.scrollHeight;
+    }
   }, [input]);
-
   const handleTranscript = useCallback(
-    (transcript: string) => {
+    (text: string) => {
       const current = inputRef.current.trim();
-      onInputChange(current ? `${current} ${transcript}` : transcript);
+      onInputChange([current, text].filter(Boolean).join(" "));
     },
     [onInputChange],
   );
-
   const speech = useSpeechInput(handleTranscript);
 
   useEffect(() => {
-    if (messages.length > 0 || isLoading) {
-      endRef.current?.scrollIntoView({ behavior: animate ? "smooth" : "auto" });
-    }
-  }, [messages.length, isLoading, animate]);
+    field.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    if (log.current && (messages.length || isLoading))
+      log.current.scrollTop = log.current.scrollHeight;
+  }, [messages.length, isLoading]);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (speech.isListening) {
-      speech.stopListening();
+  const change = (next: string) => {
+    setBack(0);
+    setItem(0);
+    onInputChange(next);
+  };
+  const choose = (command: (typeof shortcuts)[number]) => {
+    draft.current = "";
+    change(command.prompt);
+    if (command.name === "/video") onReplayGreeting();
+    else field.current?.focus({ preventScroll: true });
+  };
+  const submit = () => {
+    if (isLoading || !input.trim()) return;
+    if (speech.isListening) speech.stopListening();
+    if (commands) {
+      if (active) choose(active);
+      return;
     }
+    setBack(0);
     onSubmit();
+    field.current?.focus({ preventScroll: true });
   };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      if (speech.isListening) {
-        speech.stopListening();
-      }
-      onSubmit();
+  const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (commands && e.key === "Escape") {
+      e.preventDefault();
+      change(draft.current);
+      draft.current = "";
+      return;
+    }
+    if ((e.key === "Enter" && !e.shiftKey) || (e.key === "Tab" && !e.shiftKey && active)) {
+      e.preventDefault();
+      submit();
+      return;
+    }
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    const delta = e.key === "ArrowUp" ? -1 : 1;
+    if (options.length) {
+      e.preventDefault();
+      setItem((item + delta + options.length) % options.length);
+    } else if ((!input || back) && previous.length) {
+      e.preventDefault();
+      const index = Math.min(previous.length, Math.max(0, back - delta));
+      setBack(index);
+      onInputChange(previous[index - 1]?.content ?? "");
     }
   };
-
   return (
     <section
+      className="console-panel muja-panel-enter"
+      data-wide={wide}
       aria-label="AI Assistant Chat"
-      className={`muja-panel-enter mb-3 flex h-[500px] w-[min(92vw,390px)] flex-col overflow-hidden rounded-2xl border shadow-2xl ${
-        isBlog
-          ? "bg-white border-[#E5E3DC]"
-          : "bg-[#0B1120] border-[#00E5FF]/35 shadow-[0_0_40px_rgba(0,229,255,0.14)]"
-      }`}
     >
-      <header
-        className={`flex items-center justify-between gap-2 px-4 py-3 ${
-          isBlog
-            ? "bg-[#141413] text-[#FAF9F6]"
-            : "bg-[#070B14] border-b border-slate-800 text-slate-100"
-        }`}
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <CallWaveform active={isLoading || speech.isListening} animate={animate} site={site} />
-          <div className="min-w-0">
-            <p className="truncate font-mono text-xs font-semibold text-white">muja.agent</p>
-            <p className={`text-[10px] ${isBlog ? "text-[#FAF9F6]/70" : "text-slate-400"}`}>
-              {isLoading ? "Reading profile…" : speech.isListening ? "Listening…" : "Line open"}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onReplayGreeting}
-            aria-label="Join video call"
-            title="Join video call"
-            className="rounded-lg border border-white/15 px-2 py-1 text-[10px] font-mono text-white/80 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
-          >
-            Video
-          </button>
-          <button
-            type="button"
-            onClick={onHangUp}
-            aria-label="Hang up"
-            className="rounded-lg border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 font-mono text-[10px] font-semibold text-rose-200 transition-colors hover:bg-rose-500/25 cursor-pointer"
-          >
-            Hang Up
-          </button>
-        </div>
+      <header>
+        <Icon name="terminal" />
+        <strong>muja.agent</strong>
+        <button
+          type="button"
+          onClick={onReplayGreeting}
+          title="Join video call"
+          aria-label="Join video call"
+        >
+          <Icon name="video" />
+          Video
+        </button>
+        <button
+          type="button"
+          className="dock-switch"
+          onClick={onDock}
+          aria-label={left ? "Move right" : "Move left"}
+          title={left ? "Move right" : "Move left"}
+        >
+          <Icon name="dock" />
+        </button>
+        <button
+          type="button"
+          className="console-resize"
+          onClick={() => setWide(!wide)}
+          aria-label={wide ? "Restore console" : "Expand console"}
+          title={wide ? "Restore console" : "Expand console"}
+        >
+          <Icon name={wide ? "min" : "max"} />
+        </button>
+        <button type="button" title="Close chat" aria-label="Hang up" onClick={onHangUp}>
+          <Icon name="close" />
+        </button>
       </header>
-
-      <div
-        className={`flex-1 space-y-3 overflow-y-auto p-4 ${
-          isBlog ? "bg-[#FAF9F6]" : "bg-[#070B14]/70"
-        }`}
-      >
+      <div className="workspace">
+        <span>~/muja</span> / {site === "blog" ? "research" : "portfolio"}
+        <span>YARBA profile</span>
+      </div>
+      <div className="console-log" role="log" aria-label="Conversation" ref={log}>
         {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-          >
-            <div
-              className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
-                msg.role === "user"
-                  ? isBlog
-                    ? "bg-[#141413] text-[#FAF9F6]"
-                    : "bg-[#00E5FF] text-[#070B14] font-medium"
-                  : msg.isError
-                    ? isBlog
-                      ? "bg-rose-50 border border-rose-200 text-rose-900"
-                      : "bg-rose-950/60 border border-rose-500/40 text-rose-200"
-                    : isBlog
-                      ? "bg-white border border-[#E5E3DC] text-[#141413]"
-                      : "bg-[#0E172B] border border-slate-700/80 text-slate-100"
-              }`}
-            >
+          <div key={msg.id} className="turn" data-role={msg.isError ? "error" : msg.role}>
+            <div className="byline">
+              <b>{msg.role === "user" ? "› you" : msg.isError ? "! error" : "◆ muja.agent"}</b>
+              {msg.role === "assistant" && !msg.isError && msg.id !== "initial-greeting" && (
+                <CopyReply text={msg.content} />
+              )}
+            </div>
+            {msg.role === "user" ? (
+              <p className="user-text">{msg.content}</p>
+            ) : (
               <ReactMarkdown urlTransform={sanitizeMarkdownUrl} components={MARKDOWN_COMPONENTS}>
                 {msg.content}
               </ReactMarkdown>
-            </div>
+            )}
           </div>
         ))}
-        {messages.length === 1 && (
-          <div className="flex flex-wrap gap-2">
-            {prompts.map(([label, prompt]) => (
-              <button
-                key={label}
-                type="button"
-                className="border border-current/25 rounded-md px-2 py-1 cursor-pointer text-xs"
-                onClick={() => onInputChange(prompt)}
-              >
-                {label}
+        {messages.length === 1 && !input && (
+          <div className="shortcuts">
+            {shortcuts.slice(0, 5).map((c) => (
+              <button key={c.name} type="button" onClick={() => choose(c)}>
+                <code>{c.name}</code>
+                {c.label}
+                <span>↵</span>
               </button>
             ))}
           </div>
         )}
         {isLoading && (
-          <div role="status" aria-label="Reading YARBA profile" className="font-mono text-xs">
-            Checking Muja’s YARBA profile…
+          <div role="status" aria-label="Reading YARBA profile" className="reading">
+            <CallWaveform active animate={animate} site={site} />
+            Reading Muja’s YARBA profile…
           </div>
         )}
-        <div ref={endRef} />
       </div>
-
+      {commands && (
+        <div className="shortcuts palette" ref={palette}>
+          {options.map((c) => (
+            <button key={c.name} type="button" data-active={active === c} onClick={() => choose(c)}>
+              <code>{c.name}</code>
+              {c.label}
+              <span>↵</span>
+            </button>
+          ))}
+          {!active && <p>No command found. Press Esc to cancel.</p>}
+        </div>
+      )}
       <form
-        onSubmit={handleSubmit}
-        className={`border-t p-3 ${
-          isBlog ? "bg-white border-[#E5E3DC]" : "bg-[#0B1120] border-slate-800"
-        }`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
       >
-        {speech.error && (
-          <p role="alert" className="mb-1.5 text-[11px] text-rose-500">
-            {speech.error}
-          </p>
-        )}
-        <div className="flex items-end gap-2">
+        {speech.error && <p role="alert">{speech.error}</p>}
+        <div className="prompt-line">
+          <b aria-hidden="true">›</b>
           <textarea
+            ref={field}
             value={input}
-            onChange={(event) => onInputChange(event.target.value)}
-            onKeyDown={handleKeyDown}
+            onKeyDown={keyDown}
+            onChange={(e) => change(e.target.value)}
             rows={1}
-            placeholder="Ask about Muja…"
             aria-label="Chat message"
-            className={`flex-1 resize-none rounded-lg border px-3 py-2 text-sm focus:outline-none ${
-              isBlog
-                ? "border-[#E5E3DC] bg-white text-[#141413] placeholder:text-[#5C5C58]/70 focus:border-[#1D4ED8]"
-                : "border-slate-700 bg-[#070B14] text-slate-100 placeholder:text-slate-500 focus:border-[#00E5FF]"
-            }`}
+            placeholder={speech.isListening ? "Listening…" : "Ask Muja…"}
           />
-
           {speech.isSupported && (
             <button
               type="button"
+              title="Voice input"
               onClick={speech.toggleListening}
-              aria-label={speech.isListening ? "Stop voice input" : "Push to talk"}
               aria-pressed={speech.isListening}
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-                speech.isListening
-                  ? "border-rose-500 bg-rose-500/20 text-rose-300"
-                  : isBlog
-                    ? "border-[#E5E3DC] bg-[#FAF9F6] text-[#141413] hover:border-[#1D4ED8]"
-                    : "border-slate-700 bg-[#070B14] text-[#00E5FF] hover:border-[#00E5FF]"
-              }`}
+              aria-label={speech.isListening ? "Stop voice input" : "Push to talk"}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="h-4 w-4"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z"
-                />
-              </svg>
+              <Icon name={speech.isListening ? "stop" : "mic"} />
             </button>
           )}
-
           <button
             type="submit"
-            disabled={isLoading || !input.trim()}
-            className={`h-9 rounded-lg px-3.5 text-xs font-semibold transition-colors disabled:opacity-40 cursor-pointer ${
-              isBlog
-                ? "bg-[#1D4ED8] text-white hover:bg-[#1E40AF]"
-                : "bg-[#00E5FF] text-[#070B14] hover:bg-[#38EDFF]"
-            }`}
+            disabled={!input.trim() || isLoading || (commands && !active)}
+            aria-label="Send"
           >
-            Send
+            <Icon name="send" />
+          </button>
+        </div>
+        <div className="console-hints">
+          {commands ? "↑↓ select · Enter choose · Esc cancel" : "Enter send · Shift+Enter newline"}
+          <button
+            type="button"
+            onClick={() => {
+              if (commands) {
+                change(draft.current);
+                draft.current = "";
+              } else {
+                draft.current = input;
+                change("/");
+              }
+              field.current?.focus({ preventScroll: true });
+            }}
+          >
+            {commands ? "Esc" : "/ commands"}
           </button>
         </div>
       </form>

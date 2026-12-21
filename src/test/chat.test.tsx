@@ -43,6 +43,39 @@ describe("SharedChat call-bot", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("opens the console without playing audio and stages commands without sending", () => {
+    render(<SharedChat />);
+    fireEvent.click(screen.getByRole("button", { name: /Talk to muja/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
+    const input = screen.getByLabelText("Chat message");
+    fireEvent.change(input, { target: { value: "/" } });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect((input as HTMLTextAreaElement).value).toContain("projects");
+    fireEvent.click(screen.getByRole("button", { name: "/ commands" }));
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect((input as HTMLTextAreaElement).value).toContain("projects");
+    expect(fetch).not.toHaveBeenCalled();
+    expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+  });
+
+  it("moves and minimizes the call and carries typed questions to the console", async () => {
+    render(<SharedChat />);
+    fireEvent.click(screen.getByRole("button", { name: /Talk to muja/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Answer call" }));
+    await screen.findByText("AI introduction");
+    fireEvent.click(screen.getByRole("button", { name: "Move left" }));
+    fireEvent.click(screen.getByRole("button", { name: "Minimize" }));
+    expect(screen.queryByRole("button", { name: "Type" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand" }));
+    fireEvent.click(screen.getByRole("button", { name: "Type" }));
+    fireEvent.change(screen.getByLabelText("Video call question"), {
+      target: { value: "Walk through your research" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
+    expect(screen.getByLabelText("Chat message")).toHaveValue("Walk through your research");
+    expect(screen.getByRole("button", { name: "Move right" })).toBeVisible();
+  });
   it("walks the full idle -> ringing -> connected -> chat -> idle state machine", async () => {
     render(<SharedChat site="portfolio" />);
 

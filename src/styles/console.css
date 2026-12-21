@@ -1,0 +1,249 @@
+.assistant-dock .console-panel {
+  width: 438px;
+  height: min(540px, 100dvh);
+  display: flex;
+  flex-direction: column;
+  font:
+    13px / 1.6 "JetBrains Mono",
+    monospace;
+  color: #dce5ee;
+  background: #0c1017;
+  border-color: #394653;
+  border-radius: 15px;
+}
+.console-panel[data-wide="true"] {
+  width: 690px;
+  height: min(780px, 90dvh);
+}
+.console-panel :is(header, button, .workspace, .byline, .reading, .prompt-line, .console-hints) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.console-panel header {
+  padding: 9px 12px;
+  background: #181e28;
+  border-bottom: 1px solid #29323e;
+}
+.console-panel header > svg,
+.console-panel .byline,
+.prompt-line b,
+.console-panel .reading {
+  color: #71efd8;
+}
+.console-panel header strong {
+  margin-right: auto;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: -0.035em;
+}
+.console-panel button {
+  justify-content: center;
+  min-height: 31px;
+  min-width: 29px;
+  border-radius: 6px;
+  color: #acbacb;
+  font-size: 12px;
+}
+.console-panel button svg {
+  width: 17px;
+  height: 17px;
+}
+.console-panel button:enabled:hover {
+  background: #293444;
+  color: white;
+}
+.console-panel header button:first-of-type {
+  padding: 2px 8px;
+  background: #26333d;
+  color: #adf3e6;
+}
+.workspace {
+  font-size: 11px;
+  padding: 8px 16px;
+  background: #101720;
+  border-bottom: 1px solid #202b39;
+  color: #8e9fb6;
+}
+.workspace span:first-child {
+  color: #a7c5ff;
+}
+.workspace span:last-child {
+  margin-left: auto;
+  color: #bcc8d6;
+}
+.console-log {
+  flex: 1;
+  min-height: 48px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: #34455b transparent;
+}
+.turn {
+  overflow-wrap: anywhere;
+}
+.turn + .turn,
+.turn + .reading {
+  margin-top: 16px;
+}
+.byline {
+  font-size: 12px;
+  min-height: 24px;
+  margin-bottom: 4px;
+  justify-content: space-between;
+}
+.byline b {
+  font-weight: 500;
+}
+.byline button {
+  min-height: 24px;
+}
+.turn[data-role="user"] {
+  border-left: 2px solid #a98def;
+  background: #aca0ff0a;
+  padding: 7px 12px 10px;
+}
+.turn[data-role="user"] .byline {
+  color: #c9b5fc;
+}
+.turn[data-role="error"],
+.turn[data-role="error"] .byline,
+.console-panel [role="alert"] {
+  color: #ffafaf;
+}
+.user-text {
+  white-space: pre-wrap;
+}
+.turn :is(p, ul, ol, pre, blockquote) + * {
+  margin-top: 10px;
+}
+.turn ul,
+.turn ol {
+  padding-left: 20px;
+  list-style: disc;
+}
+.turn ol {
+  list-style: decimal;
+}
+.turn a,
+.turn code {
+  color: #8bcfff;
+}
+.turn pre {
+  overflow: auto;
+  padding: 10px;
+  background: #080a10;
+  border: 1px solid #27313d;
+  border-radius: 6px;
+}
+.turn :is(h1, h2, h3, h4) {
+  font-weight: 700;
+  color: #fff;
+}
+.shortcuts {
+  margin: 16px 0 0;
+}
+.shortcuts button {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 6px 8px;
+}
+.shortcuts button code {
+  font: inherit;
+  color: #88d9ff;
+  width: 76px;
+  flex-shrink: 0;
+}
+.shortcuts button span {
+  margin-left: auto;
+  color: #677c94;
+}
+.palette {
+  margin: 0;
+  padding: 6px 12px;
+  background: #121a25;
+  overflow: auto;
+  max-height: 40dvh;
+}
+.palette [data-active="true"] {
+  background: #233748;
+  color: #fff;
+}
+.console-panel form {
+  margin: 10px 12px 12px;
+  padding: 9px 10px 4px;
+  background: #151d28;
+  border: 1px solid #37475d;
+  border-radius: 10px;
+}
+.console-panel form:focus-within {
+  border-color: #5cb8ae;
+}
+.prompt-line {
+  align-items: flex-end;
+}
+.prompt-line b {
+  font-size: 22px;
+  font-weight: 400;
+}
+.prompt-line textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  resize: none;
+  outline: none;
+  max-height: 18dvh;
+  scrollbar-width: thin;
+}
+.prompt-line textarea::placeholder {
+  color: #96a8bc;
+}
+.prompt-line button[type="submit"] {
+  background: #75f1dc;
+  color: #08141c;
+}
+.prompt-line [aria-pressed="true"] {
+  color: #ff868a;
+}
+.console-hints {
+  font-size: 10px;
+  color: #9eafc4;
+  justify-content: space-between;
+  margin-top: 5px;
+}
+.console-hints button {
+  font-size: 11px;
+  color: #99e6df;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+@media (max-width: 510px) {
+  .console-panel button.console-resize {
+    display: none;
+  }
+  .console-panel header {
+    gap: 4px;
+  }
+  .console-panel header strong {
+    font-size: 13px;
+  }
+  .console-log {
+    padding: 12px;
+  }
+  .shortcuts button {
+    font-size: 11px;
+  }
+  .prompt-line textarea {
+    font-size: 16px;
+  }
+  .console-hints {
+    font-size: 9px;
+  }
+  .console-panel form {
+    margin: 6px;
+  }
+}

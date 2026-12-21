@@ -9,6 +9,7 @@ import {
 } from "../lib/chronology";
 import { safeHttpUrl } from "../lib/portfolioFacts";
 import type { YarbaPortfolioContent } from "../types/yarba";
+import { PointList } from "./PointList";
 import { ProjectLab } from "./ProjectLab";
 import { Scene } from "./Scene";
 import { highlights, Project } from "./sections/ProjectsSection";
@@ -45,13 +46,7 @@ function Moment({ r, data }: { r: RecordItem; data: YarbaPortfolioContent }) {
         <details>
           <summary>{heading}</summary>
           <div className="moment-body">
-            {r.notes && (
-              <ul>
-                {r.notes.map((note) => (
-                  <li key={note}>{note}</li>
-                ))}
-              </ul>
-            )}
+            {r.notes && <PointList points={r.notes} />}
             {r.project && <Project project={r.project} />}
             {lab && (
               <button className="try-demo" type="button" onClick={() => setDemo(!demo)}>

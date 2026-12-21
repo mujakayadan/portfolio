@@ -1,177 +1,362 @@
-.video-call {
-  width: min(408px, calc(100vw - 40px));
-  max-height: calc(100dvh - 40px);
+.assistant-dock {
+  --edge: clamp(10px, 2vw, 20px);
+  position: fixed;
+  z-index: 50;
+  right: var(--edge);
+  bottom: calc(var(--keyboard, 0px) + max(var(--edge), env(safe-area-inset-bottom)));
+  color: #f8faff;
+}
+.assistant-dock[data-left="true"] {
+  right: auto;
+  left: var(--edge);
+}
+.assistant-dock > section {
+  max-width: calc(100vw - 2 * var(--edge));
+  max-height: calc(var(--visible-height, 100dvh) - 2 * var(--edge) - env(safe-area-inset-bottom));
   overflow: auto;
   overscroll-behavior: contain;
-  background: #10151e;
-  color: #f5f7fa;
-  border: 1px solid #ffffff2a;
-  border-radius: 22px;
-  box-shadow: 0 24px 100px #0009;
+  border: 1px solid #ffffff32;
+  box-shadow:
+    0 12px 50px #0007,
+    0 2px 10px #0004;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+}
+.assistant-dock button {
+  cursor: pointer;
+}
+.assistant-dock button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.assistant-dock button:focus-visible {
+  outline: 2px solid #9dfafa;
+  outline-offset: 2px;
+}
+.incoming,
+.video-call {
+  position: relative;
+  isolation: isolate;
+  background: #13161a;
+  border-radius: 30px;
   font:
-    14px / 1.5 Inter,
+    14px / 1.45 Inter,
     sans-serif;
+  width: 358px;
+}
+.incoming {
+  width: 318px;
+  padding: 34px 16px 18px;
+  text-align: center;
+}
+.incoming:before,
+.video-call:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background:
+    linear-gradient(#0006, #0a1019ef),
+    url(/persona/studio.webp) center / cover;
+  filter: blur(26px);
+}
+.caller-photo {
+  position: relative;
+  width: 98px;
+  margin: 0 auto 20px;
+}
+.caller-photo img,
+.caller-photo span {
+  border: 1px solid #ffffff63;
+  border-radius: 50%;
+}
+.caller-photo span {
+  position: absolute;
+  inset: 0;
+}
+.caller h2 {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.caller p {
+  font-size: 14px;
+  color: #dae1eb;
+  margin: 2px 0 30px;
 }
 .camera {
-  position: relative;
-  height: min(38dvh, 330px);
-  min-height: 175px;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
-  background: #161b23;
+  z-index: -2;
 }
 .camera canvas {
+  display: block;
   width: 100%;
-  height: 100%;
+  height: min(78%, 390px);
+  margin-top: 24px;
   object-fit: cover;
-  object-position: 50% 28%;
-  background: url(/persona/studio.webp) center 28% / cover;
+  object-position: 50% 29%;
+  background: url(/persona/studio.webp) center 29% / cover;
+  mask-image: linear-gradient(transparent, #000 9%, #000 78%, transparent);
 }
-.camera-header {
-  position: absolute;
-  inset: 0 0 auto;
+.camera-header,
+.voice-line,
+.voice-line [role="status"],
+.handset,
+.call-body form,
+.call-tours {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px;
-  background: linear-gradient(#0008, transparent);
 }
-.video-call button {
-  padding: 8px 12px;
-  border-radius: 20px;
-  cursor: pointer;
-  background: #ffffff12;
-  font-size: 13px;
-  white-space: nowrap;
+.camera-header {
+  padding: 12px 14px;
+  text-align: center;
+  background: linear-gradient(#090c12ab, transparent);
 }
-.camera-header span,
-.camera-status {
-  border-radius: 16px;
-  background: #080b10bb;
-  padding: 6px 11px;
-  font-size: 12px;
+.camera-header strong {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
-.camera-status {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  color: #72f4e2;
+.camera-header time {
+  display: block;
   font:
-    12px "JetBrains Mono",
+    500 11px / 1.5 "JetBrains Mono",
     monospace;
+  color: #f4f8ff;
+  font-variant-numeric: tabular-nums;
 }
-.camera-header button {
-  background: #080b10bb;
+.camera-header time:before {
+  content: "";
+  display: inline-block;
+  margin-right: 5px;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: #52efa7;
 }
-.camera-header .end-call,
-.video-call .talk[aria-pressed="true"] {
-  background: #ba2947;
+.camera-header button,
+.voice-line button,
+.handset span,
+.call-body form button {
+  display: grid;
+  place-items: center;
+  background: #252a30a6;
+  border: 1px solid #ffffff24;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  backdrop-filter: blur(12px);
   color: white;
 }
+.camera-header svg {
+  width: 18px;
+}
+.video-call {
+  display: flex;
+  flex-direction: column;
+  min-height: min(
+    var(--call-height, 536px),
+    calc(var(--visible-height, 100dvh) - 2 * var(--edge) - env(safe-area-inset-bottom))
+  );
+}
 .call-body {
-  padding: 15px;
+  margin-top: auto;
+  padding: 48px 16px 14px;
+  background: linear-gradient(transparent, #0b1018b3 19%, #0c121be8 46%, #0b1019 90%);
+}
+.voice-line {
+  margin-bottom: 5px;
+}
+.voice-line [role="status"] {
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: white;
+  text-shadow: 0 1px 4px black;
+}
+.voice-line [role="status"] > div {
+  gap: 2px;
+}
+.voice-line [role="status"] > div span {
+  width: 2px;
+  background: #74f1d7;
+}
+.voice-line button {
+  background: #10151aa8;
+  width: 32px;
+  height: 32px;
+}
+.voice-line svg {
+  width: 16px;
 }
 .captions {
-  min-height: 60px;
-  max-height: min(17dvh, 155px);
   overflow: auto;
   overflow-wrap: anywhere;
+  max-height: min(18dvh, 105px);
+  scrollbar-width: thin;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-shadow: 0 1px 4px #0007;
 }
 .captions small {
-  color: #81eade;
   display: block;
+  color: #95e6de;
   margin-bottom: 4px;
 }
 .call-error {
-  color: #ffcf94;
-  font-size: 13px;
-}
-.call-actions,
-.call-tours,
-.call-body form {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  flex-wrap: wrap;
-}
-.call-actions,
-.call-tours {
-  justify-content: space-between;
-}
-.call-body form {
-  border: 1px solid #ffffff2a;
-  border-radius: 12px;
-  padding: 5px 6px 5px 12px;
-  background: #070a10;
-}
-.call-body input {
-  min-width: 0;
-  flex: 1;
-  font-size: 15px;
-}
-.call-body :where(form) button,
-.call-actions .talk {
-  background: #65eee1;
-  color: #09141b;
-  font-weight: 600;
-}
-.call-tours button {
-  padding: 4px;
-  background: transparent;
+  color: #ffdba5;
   font-size: 12px;
-  color: #9de7e5;
+  margin-top: 5px;
 }
-.video-call.compact {
-  width: min(246px, calc(100vw - 40px));
+.handset {
+  margin: 17px -5px 13px;
+  gap: 2px;
 }
-.compact .camera {
-  height: 180px;
-}
-.compact .camera-header {
-  padding: 7px;
-  gap: 5px;
-}
-.compact .camera-header span,
-.compact .camera-header button {
+.handset button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
   font-size: 11px;
-  padding: 6px;
+  font-weight: 500;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
 }
-.compact .call-body {
-  display: none;
+.handset span {
+  width: clamp(42px, 13vw, 49px);
+  height: clamp(42px, 13vw, 49px);
+  background: #ffffff20;
 }
-
-.video-call button:hover {
-  color: white;
-  background: #ffffff26;
+.incoming .handset span {
+  width: 54px;
+  height: 54px;
 }
-.video-call button:disabled {
-  opacity: 0.5;
-  cursor: default;
+.handset .hang,
+.camera-header .hang {
+  background: #ee3748;
 }
-.call-body form button:hover,
-.call-actions .talk:hover {
-  background: #bcfff8;
-  color: #080b10;
+.handset .accept {
+  background: #18bc71;
+}
+.handset .talk {
+  background: #65eed8;
+  color: #0b2526;
+}
+.handset button[aria-expanded="true"] span,
+.handset button[aria-pressed="true"] span:not(.hang) {
+  background: white;
+  color: #111826;
+}
+.handset button:enabled:hover span,
+.camera-header button:hover,
+.voice-line button:hover {
+  filter: brightness(1.28);
 }
 .call-note {
+  color: #bdc6d0;
   font-size: 11px;
-  color: #a5b4c6;
-  margin-top: 10px;
+  text-align: center;
+  line-height: 1.4;
+  text-wrap: balance;
 }
-@media (max-width: 410px) {
-  .camera-header button,
-  .camera-header span {
-    font-size: 11px;
-    padding: 6px 8px;
+.call-body form {
+  padding: 4px 5px 4px 12px;
+  background: #ffffff12;
+  border: 1px solid #ffffff3b;
+  border-radius: 22px;
+  margin-top: 12px;
+}
+.call-body input {
+  font-size: 16px;
+  flex: 1;
+  min-width: 0;
+}
+.call-body form button {
+  background: #67eedb;
+  color: #0e1824;
+  width: 32px;
+  height: 32px;
+}
+.call-body form svg {
+  width: 18px;
+}
+.call-tours button {
+  font-size: 12px;
+  color: #8affea;
+  padding: 8px 3px;
+}
+.video-call.compact {
+  width: 220px;
+  min-height: 0;
+  height: 194px;
+  border-radius: 20px;
+}
+.compact .camera canvas {
+  height: 100%;
+  margin: 0;
+  mask-image: none;
+}
+.compact .camera-header {
+  padding: 8px;
+  gap: 6px;
+  background: linear-gradient(#101318bf, transparent);
+}
+.compact .camera-header div {
+  flex: 1;
+}
+.compact .camera-header strong {
+  font-size: 11px;
+}
+.compact .camera-header .dock-switch {
+  display: none;
+}
+@media (max-width: 450px) {
+  .assistant-dock button.dock-switch {
+    display: none;
   }
-  .call-actions button {
-    padding: 8px;
-    font-size: 12px;
+  .camera-header {
+    justify-content: start;
+    gap: 12px;
+    text-align: left;
   }
+  .compact .camera-header {
+    text-align: center;
+  }
+}
+.video-call[data-typing="true"] {
+  --call-height: 620px;
+}
+.call-body form:focus-within {
+  border-color: #75eeda;
+}
+.call-body input:focus {
+  outline: none;
+}
+.assistant-dock[data-short] .palette {
+  max-height: min(35dvh, 96px);
+}
+.assistant-dock[data-short] :is(.call-tours, .workspace) {
+  display: none;
+}
+.assistant-dock[data-short] .call-body {
+  padding-top: 8px;
+}
+.assistant-dock[data-short] .captions {
+  max-height: 44px;
+}
+.assistant-dock[data-short] .video-call:not(.compact) .camera {
+  opacity: 0.4;
+}
+@media (max-height: 500px) {
   .call-body {
-    padding: 11px;
+    padding-top: 10px;
   }
-  .call-tours button {
-    font-size: 11px;
+  .video-call:not(.compact) .camera {
+    opacity: 0.45;
   }
 }

@@ -5,6 +5,7 @@ import { trackActivity } from "../../services/activityLogger";
 import type { GithubRepo } from "../../types/github";
 import type { YarbaProject } from "../../types/yarba";
 import type { Tour } from "../chat/types";
+import { PointList } from "../PointList";
 import { ProjectLab } from "../ProjectLab";
 
 interface ProjectsSectionProps {
@@ -35,11 +36,7 @@ export function Project({ project }: { project: YarbaProject }) {
   const href = safeHttpUrl(project.link);
   return (
     <>
-      <ul>
-        {project.bullet_points.map((point) => (
-          <li key={point}>{point}</li>
-        ))}
-      </ul>
+      <PointList points={project.bullet_points} />
       <button
         className="ask-context"
         type="button"

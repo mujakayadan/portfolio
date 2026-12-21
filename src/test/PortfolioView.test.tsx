@@ -99,6 +99,24 @@ const sampleRepos: GithubRepo[] = [
 
 describe("PortfolioView", () => {
   beforeEach(() => history.replaceState(null, "", "/"));
+  it("reveals long bullet lists three at a time in the timeline and sections", () => {
+    const responsibilities = Array.from({ length: 8 }, (_, i) => `Achievement ${i + 1}`);
+    const data = {
+      ...sampleContent,
+      work_experience: [{ ...sampleContent.work_experience[0], responsibilities }],
+    };
+    render(<PortfolioView initialData={data} featuredPapers={[]} paperCount={0} repos={[]} />);
+    fireEvent.click(screen.getByText("Example Robotics"));
+    expect(screen.getAllByText(/^Achievement/)).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: /Show 3 more/ }));
+    expect(screen.getAllByText(/^Achievement/)).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: /Show 2 more/ }));
+    expect(screen.getAllByText(/^Achievement/)).toHaveLength(8);
+    fireEvent.click(screen.getByRole("button", { name: /Show fewer/ }));
+    expect(screen.getAllByText(/^Achievement/)).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Sections" }));
+    expect(screen.getAllByText(/^Achievement/)).toHaveLength(3);
+  });
   it("visits a year and filters the default timeline", () => {
     render(
       <PortfolioView initialData={sampleContent} featuredPapers={[]} paperCount={0} repos={[]} />,

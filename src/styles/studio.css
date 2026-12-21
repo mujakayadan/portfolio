@@ -602,3 +602,29 @@ html {
     transform: rotate(8deg);
   }
 }
+
+.point-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0;
+  font-size: 13px;
+  color: #8fe9dd;
+}
+.point-controls button {
+  padding: 7px 0;
+  font-weight: 500;
+}
+.point-controls button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.point-controls small {
+  color: #aab8c9;
+  font:
+    11px "JetBrains Mono",
+    monospace;
+  letter-spacing: 0;
+  text-transform: none;
+}
