@@ -142,7 +142,7 @@
 .skyline {
   display: block;
   width: 100%;
-  height: clamp(218px, 19vw, 271px);
+  height: clamp(218px, min(21vw, 44vh), 395px);
   cursor: crosshair;
   background: #0b1020;
 }
@@ -392,6 +392,17 @@ html:has(.wall-dialog[open]) {
       opacity: 0.3;
       transform: translateY(4px);
     }
+  }
+}
+@media (min-width: 1500px) {
+  .evidence > .wall .wall-story a > span {
+    font-size: 19px;
+  }
+  .evidence > .wall :is(.districts button, .wall-story em, .ticker) {
+    font-size: 13px;
+  }
+  .evidence > .wall :is(.wall-story small, .ticker time, .ticker b) {
+    font-size: 12px;
   }
 }
 @media (max-width: 1120px) {

@@ -38,7 +38,7 @@
 }
 .navigator {
   display: grid;
-  grid-template-columns: 27% 1fr;
+  grid-template-columns: min(27%, 340px) 1fr;
   border: 1px solid #243243;
   border-radius: 14px;
   background: #0a101b;
@@ -253,6 +253,7 @@
   border-left: 1px solid var(--kind);
 }
 .moment-body ul {
+  max-width: 88ch;
   list-style: disc;
   padding-left: 16px;
   color: #c0ccde;
