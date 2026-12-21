@@ -107,6 +107,14 @@ describe("ArcadeSection", () => {
     expect(screen.queryByRole("tab", { name: /Dossier Quiz/i })).not.toBeInTheDocument();
 
     expect(screen.getByText(/LOSS LANDSCAPE GOLF/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Golden Gate" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("heading", { name: /Twin Peaks.*Baker Beach/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Mount Tam" }));
+    expect(screen.getByRole("heading", { name: /East Peak.*Stinson Beach/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /H1: Saddle/ }));
     expect(screen.getByLabelText("Learning rate")).toBeInTheDocument();
     expect(screen.getByLabelText("Momentum")).toBeInTheDocument();
     expect(screen.getByLabelText("Kick angle")).toBeInTheDocument();
