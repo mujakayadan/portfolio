@@ -156,17 +156,39 @@ describe("portfolio command interpreter", () => {
   });
   it("uses counts from the profile in a bounded replay", () => {
     for (const alternate of [true, false]) {
-      const script = sequence(ctx, alternate);
+      const script = sequence(ctx, alternate, alternate ? 46 : 120);
       const text = script.events.map((e) => e.text).join("");
+      expect(text.includes("cut -c16-")).toBe(alternate);
       expect(text).toContain("2 roles, 2 projects");
       expect(text).toContain("12 papers indexed");
       expect(text).toContain("200 OK");
-      const error = script.events.find((e) => e.text.includes("\x1b[91mHTTP/1.1 404"));
+      const error = script.events.find((e) => e.text.includes("\x1b[91mHTTP/2 502"));
       const admin = script.events.find((e) => e.text.includes("Don't worry, Muja is here."));
       expect(error).toBeDefined();
       expect(admin?.at).toBeGreaterThan(error?.at ?? Infinity);
       expect(admin?.text).toContain("admin@local");
       expect(text.indexOf("admin@local")).toBeLessThan(text.indexOf("ssh muja@edge"));
+      const partition = alternate ? "2c1a930f-02" : "54e2b718-02";
+      const stages = [
+        "ssh muja@edge",
+        "tail -16 vm/ttyS0.log",
+        "Cannot open root device",
+        partition,
+        "\x1b[91mKernel panic",
+        "mount_root_generic",
+        `make restart ROOT=PARTUUID=${partition}`,
+        "qemu-system-x86_64",
+        "VFS: Mounted root",
+        "make -j4 publish",
+        "200 OK",
+      ];
+      let last = -1;
+      for (const stage of stages) {
+        const index = text.indexOf(stage);
+        expect(index, stage).toBeGreaterThan(last);
+        last = index;
+      }
+      expect(text).not.toContain("git revert");
       expect(script.duration).toBeGreaterThan(11500);
       expect(script.duration).toBeLessThan(17500);
     }

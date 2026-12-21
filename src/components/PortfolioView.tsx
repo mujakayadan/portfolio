@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Writing } from "../lib/chronology";
 import { derivePortfolioFacts, safeHttpUrl } from "../lib/portfolioFacts";
 import { trackActivity } from "../services/activityLogger";
 import { fetchPortfolioContent } from "../services/yarbaApi";
-import type { GithubRepo } from "../types/github";
+import type { GithubFeed, GithubRepo } from "../types/github";
 import type { YarbaPortfolioContent } from "../types/yarba";
 import { Evidence } from "./Evidence";
 import {
@@ -24,10 +24,12 @@ export interface PortfolioViewProps {
   writing?: Writing[];
   paperCount: number;
   repos: GithubRepo[];
+  activity?: GithubFeed | null;
 }
 
 export function PortfolioView({
   initialData,
+  activity = null,
   featuredPapers,
   writing = featuredPapers,
   paperCount,
@@ -46,9 +48,10 @@ export function PortfolioView({
   useEffect(() => {
     function follow() {
       const id = location.hash.slice(1);
-      const legacy = /^(experience|job-\d+|projects|live-repos|education|research|sections)$/.test(
-        id,
-      );
+      const legacy =
+        /^(experience|job-\d+|project-\d+|projects|live-repos|education|research|sections)$/.test(
+          id,
+        );
       if (legacy || id === "timeline" || !id) setSections(legacy);
       if (legacy)
         requestAnimationFrame(() =>
@@ -73,12 +76,11 @@ export function PortfolioView({
   const split = name.lastIndexOf(" ");
   const jobs = content?.work_experience ?? [];
   const summary = content?.career_summary?.default_summary;
-  const bio =
-    summary?.includes("production LLM systems") &&
-    jobs.some((job) => job.company.startsWith("Tesla")) &&
-    jobs.some((job) => job.company === "Athene")
-      ? "I build perception models, retrieval systems and the software around them. At Tesla, I trained a 3D detector using labels from a second model. At Athene, I benchmark predictions against business rules over time."
-      : summary;
+  const wall = useRef<(id: string) => void>(null);
+  const driving = projects.findIndex((p) => /NFS Most Wanted Self-Driving/i.test(p.name));
+  const tesla = jobs.findIndex(
+    (j) => j.company.startsWith("Tesla") && j.responsibilities.some((r) => /distillation/i.test(r)),
+  );
   return (
     <div className="studio shell-width">
       <section id="overview">
@@ -98,8 +100,22 @@ export function PortfolioView({
             <span aria-hidden="true">.</span>
           </h1>
           <p className="bio">
-            {bio ||
-              "Explore my engineering projects, research papers, and interactive experiments."}
+            {driving >= 0 && tesla >= 0 ? (
+              <>
+                I built a self-driving car inside{" "}
+                <button type="button" onClick={() => wall.current?.(`project-${driving}`)}>
+                  Need for Speed
+                </button>
+                . Then I went to{" "}
+                <button type="button" onClick={() => wall.current?.(`job-${tesla}`)}>
+                  Tesla
+                </button>
+                , where I taught one neural network to train another.
+              </>
+            ) : (
+              summary ||
+              "Explore my engineering projects, research papers, and interactive experiments."
+            )}
           </p>
           <div className="actions">
             <a href={content ? "#timeline" : hasWork ? "#projects" : "/papers"}>
@@ -135,7 +151,13 @@ export function PortfolioView({
             ↻ Replay intro
           </button>
         </div>
-        <Evidence jobs={jobs} projects={projects.length} papers={paperCount} />
+        <Evidence
+          ref={wall}
+          content={content}
+          initialRepos={repos}
+          initialFeed={activity}
+          writing={writing}
+        />
       </section>
       <TerminalHero content={content} repos={repos} paperCount={paperCount} />
       {content && (

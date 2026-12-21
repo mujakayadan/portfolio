@@ -4,12 +4,14 @@ import { PortfolioView } from "../components/PortfolioView";
 import { allPublications, getEntryTitle, getDetailPath } from "../data/publications";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { githubLogin } from "../lib/portfolioFacts";
-import { fetchPublicRepos } from "../services/githubApi";
+import { fetchPublicActivity, fetchPublicRepos } from "../services/githubApi";
 import { fetchPortfolioContent } from "../services/yarbaApi";
 
 const initialData = await fetchPortfolioContent();
 const login = githubLogin(initialData);
-const repos = login ? await fetchPublicRepos(login) : [];
+const [repos, activity] = login
+  ? await Promise.all([fetchPublicRepos(login), fetchPublicActivity(login)])
+  : [[], null];
 const papers = allPublications.filter((entry) => entry.kind === "paper");
 const featuredPapers = papers.slice(0, 4).map((paper) => ({
   title: getEntryTitle(paper),
@@ -29,7 +31,14 @@ const featuredPapers = papers.slice(0, 4).map((paper) => ({
     client:load
     initialData={initialData}
     featuredPapers={featuredPapers}
-    writing={allPublications.map(entry => ({title:getEntryTitle(entry),date:entry.date,href:getDetailPath(entry)}))}
+    activity={activity}
+    writing={allPublications.map(entry => ({
+      title: getEntryTitle(entry),
+      date: entry.date,
+      href: getDetailPath(entry),
+      minutes: entry.variants[entry.defaultLang]?.readingTimeMinutes,
+      tags: entry.tags
+    }))}
     paperCount={papers.length}
     repos={repos}
   />

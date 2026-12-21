@@ -142,7 +142,7 @@ export function mount(dialog: HTMLDialogElement, profile: () => TerminalHeroProp
     editor.replace("");
     term.reset();
     if (matchMedia("(pointer: fine)").matches) term.focus();
-    const script = sequence(profile(), alternate);
+    const script = sequence(profile(), alternate, term.cols);
     alternate = !alternate;
     let previous = performance.now();
     let elapsed = 0;

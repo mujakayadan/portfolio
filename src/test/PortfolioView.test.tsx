@@ -153,7 +153,9 @@ describe("PortfolioView", () => {
     expect(screen.getByRole("link", { name: /Read archive/ })).toHaveAttribute("href", "/papers");
     expect(screen.getByText("Recent paper")).toBeVisible();
     expect(
-      screen.getByText("Projects").compareDocumentPosition(screen.getByText("Recent paper")) &
+      screen
+        .getByRole("heading", { name: "Projects" })
+        .compareDocumentPosition(screen.getByText("Recent paper")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
