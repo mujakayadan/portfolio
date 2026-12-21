@@ -3,6 +3,7 @@ import "../styles/global.css";
 import "../styles/boot.css";
 import "../styles/passages.css";
 import "../styles/studio.css";
+import "../styles/worlds.css";
 import { SharedChat } from "../components/SharedChat";
 import type { ActivitySite } from "../services/activityLogger";
 
@@ -111,7 +112,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
           <span>Muja Kayadan</span>
         </a>
         <nav aria-label="Primary navigation">
-          <a href="/#experience">Experience</a>
+          <a href="/#timeline">Timeline</a>
           <a href="/#projects">Projects</a>
           <a href="/papers" aria-current={activeSection === "papers" ? "page" : undefined}>Research</a>
           <a href="/arcade" aria-current={activeSection === "arcade" ? "page" : undefined}>Arcade</a>

@@ -29,6 +29,7 @@ const featuredPapers = papers.slice(0, 4).map((paper) => ({
     client:load
     initialData={initialData}
     featuredPapers={featuredPapers}
+    writing={allPublications.map(entry => ({title:getEntryTitle(entry),date:entry.date,href:getDetailPath(entry)}))}
     paperCount={papers.length}
     repos={repos}
   />

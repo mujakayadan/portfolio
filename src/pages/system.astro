@@ -5,27 +5,12 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 <BaseLayout
   title="System Architecture — MUJA//OS"
-  description="Interactive control-plane topology of mujakayadan.com: YARBA API contracts, 10 upstream LaTeX paper repositories, zero-dep AST ingestion, Astro 7 SSG, AWS S3 & CloudFront edge routing, and ops-persona assets."
+  description="Interactive control-plane topology of mujakayadan.com: YARBA API contracts, upstream LaTeX paper repositories, zero-dep AST ingestion, Astro 7 SSG, AWS S3 & CloudFront edge routing, and ops-persona assets."
   site="portfolio"
   activeSection="system"
 >
-  <div class="bg-[#070B14] min-h-[calc(100vh-8rem)] py-8 sm:py-12 scifi-grid-bg">
+  <div class="board">
     <div class="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-      <header class="space-y-3 max-w-3xl">
-        <div class="telemetry-badge">
-          <span class="h-1.5 w-1.5 rounded-full bg-[#00E5FF]" aria-hidden="true"></span>
-          <span>MUJA//OS // SYSTEM TOPOLOGY</span>
-        </div>
-        <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-slate-100 tracking-tight">
-          Live Control-Plane Architecture
-        </h1>
-        <p class="text-sm sm:text-base text-slate-400 leading-relaxed">
-          Every upstream repository, API contract, build gate, and edge route backing
-          <code class="font-mono text-[#67E8F9] mx-1">mujakayadan.com</code> — rendered as an
-          interactive pipeline. Inspect any node or trace a packet across the stack.
-        </p>
-      </header>
-
       <SystemMap client:load />
 
       <section class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
@@ -55,7 +40,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
           </p>
           <h2 class="text-base font-semibold text-slate-100">Reusable LaTeX Gate</h2>
           <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
-            All 10 upstream paper repos run <code class="font-mono text-slate-300">validate-paper-reusable</code> on
+            All upstream paper repos run <code class="font-mono text-slate-300">validate-paper-reusable</code> on
             pull requests and trigger <code class="font-mono text-slate-300">notify-paper-updated</code> dispatches
             into Astro 7 SSG with KaTeX throwOnError checks.
           </p>

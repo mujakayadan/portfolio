@@ -8,13 +8,9 @@ const initialData = await fetchPortfolioContent();
 
 <BaseLayout
   title="CS Arcade — MUJA//OS"
-  description="Interactive MUJA//OS control-plane arcade: Loss Landscape Golf, Prompt-Injection Firewall, Packet Router, Index Balancer, and a personal dossier quiz."
+  description="Play five games in the arcade including Loss Landscape Golf, Prompt-Injection Firewall, Packet Router, Index Balancer, and a personal dossier quiz."
   site="portfolio"
   activeSection="arcade"
 >
-  <div class="bg-[#070B14] min-h-[calc(100vh-8rem)] py-8 sm:py-12">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <ArcadeSection client:load content={initialData} />
-    </div>
-  </div>
+  <ArcadeSection client:load content={initialData} />
 </BaseLayout>

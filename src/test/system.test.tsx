@@ -98,6 +98,15 @@ describe("SystemMap", () => {
     expect(within(traceLog).getByText(/Idle\./i)).toBeInTheDocument();
   });
 
+  it("steps through the publication trace one hop at a time", () => {
+    mockMatchMedia(false);
+    render(<SystemMap />);
+    const step = screen.getByRole("button", { name: "Step +1" });
+    fireEvent.click(step);
+    fireEvent.click(step);
+    expect(screen.getByRole("status")).toHaveTextContent("gh-workflows -> latex-ast");
+    expect(screen.getByRole("button", { name: /resume/i })).toBeVisible();
+  });
   it("honors prefers-reduced-motion", () => {
     mockMatchMedia(true);
     render(<SystemMap />);
