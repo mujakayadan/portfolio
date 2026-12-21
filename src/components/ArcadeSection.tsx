@@ -138,6 +138,7 @@ export function ArcadeSection({
 
       {/* Active Game Panel */}
       <div
+        key={activeTab}
         role="tabpanel"
         id={`arcade-panel-${activeTab}`}
         aria-labelledby={`arcade-tab-${activeTab}`}

@@ -13,21 +13,24 @@ export function sequence({ content, paperCount }: TerminalHeroProps, alternate: 
     events.push({ at, text });
   }
   function command(prompt: string, cmd: string) {
-    write(prompt, 110);
-    for (const char of cmd) write(char, char === " " ? 42 : 15 + Math.floor(Math.random() * 12));
-    write("\r\n", 85);
+    write(prompt, 265);
+    for (const char of cmd) write(char, char === " " ? 78 : 36 + Math.floor(Math.random() * 19));
+    write("\r\n", 150);
   }
   const file = alternate ? "astro.config.mjs" : "src/pages/index.astro";
   const message = alternate ? "use the defaults" : "remove unused files";
   write(`${guest}curl -Is https://mujakayadan.com\r\n`);
-  write(`${ansi(91, "HTTP/1.1 404 Not Found")}\r\n`, 180);
-  write(ansi(90, "content-length: 0") + "\r\n\r\n");
+  write(`${ansi(91, "HTTP/1.1 404 Not Found")}\r\n`, 370);
+  write(`${ansi(90, "content-length: 0")}\r\n\r\n`);
+  write(`${ansi(96, "admin: Don't worry, Muja is here.")}\r\n\r\n`, 690);
+  at += 1250;
   command(guest, "ssh muja@edge");
   write(`${ansi(90, `Last login: ${new Date(Date.now() - 86400000).toUTCString()}`)}\r\n`, 170);
   command(remote, "git show --stat --oneline");
   write(`${ansi(93, alternate ? "31a5def" : "d3ad404")} ${message}\r\n`, 80);
   write(` ${file} | ${ansi(91, "32 --------------")}\r\n`);
   write(" 1 file changed, 32 deletions(-)\r\n");
+  at += 590;
   command(remote, "git revert --no-edit HEAD");
   write(`[main 00c0ffe] Revert "${message}"\r\n`, 135);
   write(" 1 file changed, 32 insertions(+)\r\n");
@@ -46,13 +49,13 @@ export function sequence({ content, paperCount }: TerminalHeroProps, alternate: 
     ["forge", "render", "/  /papers  /arcade  /system"],
   ];
   for (const [name, role, line] of jobs) {
-    write(ansi(96, name.padEnd(7)) + ansi(90, role.padEnd(10)), 120);
-    write(ansi(93, "..."), 40);
-    write(`\r\x1b[2K${ansi(96, name.padEnd(7))}${ansi(90, role.padEnd(10))}${line}\r\n`, 145);
+    write(ansi(96, name.padEnd(7)) + ansi(90, role.padEnd(10)), 200);
+    write(ansi(93, "..."), 70);
+    write(`\r\x1b[2K${ansi(96, name.padEnd(7))}${ansi(90, role.padEnd(10))}${line}\r\n`, 235);
   }
   write(`${ansi(92, "✓")} http://localhost:4321/\r\n`, 130);
   command(remote, "curl -sI localhost:4321 | head -1");
   write(`${ansi(92, "HTTP/1.1 200 OK")}\r\n`, 90);
   write(remote);
-  return { events, duration: at + 460 };
+  return { events, duration: at + 820 };
 }

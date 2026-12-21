@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import "../styles/boot.css";
+import "../styles/passages.css";
 import "../styles/studio.css";
 import { SharedChat } from "../components/SharedChat";
 import type { ActivitySite } from "../services/activityLogger";
@@ -42,6 +43,18 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
     <style is:inline>
       @view-transition { navigation: auto; }
     </style>
+    <script is:inline>
+      // Register before the first paint, even if the route module arrives later.
+      window.addEventListener("pagereveal", (event) => {
+        const transition = event.viewTransition;
+        if (!transition || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        document.documentElement.dataset.arriving = "true";
+        window.dispatchEvent(new Event("muja:arrive"));
+        transition.finished.finally(() => {
+          delete document.documentElement.dataset.arriving;
+        });
+      });
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
@@ -87,6 +100,10 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
         : "scifi-shell bg-[#070B14] text-slate-200 selection:bg-[#00E5FF]/25 selection:text-white",
     ]}
   >
+    <canvas width="1" height="1" id="passage" aria-hidden="true"></canvas>
+    <script>
+      import "../lib/passage";
+    </script>
     <header class="masthead">
       <div class="shell-width">
         <a href="/" class="wordmark">
