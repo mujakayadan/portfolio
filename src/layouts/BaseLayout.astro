@@ -134,7 +134,10 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
           : "border-slate-800/80 bg-[#070B14]/80 text-slate-400",
       ]}
     >
-      <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class:list={[
+        "flex flex-col sm:flex-row items-center justify-between gap-3",
+        activeSection === "portfolio" ? "shell-width" : "max-w-5xl mx-auto px-4",
+      ]}>
         <p class="font-mono text-[11px]">
           © {new Date().getFullYear()} Muja Kayadan
         </p>
