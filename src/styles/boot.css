@@ -27,7 +27,8 @@ html:has(#boot[open]) {
   height: 100%;
 }
 #console {
-  padding: clamp(12px, 2vw, 36px);
+  /* xterm fits rows and columns to this box, including any padding. */
+  margin: clamp(12px, 2vw, 36px);
   min-width: 0;
   overflow: hidden;
 }
