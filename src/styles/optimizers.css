@@ -1,0 +1,115 @@
+.optimizer-panel {
+  font:
+    12px / 1.5 "JetBrains Mono",
+    monospace;
+  margin-top: 12px;
+}
+.optimizer-heading,
+.optimizer-note,
+.optimizer-note label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+.optimizer-heading b {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #c6c1dd;
+}
+.optimizer-panel button {
+  cursor: pointer;
+  color: #e3dcfa;
+  border: 1px solid #50446a;
+  background: #1e1835;
+  padding: 7px 10px;
+}
+.optimizer-heading button {
+  padding: 5px 12px;
+  font-size: 11px;
+}
+.optimizer-heading button:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  margin-right: 7px;
+}
+.optimizer-heading button[aria-pressed="true"] {
+  color: #6cf4dc;
+  background: #093332;
+  border-color: #6cf4dc;
+}
+.optimizer-heading button[aria-pressed="true"]:before {
+  background: currentColor;
+}
+.optimizer-panel fieldset {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.optimizer-panel button:enabled:hover {
+  border-color: var(--path, #6cf4dc);
+}
+.optimizer-panel fieldset button[aria-pressed="true"] {
+  color: var(--path);
+  border-color: var(--path);
+  background: color-mix(in srgb, var(--path) 11%, #080e20);
+}
+.optimizer-panel button:disabled {
+  cursor: default;
+}
+.optimizer-panel fieldset span:before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  background: var(--path);
+  border-radius: 50%;
+}
+.optimizer-panel small {
+  display: block;
+  font-size: 11px;
+  color: var(--path);
+  margin-top: 1px;
+}
+.optimizer-note {
+  font-size: 11px;
+  color: #bab7d5;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.optimizer-note > span {
+  flex: 1 1 300px;
+}
+.optimizer-note label {
+  color: #ffaf84;
+  white-space: nowrap;
+}
+.optimizer-note input {
+  accent-color: #ff9965;
+  width: 110px;
+}
+@media (max-width: 740px) {
+  .optimizer-panel fieldset {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .optimizer-panel fieldset button {
+    font-size: 11px;
+    padding: 7px 0;
+  }
+  .optimizer-panel fieldset span:before {
+    margin-right: 4px;
+    width: 5px;
+    height: 5px;
+  }
+  .optimizer-note {
+    font-size: 10px;
+  }
+}

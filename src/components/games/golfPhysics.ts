@@ -1,8 +1,5 @@
+import { type Engine, type Memory, original, update } from "./optimizer";
 export type Point2D = { x: number; y: number };
-export function nextVelocity(v: Point2D, g: Point2D, rate: number, momentum: number) {
-  return { x: momentum * v.x - rate * g.x, y: momentum * v.y - rate * g.y };
-}
-
 type Coordinates = [number, number];
 export interface Course {
   id: string;
@@ -120,6 +117,7 @@ export type Outcome = "rest" | "water" | "outside" | "sunk";
 export interface Shot {
   path: Point2D[];
   outcome: Outcome;
+  memory?: Memory;
 }
 // Arcade scale in map cells. Both the flat-ground aim estimate and the
 // projected path use the same impulse and momentum decay over one stroke.
@@ -135,17 +133,33 @@ export function aim(from: Point2D, to: Point2D, momentum: number) {
     momentum,
   };
 }
-export function shoot(grid: Grid, start: Point2D, tuning: Tuning, single = false): Shot {
+export function shoot(
+  grid: Grid,
+  start: Point2D,
+  tuning: Tuning,
+  single = false,
+  engine: Engine = original,
+): Shot {
   const { rate, momentum, angle } = tuning;
   const rad = (angle * Math.PI) / 180;
   const path = [start];
-  let v = { x: 0, y: 0 };
+  let velocity = { x: 0, y: 0 };
+  let memory = engine.memory;
   for (let t = 0; t < (single ? 1 : steps); t++) {
     const p = path[path.length - 1];
-    v = nextVelocity(v, grid.slope(p), rate * slopeGain, momentum);
+    // Parameter space is centered on the map, with 12 cells per unit.
+    // Decoupled decay is independent of the flag's location.
+    const center = { x: (p.x - width / 2) / slopeGain, y: (p.y - height / 2) / slopeGain };
+    const result = update({ ...engine, memory }, center, grid.slope(p), velocity, rate, momentum);
+    memory = result.memory;
+    velocity = result.drift;
+    const v = { x: result.delta.x * slopeGain, y: result.delta.y * slopeGain };
     if (t === 0 && !single) {
-      v.x += rate * kick * Math.cos(rad);
-      v.y -= rate * kick * Math.sin(rad);
+      const force = rate * kick;
+      v.x += force * Math.cos(rad);
+      v.y -= force * Math.sin(rad);
+      velocity.x += (force * Math.cos(rad)) / slopeGain;
+      velocity.y -= (force * Math.sin(rad)) / slopeGain;
     }
     // Sweep each segment so a fast shot can't skip over a cup or cross the shore.
     const n = Math.max(1, Math.ceil(Math.hypot(v.x, v.y) * 2));
@@ -159,5 +173,5 @@ export function shoot(grid: Grid, start: Point2D, tuning: Tuning, single = false
     }
     if (Math.hypot(v.x, v.y) < 0.05) break;
   }
-  return { path, outcome: "rest" };
+  return { path, outcome: "rest", memory };
 }
