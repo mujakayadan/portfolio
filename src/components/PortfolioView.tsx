@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { derivePortfolioFacts, safeHttpUrl } from "../lib/portfolioFacts";
 import { trackActivity } from "../services/activityLogger";
 import { fetchPortfolioContent } from "../services/yarbaApi";
@@ -14,6 +14,7 @@ import {
   SkillsSection,
 } from "./sections";
 import { TerminalHero } from "./TerminalHero";
+import { installVisitor } from "./visitor";
 
 export interface PortfolioViewProps {
   initialData: YarbaPortfolioContent | null;
@@ -28,19 +29,14 @@ export function PortfolioView({
   paperCount,
   repos,
 }: PortfolioViewProps) {
+  useEffect(installVisitor, []);
   const [content, setContent] = useState(initialData);
-  const terminal = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const controller = new AbortController();
     void fetchPortfolioContent(controller.signal).then((live) => {
       if (live && !controller.signal.aborted) setContent(live);
     });
     return () => controller.abort();
-  }, []);
-  useEffect(() => {
-    const close = () => terminal.current?.close();
-    window.addEventListener("muja:call", close);
-    return () => window.removeEventListener("muja:call", close);
   }, []);
   const facts = content ? derivePortfolioFacts(content, repos) : null;
 
@@ -82,13 +78,7 @@ export function PortfolioView({
             <a href={hasWork ? "#projects" : "/papers"}>
               {hasWork ? "View projects" : "Read research"} <span aria-hidden="true">↓</span>
             </a>
-            <button
-              type="button"
-              onClick={() => {
-                terminal.current?.showModal();
-                terminal.current?.querySelector("input")?.focus();
-              }}
-            >
+            <button type="button" onClick={() => window.dispatchEvent(new Event("muja:terminal"))}>
               <span aria-hidden="true">&gt;_</span> Terminal
             </button>
             <button
@@ -119,17 +109,7 @@ export function PortfolioView({
         </div>
         <Evidence jobs={jobs} projects={projects.length} papers={paperCount} />
       </section>
-      <dialog aria-label="Portfolio terminal" ref={terminal}>
-        <form method="dialog">
-          <button type="submit">Close ×</button>
-        </form>
-        <TerminalHero
-          key={content ? "loaded" : "empty"}
-          content={content}
-          repos={repos}
-          paperCount={paperCount}
-        />
-      </dialog>
+      <TerminalHero content={content} repos={repos} paperCount={paperCount} />
       {jobs.length > 0 && (
         <section id="experience">
           <ExperienceSection experiences={jobs} />
