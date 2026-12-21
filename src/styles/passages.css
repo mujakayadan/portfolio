@@ -1,0 +1,251 @@
+#passage {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #passage {
+    view-transition-name: passage;
+  }
+  ::view-transition {
+    pointer-events: none;
+    background: #070b14;
+  }
+  ::view-transition-group(root),
+  ::view-transition-group(passage) {
+    animation: none;
+  }
+  ::view-transition-group(passage) {
+    z-index: 3;
+  }
+  ::view-transition-old(passage) {
+    display: none;
+  }
+  ::view-transition-new(passage) {
+    animation: fly-through 0.9s linear both;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(root) {
+    animation: launch-from 0.39s ease-in both;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: land-on 0.51s 0.39s cubic-bezier(0.12, 0.7, 0.24, 1) both;
+    mix-blend-mode: normal;
+  }
+  [data-page="papers"]::view-transition-old(root) {
+    transform-origin: left center;
+    animation-name: turn-leaf;
+  }
+  [data-page="arcade"]::view-transition-old(root) {
+    animation-name: power-down;
+  }
+  [data-page="arcade"]::view-transition-new(root) {
+    animation-name: power-up;
+  }
+  [data-page="system"]::view-transition-new(root) {
+    animation-name: chip;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-new(*),
+  ::view-transition-old(*) {
+    animation: none;
+  }
+}
+@keyframes fly-through {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.2;
+  }
+  30%,
+  55% {
+    opacity: 1;
+  }
+  91% {
+    opacity: 0;
+  }
+}
+@keyframes launch-from {
+  to {
+    opacity: 0;
+    transform: scale(1.38);
+    filter: blur(5px);
+  }
+}
+@keyframes land-on {
+  from {
+    opacity: 0;
+    transform: scale(0.68) translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes turn-leaf {
+  to {
+    transform: perspective(1500px) rotateY(-72deg);
+    opacity: 0;
+  }
+}
+@keyframes power-down {
+  55% {
+    transform: scale(1, 0.012);
+  }
+  to {
+    transform: scale(0.03, 0.012);
+    opacity: 0;
+  }
+}
+@keyframes power-up {
+  from {
+    transform: scale(0.2, 0.01);
+    opacity: 0;
+  }
+  40% {
+    transform: scale(1, 0.01);
+    opacity: 0.95;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes chip {
+  from {
+    clip-path: inset(46% 46%);
+    transform: scale(0.76);
+  }
+  to {
+    clip-path: inset(0);
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-jump] {
+    scroll-behavior: auto;
+  }
+  html[data-jump] .masthead {
+    view-transition-name: nav;
+  }
+  html[data-jump]::view-transition-group(nav) {
+    z-index: 6;
+    animation: none;
+  }
+  html[data-jump]::view-transition-old(nav),
+  html[data-jump]::view-transition-group(passage) {
+    display: none;
+  }
+  html[data-jump]::view-transition-new(nav) {
+    animation: none;
+  }
+  html[data-jump]::view-transition-old(root) {
+    animation: depart 0.42s cubic-bezier(0.65, 0, 0.3, 1) both;
+  }
+  html[data-jump]::view-transition-new(root) {
+    animation: arrive 0.5s cubic-bezier(0.65, 0, 0.2, 1) both;
+  }
+  html[data-jump="up"] {
+    --direction: -1;
+  }
+  html[data-jump="down"] {
+    --direction: 1;
+  }
+  .studio > section:target .section-head {
+    animation: trace-in 0.54s 0.18s backwards;
+  }
+  .studio > section:target .section-head h2 {
+    animation: stamp 0.52s 0.23s backwards;
+  }
+  .studio > section:target .work-index details,
+  .studio > section:target article {
+    animation: slot 0.35s backwards;
+    animation-delay: calc(0.23s + 45ms * var(--slot, 0));
+  }
+  :is(.work-index details, #experience article):nth-of-type(2) {
+    --slot: 1;
+  }
+  :is(.work-index details, #experience article):nth-of-type(3) {
+    --slot: 2;
+  }
+  :is(.work-index details, #experience article):nth-of-type(4) {
+    --slot: 3;
+  }
+  :is(.work-index details, #experience article):nth-of-type(n + 5) {
+    --slot: 4;
+  }
+  [data-page="arcade"] [role="tabpanel"] {
+    animation: load-game 0.32s cubic-bezier(0.21, 0.74, 0.2, 1) backwards;
+  }
+  [data-page="system"] .inspector-heading {
+    animation: trace-in 0.32s both;
+  }
+  [data-page="papers"] [aria-label="Publications"] article h2 a {
+    background: linear-gradient(#f4d98f88, #f4d98f88) 0 95% / 0 34% no-repeat;
+    transition: background-size 0.35s;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  [data-page="papers"] [aria-label="Publications"] article:is(:hover, :focus-within) h2 a {
+    background-size: 100% 34%;
+  }
+}
+@keyframes depart {
+  to {
+    transform: translateY(calc(-54% * var(--direction))) scale(0.93);
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes arrive {
+  from {
+    transform: translateY(calc(80% * var(--direction))) scale(0.93);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes trace-in {
+  from {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+  to {
+    clip-path: inset(-4px);
+  }
+}
+@keyframes stamp {
+  from {
+    letter-spacing: 0.08em;
+    color: #65eee1;
+  }
+}
+@keyframes slot {
+  from {
+    transform: translateX(22px);
+    opacity: 0.01;
+  }
+}
+@keyframes load-game {
+  0% {
+    clip-path: inset(0 49.6% 100%);
+    opacity: 0.3;
+  }
+  36% {
+    clip-path: inset(0 0 97%);
+  }
+  100% {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+}

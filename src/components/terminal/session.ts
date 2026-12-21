@@ -1,6 +1,7 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
+import { assemble } from "./assemble";
 import {
   commands,
   destinations,
@@ -46,7 +47,7 @@ export function mount(dialog: HTMLDialogElement, profile: () => TerminalHeroProp
       cursor: "#aff3cf",
       brightBlack: "#8494a2",
       brightGreen: "#75e5a9",
-      brightRed: "#ff8084",
+      brightRed: "#ff454d",
       brightBlue: "#87aeff",
       brightCyan: "#74dcec",
       brightMagenta: "#c7a7ff",
@@ -68,7 +69,7 @@ export function mount(dialog: HTMLDialogElement, profile: () => TerminalHeroProp
   term.open(surface);
   const editor = new Editor();
   let frame = 0,
-    closing = 0,
+    finishEffect: (() => void) | undefined,
     running = false,
     started = false,
     alternate = false;
@@ -91,14 +92,15 @@ export function mount(dialog: HTMLDialogElement, profile: () => TerminalHeroProp
 
   function stop() {
     cancelAnimationFrame(frame);
-    clearTimeout(closing);
-    delete dialog.dataset.leaving;
+    finishEffect?.();
+    finishEffect = undefined;
     running = false;
   }
   function controls(playing: boolean) {
+    dialog.toggleAttribute("data-interactive", !playing);
     takeover.hidden = !playing;
-    leave.textContent = playing ? "Esc Skip intro" : "Esc Close";
-    host.textContent = playing ? "[0] 0:ssh*" : "[0] 0:sh*";
+    leave.textContent = playing ? "Skip · Ctrl+C / Ctrl+X" : "Esc Close";
+    host.textContent = "[0] 0:sh*";
     status.textContent = playing ? "session replay" : "Tab complete  ·  ↑ history";
   }
   function interrupt() {
@@ -142,34 +144,27 @@ export function mount(dialog: HTMLDialogElement, profile: () => TerminalHeroProp
     if (matchMedia("(pointer: fine)").matches) term.focus();
     const script = sequence(profile(), alternate);
     alternate = !alternate;
-    const origin = performance.now();
+    let previous = performance.now();
+    let elapsed = 0;
     let index = 0;
     function tick(now: number) {
-      const elapsed = now - origin;
+      // Preserve reading time across tab suspension and slow frames.
+      elapsed += Math.max(0, Math.min(100, now - previous));
+      previous = now;
       let next = "";
       while (index < script.events.length && script.events[index].at <= elapsed)
         next += script.events[index++].text;
+      if (next.includes("Last login:")) host.textContent = "[0] 0:ssh*";
       if (next) term.write(next);
       if (elapsed < script.duration) {
         frame = requestAnimationFrame(tick);
         return;
       }
-      dialog.dataset.leaving = "true";
-      // Raster wipe, then reveal each piece of the real page at its final position.
-      for (const part of document.querySelectorAll<HTMLElement>(
-        "#overview .intro > *, #overview .evidence > *",
-      )) {
-        const offset = part.getBoundingClientRect().top / innerHeight;
-        if (offset >= 1) continue;
-        part.animate(
-          [
-            { clipPath: "inset(0 100% 0 0)", filter: "brightness(2)" },
-            { clipPath: "inset(-3px)", filter: "brightness(1)" },
-          ],
-          { delay: 100 + offset * 450, duration: 340, fill: "backwards", easing: "steps(24,end)" },
-        );
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        dialog.close();
+        return;
       }
-      closing = window.setTimeout(() => dialog.close(), 530);
+      finishEffect = assemble(dialog, surface);
     }
     frame = requestAnimationFrame(tick);
   }
@@ -223,8 +218,12 @@ export function mount(dialog: HTMLDialogElement, profile: () => TerminalHeroProp
       return;
     }
     if (running) {
+      if (data === "\x03" || data === "\x18") {
+        dialog.close();
+        return;
+      }
       interrupt();
-      if (data === "\x03" || data === "\r") return;
+      if (data === "\r") return;
     }
     if (data === "\r") {
       send();
