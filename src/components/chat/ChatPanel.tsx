@@ -1,9 +1,9 @@
 import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import type { ActivitySite } from "../../services/activityLogger";
-import { AgentCouncil } from "./AgentCouncil";
 import { CallWaveform } from "./CallWaveform";
 import type { ChatMessage } from "./types";
+import { prompts } from "./types";
 import { useSpeechInput } from "./useSpeechInput";
 
 const ALLOWED_PROTOCOLS = new Set(["https:", "http:", "mailto:"]);
@@ -130,7 +130,7 @@ export function ChatPanel({
           <div className="min-w-0">
             <p className="truncate font-mono text-xs font-semibold text-white">muja.agent</p>
             <p className={`text-[10px] ${isBlog ? "text-[#FAF9F6]/70" : "text-slate-400"}`}>
-              {isLoading ? "Council routing…" : speech.isListening ? "Listening…" : "Line open"}
+              {isLoading ? "Reading profile…" : speech.isListening ? "Listening…" : "Line open"}
             </p>
           </div>
         </div>
@@ -187,7 +187,25 @@ export function ChatPanel({
             </div>
           </div>
         ))}
-        {isLoading && <AgentCouncil site={site} animate={animate} />}
+        {messages.length === 1 && (
+          <div className="flex flex-wrap gap-2">
+            {prompts.map(([label, prompt]) => (
+              <button
+                key={label}
+                type="button"
+                className="border border-current/25 rounded-md px-2 py-1 cursor-pointer text-xs"
+                onClick={() => onInputChange(prompt)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {isLoading && (
+          <div role="status" aria-label="Reading YARBA profile" className="font-mono text-xs">
+            Checking Muja’s YARBA profile…
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 
@@ -208,7 +226,7 @@ export function ChatPanel({
             onChange={(event) => onInputChange(event.target.value)}
             onKeyDown={handleKeyDown}
             rows={1}
-            placeholder="Ask about projects or papers..."
+            placeholder="Ask about Muja…"
             aria-label="Chat message"
             className={`flex-1 resize-none rounded-lg border px-3 py-2 text-sm focus:outline-none ${
               isBlog

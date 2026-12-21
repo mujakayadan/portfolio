@@ -4,7 +4,7 @@
 
 ## Surfaces
 
-- **Portfolio (`/`)** highlights three YARBA projects, with a searchable index of the full collection, recent GitHub repositories, and links to research. Visitors can explore a rotating mathematical ribbon, open the keyboard terminal, or join an AI video call. Games run on `/arcade`.
+- **Portfolio (`/`)** leads with engineering results, work history and the searchable YARBA collection, recent GitHub repositories, and links to research. Visitors can replay a terminal launch sequence, open the keyboard terminal, or join an AI video call. Games run on `/arcade`.
 - **System Topology (`/system`)**: Interactive architecture explainer mapping YARBA API endpoints, the 10 upstream paper repositories, Zenodo DOIs, GitHub public repos, zero-dep LaTeX AST ingestion, Astro 7 SSG, AWS S3 + CloudFront edge delivery, and end-to-end request tracing.
 - **CS Arcade (`/arcade`)**: Interactive engineering lab featuring original browser experiments and live YARBA-driven trivia.
 - **Research Papers & Blog (`/papers`, `/papers/<slug>`, `/posts/<slug>`)**: Warm editorial reading surface with full-text LaTeX-to-Markdown conversion (`scripts/latex-ast.mjs`, `scripts/import-papers.mjs`), KaTeX math rendering, BibTeX & DOI extraction, PDF figures (`poppler-utils`), and Google Scholar `citation_*` metadata.

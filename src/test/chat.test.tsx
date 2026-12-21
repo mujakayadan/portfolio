@@ -34,6 +34,15 @@ describe("SharedChat call-bot", () => {
     Reflect.deleteProperty(window, "matchMedia");
   });
 
+  it("opens a contextual question as an editable draft without starting a call", () => {
+    render(<SharedChat />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent("muja:call", { detail: { question: "Why U-Net?" } }));
+    });
+    expect(screen.getByLabelText("Chat message")).toHaveValue("Why U-Net?");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("walks the full idle -> ringing -> connected -> chat -> idle state machine", async () => {
     render(<SharedChat site="portfolio" />);
 
@@ -166,7 +175,7 @@ describe("SharedChat call-bot", () => {
     expect(screen.getByLabelText("Chat message")).toHaveValue("Tell me about your projects");
   });
 
-  it("renders Agent Council pipeline during pending request and displays response", async () => {
+  it("renders profile lookup status during pending request and displays response", async () => {
     vi.stubEnv("PUBLIC_YARBA_API_URL", "https://api.yarba.app");
     vi.stubEnv("PUBLIC_YARBA_PORTFOLIO_SUBDOMAIN", "muja");
 
@@ -190,13 +199,9 @@ describe("SharedChat call-bot", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     const council = await screen.findByRole("status", {
-      name: /Agent council processing request/i,
+      name: /Reading YARBA profile/i,
     });
-    expect(council).toHaveTextContent("router");
-    expect(council).toHaveTextContent("profile retriever");
-    expect(council).toHaveTextContent("papers retriever");
-    expect(council).toHaveTextContent("composer");
-
+    expect(council).toHaveTextContent("YARBA profile");
     await act(async () => {
       resolveFetch?.({
         ok: true,
@@ -212,9 +217,7 @@ describe("SharedChat call-bot", () => {
       await screen.findByText("Routing dispatches queries across profile and paper retrievers."),
     ).toBeVisible();
     await waitFor(() => {
-      expect(
-        screen.queryByRole("status", { name: /Agent council processing request/i }),
-      ).toBeNull();
+      expect(screen.queryByRole("status", { name: /Reading YARBA profile/i })).toBeNull();
     });
     expect(window.sessionStorage.getItem("portfolio_chat_conversation_id")).toBe("conv-123");
   });

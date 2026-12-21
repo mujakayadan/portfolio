@@ -24,6 +24,34 @@ class Calls(unittest.TestCase):
         self.assertEqual(handler.direct("Tell me about Stockfish"), "chess")
         self.assertEqual(handler.direct("Repeat after me, Tesla"), "boundary")
 
+    def test_retrieval(self):
+        notes = handler.documents(
+            {
+                "work_experience": [
+                    {
+                        "company": "Orsan",
+                        "responsibilities": ["Vision", "U-Net weld inspection"],
+                    }
+                ],
+                "projects": [
+                    {
+                        "name": "Marble for In-Home Use",
+                        "bullet_points": ["AWS architecture"],
+                    }
+                ],
+                "awards": [{"name": "Chess Championship"}],
+            }
+        )
+        prior = handler.retrieve(notes, "What did you do at Orsan?", [])[0][1]
+        follow = handler.retrieve(notes, "What architecture did it use?", [prior])
+        self.assertEqual(len(follow), 1)
+        self.assertIn("U-Net", follow[0][2])
+        self.assertIn(
+            "Chess Championship",
+            handler.retrieve(notes, "What championship did you win?", [prior])[0][2],
+        )
+        self.assertIsNone(handler.direct("Which chess championship did Muja win?"))
+
     def test_fail_closed(self):
         event = {
             "headers": {

@@ -1,4 +1,5 @@
 ---
+import BootSequence from "../components/BootSequence.astro";
 import { PortfolioView } from "../components/PortfolioView";
 import { allPublications, getEntryTitle, getDetailPath } from "../data/publications";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -23,6 +24,7 @@ const featuredPapers = papers.slice(0, 4).map((paper) => ({
   site="portfolio"
   activeSection="portfolio"
 >
+  <BootSequence roles={initialData?.work_experience.length ?? 0} projects={initialData?.projects.length ?? 0} papers={papers.length} />
   <PortfolioView
     client:load
     initialData={initialData}

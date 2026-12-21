@@ -186,24 +186,41 @@ describe("ArcadeSection", () => {
     expect(screen.getByText(/Running In-Order/i)).toBeInTheDocument();
   });
 
+  it("deals personal questions and changes the next round", () => {
+    const profile = {
+      ...FIXTURE_CONTENT,
+      personal: { ...FIXTURE_CONTENT.personal, full_name: "Muja Kayadan" },
+      projects: ["Wild Boar", "LLM Chess", "Scan-to-BIM", "AncestryShare", "RF Energy"].map(
+        (name) => ({ ...FIXTURE_CONTENT.projects[0], name }),
+      ),
+    };
+    const cards = buildTriviaQuestions(profile);
+    expect(cards).toHaveLength(8);
+    expect(cards[0].options[cards[0].correctIndex]).toBe("Chickens");
+    expect(buildTriviaQuestions(profile, 1)[0].prompt).not.toBe(cards[0].prompt);
+    for (const card of cards) {
+      expect(new Set(card.options).size).toBe(4);
+      expect(card.prompt).not.toMatch(/…|live dossier/);
+    }
+  });
   it("shows YARBA-driven Dossier Quiz when content provides questions and tracks score", () => {
     const questions = buildTriviaQuestions(FIXTURE_CONTENT);
-    expect(questions.length).toBe(6);
+    expect(questions.length).toBe(2);
 
     render(<ArcadeSection content={FIXTURE_CONTENT} />);
 
     const triviaTab = screen.getByRole("tab", { name: /Dossier Quiz/i });
     fireEvent.click(triviaTab);
 
-    expect(screen.getByText("Q1/6")).toBeInTheDocument();
+    expect(screen.getByText("Q1/2")).toBeInTheDocument();
     expect(screen.getByText(/Staff ML Engineer/i)).toBeInTheDocument();
 
     const firstCorrectText = questions[0].options[questions[0].correctIndex];
     fireEvent.click(screen.getByRole("button", { name: new RegExp(firstCorrectText, "i") }));
-    expect(screen.getByText(/PASS \/\/ VERIFIED/i)).toBeInTheDocument();
+    expect(screen.getByText(/Correct/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Next Question/i }));
-    expect(screen.getByText("Q2/6")).toBeInTheDocument();
+    expect(screen.getByText("Q2/2")).toBeInTheDocument();
     expect(screen.getByText(/Systems Researcher/i)).toBeInTheDocument();
   });
 });
