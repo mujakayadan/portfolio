@@ -1,0 +1,18 @@
+[
+  {
+    "pattern": "favo(u)?rite (animal|bird)|do you like chickens",
+    "answer": "Chickens. The owl gets the logo, but chickens got a research paper and a game called Chicken Ninja."
+  },
+  {
+    "pattern": "(lived in|visited|how many) (different )?countries|countries (have|has|did)|travel(l)?ed",
+    "answer": "Muja has lived in seven countries and visited more than thirty. His GitHub profile has a map."
+  },
+  {
+    "pattern": "chicken ninja",
+    "answer": "Chicken Ninja is Muja’s touch-friendly arcade game built with TypeScript and Canvas."
+  },
+  {
+    "pattern": "virtual self|virtual-self",
+    "answer": "Virtual Self is an ongoing project exploring real-time AI video calls with a personalized voice and face. This portfolio uses timed recordings and a tracked portrait."
+  }
+]

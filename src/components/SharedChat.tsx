@@ -50,6 +50,14 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
 
   useEffect(() => {
     const handleCallEvent = (event: Event) => {
+      const question = (event as CustomEvent).detail?.question;
+      if (typeof question === "string") {
+        setIntro("hello");
+        setInput(question);
+        setCallState("chat");
+        trackActivity({ site, event: "chat_open" });
+        return;
+      }
       const topic = (event as CustomEvent).detail?.topic;
       if (typeof topic === "string" && Object.hasOwn(tours, topic)) {
         setInvitation((id) => id + 1);
@@ -61,7 +69,7 @@ export const SharedChat = ({ site = "portfolio" }: SharedChatProps) => {
     return () => {
       window.removeEventListener(CALL_EVENT_NAME, handleCallEvent);
     };
-  }, [triggerIncomingCall]);
+  }, [triggerIncomingCall, site]);
 
   useEffect(() => {
     if (callState !== "ringing") return;

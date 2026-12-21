@@ -1,3 +1,4 @@
+import extras from "../data/profileExtras.json";
 import { getYarbaConfig } from "./yarbaApi";
 
 export interface PortfolioChatHistoryMessage {
@@ -39,6 +40,9 @@ export async function sendPortfolioChatMessage(
     );
   }
 
+  const fact = extras.find((item) => new RegExp(item.pattern, "i").test(payload.message));
+  if (fact && subdomain === "muja")
+    return { response: fact.answer, conversation_id: payload.conversation_id ?? "" };
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 

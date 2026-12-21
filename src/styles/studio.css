@@ -29,8 +29,7 @@ html {
 .wordmark,
 .contact-link,
 .actions,
-.section-head,
-.knot figcaption {
+.section-head {
   display: flex;
   align-items: center;
 }
@@ -47,7 +46,7 @@ html {
   font-weight: 600;
   letter-spacing: -0.04em;
 }
-.wordmark svg,
+
 :where(.studio) h1 span,
 .contact-link span,
 .role,
@@ -55,7 +54,6 @@ html {
 .studio summary:after,
 .work-grid :where(details) > a,
 .work-index a,
-.knot b,
 .paper-line span,
 .actions :where(button) span {
   color: #65eee1;
@@ -85,13 +83,12 @@ html {
 }
 #overview {
   display: grid;
-  grid-template-columns: 46% 54%;
+  grid-template-columns: 48% 52%;
   align-items: center;
   min-height: clamp(555px, 44vw, 675px);
   padding: 38px 0 44px;
 }
 .role,
-.knot figcaption,
 .work-grid small,
 .paper-line time {
   font-family: "JetBrains Mono", monospace;
@@ -144,44 +141,6 @@ html {
   border: 0;
   color: #b6c1ce;
   padding: 0 7px;
-}
-.knot {
-  min-width: 0;
-  position: relative;
-}
-.knot:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(#8aa4bf42 0.9px, transparent 1px) center / 22px 22px;
-  mask-image: radial-gradient(ellipse, #000 45%, transparent 75%);
-}
-.knot canvas {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 5 / 4;
-  filter: drop-shadow(0 0 26px #457eff33);
-}
-.knot figcaption {
-  justify-content: center;
-  gap: 14px;
-  color: #adb8c9;
-  font-size: 12px;
-}
-.knot figcaption span {
-  min-width: 158px;
-  text-align: center;
-}
-.knot button {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid #ffffff30;
-  font-size: 17px;
-}
-.knot button:last-child {
-  font-size: 12px;
 }
 .studio > section:not(#overview) {
   border-top: 1px solid #ffffff20;
@@ -380,10 +339,6 @@ html {
   .bio {
     max-width: 550px;
   }
-  .knot {
-    max-width: 540px;
-    margin: 12px auto 0;
-  }
   .work-grid {
     grid-template-columns: 1fr;
   }
@@ -406,9 +361,6 @@ html {
   .actions {
     gap: 10px;
   }
-  .knot figcaption {
-    gap: 8px;
-  }
   .section-head :is(a, button) {
     font-size: 12px;
   }
@@ -426,18 +378,6 @@ html {
 }
 
 @media (max-width: 640px) {
-  .knot figcaption {
-    justify-content: flex-start;
-    gap: 5px;
-  }
-  .knot figcaption span {
-    min-width: 0;
-    font-size: 11px;
-  }
-  .knot button {
-    width: 31px;
-    height: 31px;
-  }
   .masthead nav {
     font-size: 12px;
   }
@@ -448,12 +388,6 @@ html {
 @media (max-width: 370px) {
   .wordmark span {
     font-size: 14px;
-  }
-  .knot figcaption span {
-    font-size: 10px;
-  }
-  .knot figcaption {
-    gap: 3px;
   }
   .actions > * {
     font-size: 13px;
@@ -478,4 +412,166 @@ html {
 .studio dialog {
   max-height: 90dvh;
   overflow-y: auto;
+}
+.wordmark img {
+  width: 60px;
+  height: 38px;
+  object-fit: cover;
+  object-position: 50% 3%;
+  border-radius: 9px;
+}
+[data-page="portfolio"] body {
+  background: radial-gradient(ellipse 65vw 570px at 86% 6%, #36175d55, transparent), #080a10;
+}
+.evidence {
+  margin-left: 10%;
+  padding: 0 6%;
+  border-inline: 1px solid #c8aafc33;
+  position: relative;
+  background: linear-gradient(135deg, #bd8bff08, transparent);
+  font:
+    13px / 1.45 "JetBrains Mono",
+    monospace;
+  color: #eee5ff;
+}
+.evidence:before,
+.evidence:after {
+  content: "";
+  position: absolute;
+  inset: -1px auto auto -1px;
+  width: 13px;
+  height: 13px;
+  border-top: 2px solid #be94ff;
+  border-left: 2px solid #be94ff;
+}
+.evidence:after {
+  inset: auto -1px -1px auto;
+  transform: rotate(180deg);
+}
+.evidence .readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  color: #cba6ff;
+  font-size: 12px;
+  letter-spacing: 0.055em;
+}
+.evidence .readout:first-child {
+  color: #7defda;
+}
+.evidence > a {
+  display: block;
+  padding: 16px 0;
+  border-block-start: 1px solid #cabaff26;
+  position: relative;
+}
+.evidence > a:last-of-type {
+  border-bottom: 1px solid #cabaff26;
+}
+.evidence strong {
+  display: block;
+  font:
+    550 clamp(25px, 2.3vw, 35px) / 1.5 "JetBrains Mono",
+    monospace;
+  letter-spacing: -0.07em;
+}
+.evidence i {
+  float: right;
+  color: #ccaaff;
+  font-style: normal;
+}
+.evidence a:hover i {
+  transform: translate(3px, 3px);
+}
+.evidence small,
+.evidence a span {
+  color: #aab2c6;
+  font-size: 12px;
+}
+.evidence .meter {
+  position: absolute;
+  right: 0;
+  width: 29%;
+  top: 44%;
+  background: linear-gradient(90deg, #9c71fd, #c699ff);
+  height: 10px;
+  mask: repeating-linear-gradient(90deg, black 0 3px, transparent 3px 6px);
+}
+.evidence .meter span {
+  display: block;
+  height: 100%;
+  background: #6af4e5;
+}
+.evidence img {
+  margin: auto;
+}
+.replay {
+  margin-top: 24px;
+  color: #c9aaff;
+  font:
+    12px "JetBrains Mono",
+    monospace;
+}
+@media (max-width: 1000px) {
+  .evidence .meter {
+    display: none;
+  }
+  .evidence {
+    margin-left: 4%;
+  }
+}
+@media (max-width: 800px) {
+  .evidence {
+    margin: 38px 0 0;
+    padding: 0 5%;
+  }
+  .wordmark img {
+    width: 46px;
+    height: 29px;
+  }
+  .evidence small,
+  .evidence a span,
+  .evidence .readout {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .replay {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .actions .hero-call img {
+    display: none;
+  }
+  .actions > * {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .actions .hero-call {
+    padding: 0 2px;
+  }
+  .actions {
+    gap: 9px;
+  }
+  .replay {
+    margin-top: 16px;
+  }
+}
+.work-index .show-more {
+  margin-top: 18px;
+  font:
+    14px "JetBrains Mono",
+    monospace;
+  color: #75eddf;
+}
+
+.ask-context {
+  color: #cda9ff;
+  font:
+    13px "JetBrains Mono",
+    monospace;
+  margin: 18px 24px 8px 0;
 }

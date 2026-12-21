@@ -2,7 +2,6 @@
 
 import json
 import os
-import urllib.request
 from pathlib import Path
 import boto3
 
@@ -10,25 +9,11 @@ ROOT = Path(__file__).parent
 STACK = "portfolio-voice"
 REGION = "us-east-1"
 KEY = "/portfolio/call/scribe"
+PROFILE_KEY = "/portfolio/call/yarba"
 
 
 def package():
-    req = urllib.request.Request(
-        "https://api.yarba.app/api/v1/public/portfolio/content",
-        headers={"X-Portfolio-Site-Token": os.environ["YARBA_PORTFOLIO_TOKEN"]},
-    )
-    with urllib.request.urlopen(req, timeout=12) as response:
-        data = json.load(response)
-    notes = [
-        p["name"] + " — " + p["bullet_points"][0][:260]
-        for p in data["projects"]
-        if p["bullet_points"]
-    ]
-    notes.extend(
-        f"{job['job_title']} at {job['company']} ({job['time']}) {job['responsibilities'][0][:260]}"
-        for job in data["work_experience"]
-    )
-    notes.extend(g["category"] + ": " + ", ".join(g["skills"]) for g in data["skills"])
+    extras = json.loads(Path("src/data/profileExtras.json").read_text(encoding="utf8"))
     answers = json.loads((ROOT / "answers.json").read_text(encoding="utf8"))
     for key, text in answers.items():
         path = Path("public/persona/replies") / key
@@ -41,7 +26,7 @@ def package():
         (ROOT / "handler.py")
         .read_text(encoding="utf8")
         .replace("ANSWERS = {}  # packaged", "ANSWERS = " + repr(answers))
-        .replace("SOURCES = []  # packaged", "SOURCES = " + repr(notes))
+        .replace("EXTRAS = []  # packaged", "EXTRAS = " + repr(extras))
     )
 
 
@@ -61,10 +46,13 @@ def template(source):
         {
             "Effect": "Allow",
             "Action": ["ssm:GetParameter"],
-            "Resource": {
-                "Fn::Sub": "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter"
-                + KEY
-            },
+            "Resource": [
+                {
+                    "Fn::Sub": "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter"
+                    + key
+                }
+                for key in (KEY, PROFILE_KEY)
+            ],
         },
         {
             "Effect": "Allow",
@@ -189,6 +177,15 @@ def deploy():
             Name=KEY,
             Type="SecureString",
             Value=os.environ["ELEVENLABS_API_KEY"],
+            Overwrite=False,
+        )
+    try:
+        ssm.get_parameter(Name=PROFILE_KEY)
+    except ssm.exceptions.ParameterNotFound:
+        ssm.put_parameter(
+            Name=PROFILE_KEY,
+            Type="SecureString",
+            Value=os.environ["YARBA_PORTFOLIO_TOKEN"],
             Overwrite=False,
         )
     options = dict(StackName=STACK, TemplateBody=body, Capabilities=["CAPABILITY_IAM"])

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useIsActiveViewport, usePrefersReducedMotion } from "../../lib/motion";
 import type { YarbaWorkExperience } from "../../types/yarba";
 
@@ -19,6 +19,15 @@ export const ExperienceSection = ({ experiences }: ExperienceSectionProps) => {
     return first ? new Set([roleKey(first)]) : new Set();
   });
 
+  useEffect(() => {
+    const focus = () => {
+      const index = experiences.findIndex((_, i) => window.location.hash === `#job-${i}`);
+      if (index >= 0) setExpandedKeys(new Set([roleKey(experiences[index])]));
+    };
+    focus();
+    window.addEventListener("hashchange", focus);
+    return () => window.removeEventListener("hashchange", focus);
+  }, [experiences]);
   if (experiences.length === 0) return null;
 
   const allExpanded = experiences.every((exp) => expandedKeys.has(roleKey(exp)));
@@ -65,7 +74,7 @@ export const ExperienceSection = ({ experiences }: ExperienceSectionProps) => {
           const panelId = `role-${index}`;
 
           return (
-            <article key={key} className="relative">
+            <article id={`job-${index}`} key={key} className="relative">
               <span
                 aria-hidden="true"
                 className={`absolute -left-[21px] sm:-left-[25px] top-6 w-3 h-3 rounded-full ring-4 ring-[#070B14] transition-colors ${
@@ -106,6 +115,21 @@ export const ExperienceSection = ({ experiences }: ExperienceSectionProps) => {
                         <li key={point}>{point}</li>
                       ))}
                     </ul>
+                    <button
+                      className="ask-context"
+                      type="button"
+                      onClick={() =>
+                        window.dispatchEvent(
+                          new CustomEvent("muja:call", {
+                            detail: {
+                              question: `What was technically challenging about Muja’s work at ${exp.company}, and how did he measure success?`,
+                            },
+                          }),
+                        )
+                      }
+                    >
+                      Ask about this role ↗
+                    </button>
                   </div>
                 )}
               </div>
