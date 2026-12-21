@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import "../styles/boot.css";
 import "../styles/studio.css";
 import { SharedChat } from "../components/SharedChat";
 import type { ActivitySite } from "../services/activityLogger";
@@ -86,15 +87,13 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
     <header class="masthead">
       <div class="shell-width">
         <a href="/" class="wordmark">
-          <svg width="42" height="28" viewBox="0 0 44 28" fill="none" aria-hidden="true">
-            <path d="M2 25V4L12 17 22 4V25M39 3L28 14 40 25" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round"/>
-          </svg>
+          <img src="/logo.webp" width="54" height="54" alt="Muja’s owl" />
           <span>Muja Kayadan</span>
         </a>
         <nav aria-label="Primary navigation">
+          <a href="/#experience">Experience</a>
           <a href="/#projects">Projects</a>
           <a href="/papers" aria-current={activeSection === "papers" ? "page" : undefined}>Research</a>
-          <a href="/#experience">Experience</a>
           <a href="/arcade" aria-current={activeSection === "arcade" ? "page" : undefined}>Arcade</a>
           <a href="/system" aria-current={activeSection === "system" ? "page" : undefined}>System</a>
         </nav>

@@ -57,7 +57,7 @@ const TRIVIA_TAB: TabDef = {
   id: "trivia",
   label: "Dossier Quiz",
   code: "05",
-  subtitle: "Timed benchmark generated live from YARBA telemetry",
+  subtitle: "Feathers, chess and code. How well do you know Muja?",
   accent: "border-amber-400 bg-amber-400/15 text-amber-300",
 };
 

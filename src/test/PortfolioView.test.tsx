@@ -118,9 +118,7 @@ describe("PortfolioView", () => {
     expect(screen.getByRole("link", { name: /Read archive/ })).toHaveAttribute("href", "/papers");
     expect(screen.getByText("Recent paper")).toBeVisible();
     expect(
-      screen
-        .getByText("Selected projects")
-        .compareDocumentPosition(screen.getByText("Recent paper")) &
+      screen.getByText("Projects").compareDocumentPosition(screen.getByText("Recent paper")) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
@@ -162,7 +160,7 @@ describe("PortfolioView", () => {
     expect(screen.queryByText(/ada@example\.com/i)).not.toBeInTheDocument();
   });
 
-  it("cycles shapes and searches project details outside the selection", () => {
+  it("offers intro replay and searches project details outside the selection", () => {
     const projects = ["Alpha", "Beta", "Gamma", "Delta"].map((name, i) => ({
       ...sampleContent.projects[0],
       name,
@@ -176,15 +174,12 @@ describe("PortfolioView", () => {
         paperCount={0}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Previous shape" }));
-    expect(screen.getByRole("img", { name: "Cinquefoil" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Next shape" }));
-    expect(screen.getByRole("img", { name: "Trefoil knot" })).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: /All projects/ }));
+    expect(screen.getByRole("button", { name: /Replay intro/ })).toBeVisible();
+
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "GRAPH" } });
     expect(screen.getByText("Delta")).toBeVisible();
     expect(screen.queryByText("Alpha")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Show selected/ }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
     expect(screen.getByText("Alpha")).toBeVisible();
   });
 

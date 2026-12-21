@@ -9,7 +9,7 @@ import { useQuestionRecorder } from "./useQuestionRecorder";
 import { useSpeechInput } from "./useSpeechInput";
 import "../../styles/call.css";
 
-import { type Tour, tours } from "./types";
+import { prompts, type Tour, tours } from "./types";
 
 const tracks: Record<string, string> = mouthTracks;
 const endpoint = import.meta.env.PUBLIC_CALL_API_URL;
@@ -19,6 +19,7 @@ interface Reply {
   question: string;
   answer: string;
   clip?: string;
+  source?: string;
 }
 interface Props {
   animate: boolean;
@@ -135,7 +136,7 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
       onTurn(result.question, result.answer);
       if (result.clip && /^[a-z]{2,24}$/.test(result.clip)) {
         const path = `/persona/replies/${result.clip}`;
-        topic.current = [...topic.current.slice(-3), result.clip];
+        topic.current = [...topic.current.slice(-3), result.source ?? result.clip];
         speak(`${path}.mp3`, tracks[`replies/${result.clip}`], signal);
       } else setError("Text reply · voice unavailable");
     } catch (e) {
@@ -263,7 +264,7 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
           }}
         >
           <input
-            placeholder="Ask about my work…"
+            placeholder="Ask me anything about my background…"
             aria-label="Video call question"
             value={input}
             disabled={listening}
@@ -279,9 +280,14 @@ export function ConnectedCallView({ animate, intro, onContinueToChat, onHangUp, 
           </button>
         </form>
         <div className="call-tours">
-          {(Object.keys(tours) as Tour[]).map((id) => (
-            <button key={id} type="button" disabled={listening} onClick={() => void clip(id)}>
-              ▷ {tours[id]}
+          {prompts.map(([label, prompt]) => (
+            <button
+              key={label}
+              type="button"
+              disabled={listening || busy}
+              onClick={() => void ask(prompt)}
+            >
+              {label}
             </button>
           ))}
         </div>

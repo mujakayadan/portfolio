@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { derivePortfolioFacts } from "../lib/portfolioFacts";
+import { derivePortfolioFacts, safeHttpUrl } from "../lib/portfolioFacts";
 import { trackActivity } from "../services/activityLogger";
 import { fetchPortfolioContent } from "../services/yarbaApi";
 import type { GithubRepo } from "../types/github";
 import type { YarbaPortfolioContent } from "../types/yarba";
-import { KnotStudio } from "./KnotStudio";
+import { Evidence } from "./Evidence";
 import {
   AwardsSection,
   ContactSection,
@@ -48,14 +48,21 @@ export function PortfolioView({
   const hasWork = projects.length > 0 || repos.length > 0;
   const name = facts?.fullName || "Muja Kayadan";
   const split = name.lastIndexOf(" ");
-  const hasExamples =
-    projects.some((p) => p.name.includes("Scan-to-BIM")) &&
-    projects.some((p) => p.name.includes("LLM Chess"));
+  const jobs = content?.work_experience ?? [];
+  const summary = content?.career_summary?.default_summary;
+  const bio =
+    summary?.includes("production LLM systems") &&
+    jobs.some((job) => job.company.startsWith("Tesla")) &&
+    jobs.some((job) => job.company === "Athene")
+      ? "I build perception models, retrieval systems and the software around them. At Tesla, I trained a 3D detector using labels from a second model. At Athene, I benchmark predictions against business rules over time."
+      : summary;
   return (
     <div className="studio shell-width">
       <section id="overview">
         <div className="intro">
-          <p className="role">{facts?.headlineTitle || "Engineering & research"}</p>
+          <p className="role">
+            {facts?.headlineTitle?.replace(/^Sr\./, "Senior") || "Engineering & research"}
+          </p>
           <h1>
             {split > 0 ? (
               <>
@@ -68,10 +75,8 @@ export function PortfolioView({
             <span aria-hidden="true">.</span>
           </h1>
           <p className="bio">
-            {hasExamples
-              ? "I build AI systems and test where they break. I turn laser scans into 3D building models and put language models up against Stockfish at chess."
-              : content?.career_summary?.default_summary ||
-                "Explore my engineering projects, research papers, and interactive experiments."}
+            {bio ||
+              "Explore my engineering projects, research papers, and interactive experiments."}
           </p>
           <div className="actions">
             <a href={hasWork ? "#projects" : "/papers"}>
@@ -101,8 +106,18 @@ export function PortfolioView({
               AI video call
             </button>
           </div>
+          <button
+            type="button"
+            className="replay"
+            onClick={() => {
+              window.scrollTo(0, 0);
+              window.dispatchEvent(new Event("muja:boot"));
+            }}
+          >
+            ↻ Replay intro
+          </button>
         </div>
-        <KnotStudio />
+        <Evidence jobs={jobs} projects={projects.length} papers={paperCount} />
       </section>
       <dialog aria-label="Portfolio terminal" ref={terminal}>
         <form method="dialog">
@@ -115,6 +130,11 @@ export function PortfolioView({
           paperCount={paperCount}
         />
       </dialog>
+      {jobs.length > 0 && (
+        <section id="experience">
+          <ExperienceSection experiences={jobs} />
+        </section>
+      )}
       {hasWork && (
         <section id="projects">
           <ProjectsSection projects={projects} repos={repos} />
@@ -133,6 +153,13 @@ export function PortfolioView({
               Read archive ↗
             </a>
           </div>
+          {content?.publications.map((p) => (
+            <a key={p.name} className="paper-line" href={safeHttpUrl(p.link) ?? "/papers"}>
+              <time>{p.publisher}</time>
+              {p.name}
+              <span>↗</span>
+            </a>
+          ))}
           {featuredPapers.map((paper) => (
             <a className="paper-line" key={paper.href} href={paper.href}>
               <time>{paper.date}</time>
@@ -144,11 +171,6 @@ export function PortfolioView({
       )}
       {content && (
         <>
-          {content.work_experience.length > 0 && (
-            <section id="experience">
-              <ExperienceSection experiences={content.work_experience} />
-            </section>
-          )}
           {(content.education.length > 0 || content.awards.length > 0) && (
             <section id="education" className="grid lg:grid-cols-2 gap-8">
               <EducationSection education={content.education} />

@@ -40,6 +40,21 @@ function Project({ project }: { project: YarbaProject }) {
           <li key={point}>{point}</li>
         ))}
       </ul>
+      <button
+        className="ask-context"
+        type="button"
+        onClick={() =>
+          window.dispatchEvent(
+            new CustomEvent("muja:call", {
+              detail: {
+                question: `What problem did Muja solve with ${project.name}, and how did he build it?`,
+              },
+            }),
+          )
+        }
+      >
+        Ask about this project ↗
+      </button>
       {href && (
         <a
           href={href}
@@ -63,17 +78,12 @@ function Project({ project }: { project: YarbaProject }) {
 
 export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
   const [topic, setTopic] = useState<Tour | null>(null);
-  const [all, setAll] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [all, setAll] = useState(true);
   const [query, setQuery] = useState("");
-  const selected = new Set<YarbaProject>();
-  for (const { pattern } of highlights) {
-    const match = projects.find((p) => pattern.test(p.name));
-    if (match) selected.add(match);
-  }
-  for (const project of projects) {
-    if (selected.size >= 3) break;
-    selected.add(project);
-  }
+  const selected = highlights.flatMap((h) =>
+    projects.filter((p) => h.pattern.test(p.name)).slice(0, 1),
+  );
   const search = query.trim().toLowerCase();
   const results = !search
     ? projects
@@ -92,18 +102,18 @@ export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
       {projects.length > 0 && (
         <>
           <div className="section-head">
-            <h2>{all ? "All projects" : "Selected projects"}</h2>
-            {projects.length > selected.size && (
+            <h2>{all ? "Projects" : "Interactive demos"}</h2>
+            {selected.length > 0 && (
               <button
                 type="button"
-                aria-expanded={all}
+                aria-pressed={!all}
                 onClick={() => {
                   setTopic(null);
                   setAll(!all);
                   setQuery("");
                 }}
               >
-                {all ? "Show selected ←" : `All projects (${projects.length}) →`}
+                {all ? "Try the demos →" : `All projects (${projects.length}) →`}
               </button>
             )}
           </div>
@@ -117,12 +127,38 @@ export const ProjectsSection = ({ projects, repos }: ProjectsSectionProps) => {
                 onChange={(e) => setQuery(e.target.value)}
               />
               {results.length === 0 && <p role="status">No projects match this search.</p>}
-              {results.map((project) => (
+              {(search || expanded ? results : results.slice(0, 6)).map((project) => (
                 <details key={project.name}>
                   <summary>{project.name}</summary>
+                  {highlights.map((h) =>
+                    h.pattern.test(project.name) ? (
+                      <button
+                        type="button"
+                        key={h.image}
+                        className="try-demo"
+                        onClick={() => {
+                          setAll(false);
+                          setTopic(h.image);
+                          document.getElementById("projects")?.scrollIntoView();
+                        }}
+                      >
+                        Try {h.title} demo ↗
+                      </button>
+                    ) : null,
+                  )}
                   <Project project={project} />
                 </details>
               ))}
+              {!search && results.length > 6 && (
+                <button
+                  type="button"
+                  className="show-more"
+                  aria-expanded={expanded}
+                  onClick={() => setExpanded(!expanded)}
+                >
+                  {expanded ? "Show fewer projects ↑" : `Browse all ${results.length} projects ↓`}
+                </button>
+              )}
             </div>
           ) : (
             <div className="work-grid">
