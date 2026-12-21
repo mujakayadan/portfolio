@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { Writing } from "../lib/chronology";
 import { derivePortfolioFacts, safeHttpUrl } from "../lib/portfolioFacts";
 import { trackActivity } from "../services/activityLogger";
 import { fetchPortfolioContent } from "../services/yarbaApi";
@@ -14,11 +15,13 @@ import {
   SkillsSection,
 } from "./sections";
 import { TerminalHero } from "./TerminalHero";
+import { Timeline } from "./Timeline";
 import { installVisitor } from "./visitor";
 
 export interface PortfolioViewProps {
   initialData: YarbaPortfolioContent | null;
-  featuredPapers: { title: string; date: string; href: string }[];
+  featuredPapers: Writing[];
+  writing?: Writing[];
   paperCount: number;
   repos: GithubRepo[];
 }
@@ -26,6 +29,7 @@ export interface PortfolioViewProps {
 export function PortfolioView({
   initialData,
   featuredPapers,
+  writing = featuredPapers,
   paperCount,
   repos,
 }: PortfolioViewProps) {
@@ -38,6 +42,29 @@ export function PortfolioView({
     });
     return () => controller.abort();
   }, []);
+  const [sections, setSections] = useState(false);
+  useEffect(() => {
+    function follow() {
+      const id = location.hash.slice(1);
+      const legacy = /^(experience|job-\d+|projects|live-repos|education|research|sections)$/.test(
+        id,
+      );
+      if (legacy || id === "timeline" || !id) setSections(legacy);
+      if (legacy)
+        requestAnimationFrame(() =>
+          document
+            .getElementById(id === "sections" ? "timeline" : id)
+            ?.scrollIntoView?.({ behavior: "instant" }),
+        );
+    }
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+  function changeMode(next: boolean) {
+    setSections(next);
+    history.replaceState(history.state, "", next ? "#sections" : "#timeline");
+  }
   const facts = content ? derivePortfolioFacts(content, repos) : null;
 
   const projects = content?.projects ?? [];
@@ -75,8 +102,9 @@ export function PortfolioView({
               "Explore my engineering projects, research papers, and interactive experiments."}
           </p>
           <div className="actions">
-            <a href={hasWork ? "#projects" : "/papers"}>
-              {hasWork ? "View projects" : "Read research"} <span aria-hidden="true">↓</span>
+            <a href={content ? "#timeline" : hasWork ? "#projects" : "/papers"}>
+              {content ? "Explore timeline" : hasWork ? "View projects" : "Read research"}{" "}
+              <span aria-hidden="true">↓</span>
             </a>
             <button type="button" onClick={() => window.dispatchEvent(new Event("muja:terminal"))}>
               <span aria-hidden="true">&gt;_</span> Terminal
@@ -110,59 +138,84 @@ export function PortfolioView({
         <Evidence jobs={jobs} projects={projects.length} papers={paperCount} />
       </section>
       <TerminalHero content={content} repos={repos} paperCount={paperCount} />
-      {jobs.length > 0 && (
-        <section id="experience">
-          <ExperienceSection experiences={jobs} />
-        </section>
-      )}
-      {hasWork && (
-        <section id="projects">
-          <ProjectsSection projects={projects} repos={repos} />
-        </section>
-      )}
-      {featuredPapers.length > 0 && (
-        <section id="research">
-          <div className="section-head">
-            <h2>Research</h2>
-            <a
-              href="/papers"
-              onClick={() =>
-                trackActivity({ site: "portfolio", event: "blog_cta_click", target: "/papers" })
-              }
-            >
-              Read archive ↗
-            </a>
-          </div>
-          {content?.publications.map((p) => (
-            <a key={p.name} className="paper-line" href={safeHttpUrl(p.link) ?? "/papers"}>
-              <time>{p.publisher}</time>
-              {p.name}
-              <span>↗</span>
-            </a>
-          ))}
-          {featuredPapers.map((paper) => (
-            <a className="paper-line" key={paper.href} href={paper.href}>
-              <time>{paper.date}</time>
-              {paper.title}
-              <span>↗</span>
-            </a>
-          ))}
-        </section>
-      )}
       {content && (
+        <section id="timeline">
+          <div className="section-head">
+            <h2>Career archive</h2>
+            <div className="modes">
+              <button type="button" aria-pressed={!sections} onClick={() => changeMode(false)}>
+                Timeline
+              </button>
+              <button type="button" aria-pressed={sections} onClick={() => changeMode(true)}>
+                Sections
+              </button>
+            </div>
+          </div>
+          {!sections && (
+            <>
+              <Timeline data={content} writing={writing} />
+              <div className="timeline-end">
+                <a href="#timeline">Back to timeline ↑</a>
+                <a href="/papers">Read archive ↗</a>
+              </div>
+              {repos.length > 0 && <ProjectsSection projects={[]} repos={repos} />}
+            </>
+          )}
+        </section>
+      )}
+      {(!content || sections) && (
         <>
-          {(content.education.length > 0 || content.awards.length > 0) && (
+          {jobs.length > 0 && (
+            <section id="experience">
+              <ExperienceSection experiences={jobs} />
+            </section>
+          )}
+          {hasWork && (
+            <section id="projects">
+              <ProjectsSection projects={projects} repos={repos} />
+            </section>
+          )}
+          {featuredPapers.length > 0 && (
+            <section id="research">
+              <div className="section-head">
+                <h2>Research</h2>
+                <a
+                  href="/papers"
+                  onClick={() =>
+                    trackActivity({ site: "portfolio", event: "blog_cta_click", target: "/papers" })
+                  }
+                >
+                  Read archive ↗
+                </a>
+              </div>
+              {content?.publications.map((p) => (
+                <a key={p.name} className="paper-line" href={safeHttpUrl(p.link) ?? "/papers"}>
+                  <time>{p.publisher}</time>
+                  {p.name}
+                  <span>↗</span>
+                </a>
+              ))}
+              {featuredPapers.map((paper) => (
+                <a className="paper-line" key={paper.href} href={paper.href}>
+                  <time>{paper.date}</time>
+                  {paper.title}
+                  <span>↗</span>
+                </a>
+              ))}
+            </section>
+          )}
+          {content && (content.education.length > 0 || content.awards.length > 0) && (
             <section id="education" className="grid lg:grid-cols-2 gap-8">
               <EducationSection education={content.education} />
               <AwardsSection awards={content.awards} />
             </section>
           )}
-          {content.skills.length > 0 && (
-            <section id="skills">
-              <SkillsSection skills={content.skills} />
-            </section>
-          )}
         </>
+      )}
+      {content && content.skills.length > 0 && (
+        <section id="skills">
+          <SkillsSection skills={content.skills} />
+        </section>
       )}
       <section id="contact">
         <ContactSection personal={content?.personal ?? null} />

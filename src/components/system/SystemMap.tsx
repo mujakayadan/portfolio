@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIsActiveViewport, usePrefersReducedMotion } from "../../lib/motion";
+import { Scene } from "../Scene";
 import {
   getSystemNode,
   REQUEST_TRACE_HOPS,
@@ -36,6 +37,8 @@ export function SystemMap() {
   const pathRefs = useRef<Map<string, SVGPathElement>>(new Map());
   const packetRef = useRef<SVGGElement | null>(null);
 
+  const [paused, pause] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
   const [selectedId, setSelectedId] = useState<SystemNodeId>("yarba-api");
   const [isTracing, setIsTracing] = useState(false);
   const [traceHopIndex, setTraceHopIndex] = useState<number>(-1);
@@ -104,21 +107,35 @@ export function SystemMap() {
       setIsTracing(false);
       return;
     }
+    if (traceHopIndex >= 0 && !traceCompleted) {
+      setIsTracing(true);
+      return;
+    }
     setTraceCompleted(false);
     setTraceHopIndex(0);
     const firstHop = REQUEST_TRACE_HOPS[0];
-    if (firstHop) setSelectedId(firstHop.from);
+    if (firstHop) setSelectedId(firstHop.to);
     setIsTracing(true);
-  }, [isTracing]);
+  }, [isTracing, traceCompleted, traceHopIndex]);
 
   const handleResetTrace = useCallback(() => {
     setIsTracing(false);
     setTraceCompleted(false);
     setTraceHopIndex(-1);
+    setSelectedId("yarba-api");
   }, []);
 
   const selectedNode = useMemo(() => getSystemNode(selectedId), [selectedId]);
 
+  useEffect(() => {
+    const view = viewport.current;
+    if (!view || !activeHop || view.scrollWidth <= view.clientWidth) return;
+    const node = getSystemNode(activeHop.to);
+    view.scrollTo({
+      left: ((node.x + node.width / 2) * view.scrollWidth) / SVG_WIDTH - view.clientWidth / 2,
+      behavior: reducedMotion ? "instant" : "smooth",
+    });
+  }, [activeHop, reducedMotion]);
   const connectedNeighbors = useMemo(() => {
     const upstream = SYSTEM_EDGES.filter((edge) => edge.to === selectedId).map((edge) => ({
       node: getSystemNode(edge.from),
@@ -143,6 +160,17 @@ export function SystemMap() {
 
   return (
     <div ref={containerRef} className="space-y-6">
+      <header className="chip">
+        <Scene world="system" paused={paused} />
+        <div>
+          <p>MK / 01 &nbsp; + &nbsp; mujakayadan.com</p>
+          <h1>System map</h1>
+          <span>From source to edge</span>
+        </div>
+        <button type="button" className="freeze" onClick={() => pause(!paused)}>
+          {paused ? "Play" : "Pause"} circuit
+        </button>
+      </header>
       {/* Control bar */}
       <div className="scifi-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="space-y-1">
@@ -158,7 +186,9 @@ export function SystemMap() {
                 ? `TRACING HOP ${traceHopIndex + 1}/${REQUEST_TRACE_HOPS.length}`
                 : traceCompleted
                   ? "TRACE COMPLETE"
-                  : "PIPELINE NOMINAL"}
+                  : traceHopIndex >= 0
+                    ? "TRACE PAUSED"
+                    : "SIMULATOR READY"}
             </span>
             <span className="rounded-full border border-slate-700/80 bg-slate-900/70 px-2.5 py-0.5 text-slate-400">
               {`${SYSTEM_NODES.length} NODES // ${SYSTEM_EDGES.length} LINKS`}
@@ -169,13 +199,28 @@ export function SystemMap() {
               </span>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-slate-400">
-            Select any node to inspect real endpoints, workflows, and repositories. Run a trace to
-            step a packet from upstream sources through CloudFront to the visitor browser.
+          <p className="text-xs sm:text-sm text-slate-400" role="status">
+            {activeHop
+              ? `${activeHop.protocol} / ${activeHop.title}`
+              : "Select a node or follow a paper from a Git commit to your browser."}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center flex-wrap gap-2.5 shrink-0">
+          <button
+            type="button"
+            className="step-hop"
+            disabled={traceCompleted}
+            onClick={() => {
+              setIsTracing(false);
+              const index = Math.min(traceHopIndex + 1, REQUEST_TRACE_HOPS.length - 1);
+              setSelectedId(REQUEST_TRACE_HOPS[index].to);
+              setTraceHopIndex(index);
+              setTraceCompleted(index === REQUEST_TRACE_HOPS.length - 1);
+            }}
+          >
+            Step +1
+          </button>
           {(traceHopIndex >= 0 || traceCompleted) && (
             <button
               type="button"
@@ -203,7 +248,11 @@ export function SystemMap() {
                   : "bg-[#00E5FF]"
               }`}
             />
-            {isTracing ? "Stop trace" : "Trace a request"}
+            {isTracing
+              ? "Stop trace"
+              : traceHopIndex >= 0 && !traceCompleted
+                ? "Trace a request (resume)"
+                : "Trace a request"}
           </button>
         </div>
       </div>
@@ -220,7 +269,7 @@ export function SystemMap() {
             </span>
           </div>
 
-          <div className="overflow-x-auto scifi-scrollbar">
+          <div ref={viewport} className="overflow-x-auto scifi-scrollbar">
             <div className="relative min-w-[760px]">
               <svg
                 viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
