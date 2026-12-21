@@ -100,7 +100,7 @@ export function buildWall(
     items.push({
       kind: "projects",
       id: `project-${i}`,
-      title: p.name,
+      title: p.name.replace(/^NFS Most Wanted\b/i, "Need for Speed: Most Wanted (NFS)"),
       value: result?.value || stack || p.date || "Project",
       note: result ? stack || p.date : "",
       source: `YARBA · ${p.date}`,
