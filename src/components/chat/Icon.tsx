@@ -1,4 +1,6 @@
 const paths = {
+  micOff:
+    "M3 3l18 18M9 5a3 3 0 0 1 6 1v5M9 9v3a3 3 0 0 0 5 2M5 11v1a7 7 0 0 0 12 5M19 11v1l-.2 1M12 19v3",
   mic: "M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 11v1a7 7 0 0 0 14 0v-1 M12 19v3",
   speaker: "M3 9h4l5-4v14l-5-4H3z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12",
   muted: "M3 9h4l5-4v14l-5-4H3z M16 10l5 5m0-5-5 5",

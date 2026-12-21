@@ -248,7 +248,7 @@
   color: #0b2526;
 }
 .handset button[aria-expanded="true"] span,
-.handset button[aria-pressed="true"] span:not(.hang) {
+.handset button[aria-pressed="true"]:not(.mic-button) span:not(.hang) {
   background: white;
   color: #111826;
 }
@@ -359,4 +359,20 @@
   .video-call:not(.compact) .camera {
     opacity: 0.45;
   }
+}
+
+.incoming .listen-only {
+  display: block;
+  margin: 8px auto 12px;
+  border: 1px solid #ffffff40;
+  border-radius: 20px;
+  padding: 7px 16px;
+  color: #c5f8f1;
+  font-size: 13px;
+}
+.incoming .listen-only:hover {
+  background: #ffffff22;
+}
+.mic-button[aria-pressed="true"] .talk {
+  box-shadow: 0 0 16px #65eed838;
 }

@@ -26,6 +26,7 @@ interface Reply {
 interface Props {
   animate: boolean;
   intro: Clip;
+  handsFree: boolean;
   onContinueToChat: (draft: string) => void;
   left: boolean;
   onDock: () => void;
@@ -54,6 +55,7 @@ export function ConnectedCallView({
   onDock,
   animate,
   intro,
+  handsFree,
   onContinueToChat,
   onHangUp,
   onTurn,
@@ -65,6 +67,7 @@ export function ConnectedCallView({
   const field = useRef<HTMLInputElement>(null);
   const [compact, setCompact] = useState(false);
   const session = useRef("");
+  const misses = useRef(0);
   const history = useRef<PortfolioChatHistoryMessage[]>([]);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -144,7 +147,15 @@ export function ConnectedCallView({
         if (!response.ok) {
           if (response.status === 429)
             throw new Error("Call limit reached. Switch to text chat or try later.");
-          if (response.status === 422) throw new Error("I missed that. Please ask again.");
+          if (response.status === 422) {
+            if (typeof value !== "string" && ++misses.current >= 2) {
+              mic.stop();
+              setQuestion("");
+              setError("Mic off after two unclear questions. Try headphones or type a question.");
+              return;
+            }
+            throw new Error("I missed that. Please ask again.");
+          }
           throw new Error();
         }
         result = await response.json();
@@ -157,6 +168,7 @@ export function ConnectedCallView({
       } else return;
       if (signal.aborted) return;
       if (!result.answer || !result.question) throw new Error();
+      misses.current = 0;
       setQuestion(result.question);
       setAnswer(result.answer);
       history.current = [
@@ -172,6 +184,7 @@ export function ConnectedCallView({
       } else setError("Text reply · voice unavailable");
     } catch (e) {
       if (signal.aborted) return;
+      if (!(e instanceof Error && e.message.startsWith("I missed"))) mic.stop();
       if (typeof value === "string") {
         setInput(value);
         setTyping(true);
@@ -187,8 +200,20 @@ export function ConnectedCallView({
     }
   }
   const speech = useSpeechInput((text) => void ask(text));
-  const mic = useQuestionRecorder((blob) => void ask(blob));
-  const listening = mic.status !== "off" || speech.isListening;
+  const mic = useQuestionRecorder({
+    player: audio,
+    autoStart: handsFree && Boolean(endpoint),
+    onSpeech: () => {
+      interrupt();
+      setReady(false);
+      setError("");
+      setQuestion("");
+      setAnswer("");
+    },
+    onQuestion: (blob) => void ask(blob),
+  });
+  const micOn = mic.status !== "off";
+  const listening = mic.status === "recording" || speech.isListening;
   useEffect(() => {
     if (typing && !compact) field.current?.focus({ preventScroll: true });
   }, [typing, compact]);
@@ -207,32 +232,52 @@ export function ConnectedCallView({
     };
   }, [intro, onHangUp]);
   const toggleMic = () => {
-    if (listening) {
-      if (endpoint) mic.stop(mic.status === "recording");
-      else speech.stopListening();
+    if (micOn) {
+      mic.stop();
       return;
     }
-    interrupt();
+    if (speech.isListening) {
+      speech.stopListening();
+      return;
+    }
     setTyping(false);
     setError("");
-    if (endpoint) void mic.start();
-    else speech.toggleListening();
+    if (endpoint) {
+      misses.current = 0;
+      void mic.start();
+    } else {
+      interrupt();
+      speech.toggleListening();
+    }
   };
-  const micLabel = listening ? (mic.status === "requesting" ? "Cancel" : "Send now") : "Talk";
-  const problem = error || speech.error || mic.error;
-  const status = listening
-    ? mic.status === "requesting"
-      ? "Requesting mic…"
-      : "Listening…"
-    : busy
-      ? "Thinking…"
-      : playing
-        ? muted
-          ? "Speaking · muted"
-          : "Speaking"
-        : ready
-          ? "Ready"
-          : "Connected";
+  const requesting = mic.status === "requesting";
+  const micLabel = endpoint
+    ? requesting
+      ? "Cancel"
+      : micOn
+        ? "Mic on"
+        : "Mic off"
+    : listening
+      ? "Send now"
+      : "Talk";
+  const problem = error || speech.error || (!typing && mic.error);
+  const status = requesting
+    ? "Requesting mic…"
+    : listening
+      ? "Hearing you…"
+      : busy
+        ? "Thinking…"
+        : playing
+          ? muted
+            ? "Speaking · muted"
+            : micOn
+              ? "Speaking · interrupt anytime"
+              : "Speaking"
+          : micOn
+            ? "Listening…"
+            : ready
+              ? "Ready"
+              : "Connected";
   return (
     <section
       className={compact ? "video-call compact" : "video-call muja-panel-enter"}
@@ -258,8 +303,11 @@ export function ConnectedCallView({
           type="button"
           title={compact ? "Expand" : "Minimize"}
           aria-label={compact ? "Expand" : "Minimize"}
-          disabled={listening}
-          onClick={() => setCompact(!compact)}
+          onClick={() => {
+            mic.stop();
+            if (speech.isListening) speech.stopListening();
+            setCompact(!compact);
+          }}
         >
           <Icon name={compact ? "max" : "min"} />
         </button>
@@ -361,12 +409,22 @@ export function ConnectedCallView({
             {(endpoint || speech.isSupported) && (
               <button
                 type="button"
-                aria-pressed={listening}
+                aria-pressed={micOn || listening}
+                aria-label={
+                  endpoint
+                    ? requesting
+                      ? "Cancel microphone"
+                      : micOn
+                        ? "Turn mic off"
+                        : "Turn mic on"
+                    : micLabel
+                }
+                className="mic-button"
                 aria-describedby="mic-policy"
                 onClick={toggleMic}
               >
-                <span className={listening ? "hang" : "talk"}>
-                  <Icon name={listening ? "stop" : "mic"} />
+                <span className={micOn || listening ? "talk" : ""}>
+                  <Icon name={requesting ? "stop" : endpoint && !micOn ? "micOff" : "mic"} />
                 </span>
                 {micLabel}
               </button>
@@ -375,18 +433,22 @@ export function ConnectedCallView({
               type="button"
               onClick={() => setMuted(!muted)}
               aria-pressed={muted}
+              aria-label={muted ? "Unmute speaker" : "Mute speaker"}
               title={muted ? "Unmute speaker" : "Mute speaker"}
             >
               <span>
                 <Icon name={muted ? "muted" : "speaker"} />
               </span>
-              {muted ? "Unmute" : "Mute"}
+              {muted ? "Sound off" : "Sound on"}
             </button>
             <button
               type="button"
-              onClick={() => setTyping(!typing)}
+              onClick={() => {
+                mic.stop();
+                if (speech.isListening) speech.stopListening();
+                setTyping(!typing);
+              }}
               aria-expanded={typing}
-              disabled={listening}
             >
               <span>
                 <Icon name="keyboard" />
@@ -412,7 +474,9 @@ export function ConnectedCallView({
           </div>
           <p id="mic-policy" className="call-note">
             {endpoint
-              ? "Talk sends up to 15s to ElevenLabs. Replies use recorded clips or AI text. Camera off."
+              ? micOn
+                ? "Hands-free · Speak to interrupt. Speech goes to ElevenLabs in clips up to 15s. Camera off."
+                : "Turn on your mic for hands-free calls. Speech clips up to 15s go to ElevenLabs. Camera off."
               : "Recorded voice · Text replies via YARBA. Talk uses browser speech recognition. Camera off."}
           </p>
         </div>
