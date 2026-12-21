@@ -1,102 +1,26 @@
----
-const {roles, projects, papers} = Astro.props;
----
-<dialog id="boot" aria-label="Portfolio opening sequence">
-  <header><b>◉ &nbsp; MUJA / OS</b><span>SESSION &nbsp; 01</span><button type="button">Skip intro &nbsp; ↵</button></header>
-  <div class="frame">
-    <canvas width="680" height="460" aria-hidden="true"></canvas>
-    <div class="script">
-      <p>ssh muja@kayadan <span>· connected</span></p>
-      <h2><small>muja $</small> <strong>Build my portfolio.</strong></h2>
-      <div class="crew">
-        <div class="spawn">spawn --parallel &nbsp; <span>4 agents</span></div>
-        <p><b>ARCHIVIST</b><span>{roles || projects ? `YARBA synced · ${roles} roles, ${projects} projects` : "Opening the public archive"}</span></p>
-        <p><b>REFEREE</b><span>{papers} papers indexed. Bring a red pen.</span></p>
-        <p><b>RENDERER</b><span>Arcade online. The chicken made it.</span></p>
-        <p><b>OPERATOR</b><span>AI twin on standby. Handing over.</span></p>
-      </div>
-      <p class="port">↳ localhost:4321 <span>→ mujakayadan.com</span></p>
+<dialog id="boot" aria-label="Portfolio terminal">
+  <div class="tty">
+    <div id="console"></div>
+    <div class="tty-bar">
+      <span class="tty-host">[0] 0:sh*</span>
+      <span class="tty-mode">portfolio.local</span>
+      <button type="button" id="takeover" hidden>^C Take over</button>
+      <form method="dialog"><button type="submit">Esc Skip intro</button></form>
     </div>
   </div>
-  <footer><span>PORTFOLIO &nbsp; / &nbsp; BUILD</span><progress max="100" value="0"></progress><output aria-live="off">0%</output></footer>
 </dialog>
 <script is:inline>
-  // Run before the portfolio paints. Native dialog gives keyboard focus back on exit.
-  (function(){
-    const dialog=document.getElementById("boot");
-    const canvas=dialog.querySelector("canvas");
-    const command=dialog.querySelector("strong");
-    const text=command.textContent;
-    const owl=new Image();
-    owl.src="/logo.webp";
-    const lines=[...dialog.querySelectorAll(".crew p,.port")];
-    const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-    let frame=0, timer=0, dots=[];
-    function finish(){
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-      dialog.close();
-      document.documentElement.removeAttribute("data-boot");
-    }
-    function prepare(){
-      const ctx=canvas.getContext("2d");
-      if(!ctx || !owl.naturalWidth)return;
-      ctx.drawImage(owl,92,80,840,560,0,0,134,92);
-      const pixels=ctx.getImageData(0,0,134,92).data;
-      ctx.clearRect(0,0,680,460);
-      dots=[];
-      for(let i=0;i<pixels.length;i+=4){
-        const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]];
-        if(Math.max(r,g,b)<115)continue;
-        dots.push({x:(i/4%134)*5+5,y:Math.floor(i/536)*5,offset:Math.random(),color:g>120&&b<110?"#ffc54d":g>155?"#efeaff":b>180?"#bf72ff":"#794ab1"});
-      }
-    }
-    owl.onload=prepare;
-    function run(){
-      if(dialog.open)return;
-      if(reduce.matches)return;
-      document.documentElement.dataset.boot="on";
-      document.getElementById("overview")?.classList.remove("materialize");
-      dialog.showModal();
-      timer=setTimeout(finish,6500);
-      const start=performance.now();
-      const ctx=canvas.getContext("2d");
-      const progress=dialog.querySelector("progress");
-      const percent=dialog.querySelector("output");
-      const paint=(now)=>{
-        const ms=now-start;
-        dialog.querySelector(".spawn").classList.toggle("online",ms>1110);
-        const level=Math.min(100,Math.floor(ms/43));
-        progress.value=level;
-        percent.value=level+"%";
-        command.textContent=text.slice(0,Math.max(0,Math.floor((ms-330)/48)));
-        lines.forEach((line,i)=>line.classList.toggle("online",ms>1350+i*630));
-        if(ctx){
-          ctx.clearRect(0,0,680,460);
-          for(const dot of dots){
-            const t=Math.max(0,1-(ms-dot.offset*1200)/1800)**3;
-            ctx.fillStyle=dot.color;
-            ctx.fillRect(dot.x+(dot.x-340)*t*9,dot.y+(dot.offset-.5)*t*1100,4+t*42,4);
-          }
-        }
-        if(ms>4440&&document.documentElement.dataset.boot!=="launch"){
-          document.documentElement.dataset.boot="launch";
-          document.getElementById("overview")?.classList.add("materialize");
-        }
-        if(ms>5240){finish();return}
-        frame=requestAnimationFrame(paint);
-      };
-      paint(start);
-    }
-    dialog.querySelector("button").onclick=finish;
-    dialog.oncancel=finish;
-    window.addEventListener("pagehide",finish);
-    window.addEventListener("muja:boot",run);
-    if(location.hash||reduce.matches)return;
-    try{
-      if(sessionStorage.getItem("muja:intro"))return;
-      sessionStorage.setItem("muja:intro","seen");
-    }catch{}
-    run();
+  (() => {
+    if (location.hash || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+      if (sessionStorage.getItem("muja:tty")) return;
+      sessionStorage.setItem("muja:tty","1");
+    } catch {}
+    const dialog = document.getElementById("boot");
+    dialog.showModal();
+    // A failed hydration must never trap someone in the opening.
+    setTimeout(() => {
+      if (!dialog.dataset.ready) dialog.close();
+    }, 3500);
   })();
 </script>

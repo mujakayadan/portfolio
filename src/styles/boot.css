@@ -1,6 +1,3 @@
-@view-transition {
-  navigation: auto;
-}
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) {
     animation: exit-screen 0.32s ease-in both;
@@ -25,265 +22,107 @@
     clip-path: inset(0);
   }
 }
-html[data-boot] {
+html:has(#boot[open]) {
   overflow: hidden;
 }
 #boot {
   position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100dvh;
+  width: 100vw;
   max-width: none;
+  height: 100dvh;
   max-height: none;
-  padding: clamp(18px, 4vw, 70px) 6%;
-  background:
-    radial-gradient(ellipse at 75% 48%, #33125385, transparent 46%),
-    linear-gradient(90deg, #aa8cff0b 1px, transparent 1px) center / 48px 48px,
-    linear-gradient(#aa8cff0b 1px, transparent 1px) center / 48px 48px,
-    #06060d;
-  color: #eeeaff;
+  margin: 0;
+  border: 0;
+  color: #d2dadc;
+  background: #06090c;
+  padding: 0;
   font:
-    clamp(12px, 1.15vw, 18px) / 1.5 "JetBrains Mono",
+    14px / 1.25 "JetBrains Mono",
+    Consolas,
     monospace;
-  overflow: auto;
-}
-#boot[open] {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
 }
 #boot::backdrop {
   background: transparent;
 }
-#boot:after {
-  content: "";
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(transparent 0 3px, #09051429 3px 4px);
+.tty {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
 }
-#boot :is(header, footer) {
-  display: flex;
-  gap: 2em;
-  align-items: center;
-  color: #c5b2ea;
-  letter-spacing: 0.1em;
-  font-size: 0.84em;
-}
-#boot header {
-  padding-bottom: 1.4em;
-  border-bottom: 1px solid #d4bbff38;
-}
-#boot header b {
-  color: #74fae2;
-}
-#boot button {
-  margin-left: auto;
-  color: white;
-  cursor: pointer;
-  padding: 7px 12px;
-  border: 1px solid #aa8cff66;
-  border-radius: 4px;
-}
-#boot .frame {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 320px;
-}
-#boot canvas {
-  width: 46%;
-  position: absolute;
-  right: 0;
-  filter: drop-shadow(0 0 12px #aa55ff55);
-}
-#boot .script {
-  position: relative;
-  flex: 1;
-}
-#boot h2 {
-  font-size: clamp(22px, 3.25vw, 60px);
-  letter-spacing: -0.06em;
-  margin: 12px 0 32px;
-}
-#boot small,
-#boot .port,
-#boot .script > p span {
-  color: #76f9df;
-}
-#boot strong:after {
-  content: "";
-  display: inline-block;
-  width: 0.48em;
-  height: 1em;
-  background: #bc89ff;
-  vertical-align: -0.12em;
-  animation: caret 0.6s steps(2) infinite;
-}
-@keyframes caret {
-  50% {
-    opacity: 0;
-  }
-}
-#boot .crew p,
-#boot .port {
-  opacity: 0;
-  transform: translateY(8px);
-  margin: 0.92em 0;
-  transition:
-    opacity 0.16s,
-    transform 0.24s;
-}
-#boot .crew b {
-  display: inline-block;
-  width: 8em;
-  letter-spacing: 0.045em;
-  color: #c79bff;
-}
-#boot .script .online {
-  opacity: 1;
-  transform: none;
-}
-#boot .script .port {
-  margin-top: 2em;
-}
-#boot .script .port span {
-  color: white;
-}
-#boot progress {
-  height: 3px;
-  flex: 1;
+#console {
+  padding: clamp(12px, 2vw, 36px);
   min-width: 0;
-  accent-color: #bb8cff;
+  overflow: hidden;
 }
-#boot progress::-webkit-progress-bar {
-  background: #292438;
+#console:empty:before {
+  content: "guest@local:~$ ▋";
+  color: #75e5a9;
+  font-size: clamp(13px, 1.5vw, 19px);
 }
-#boot progress::-webkit-progress-value {
-  background: #bb8cff;
+#console .xterm {
+  height: 100%;
 }
-#boot output {
-  width: 4em;
-  text-align: right;
+.tty-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  background: #202b33;
+  padding-bottom: env(safe-area-inset-bottom);
+  white-space: nowrap;
 }
-[data-boot="launch"] #boot {
-  animation: shutter 0.75s both;
+.tty-bar > * {
+  display: flex;
+  align-items: center;
 }
-[data-boot="launch"] #overview {
-  animation: assemble 0.72s both;
+.tty-host {
+  background: #75e5a9;
+  color: #091319;
+  padding: 7px 14px;
 }
-@keyframes shutter {
+.tty-mode {
+  margin-right: auto;
+  color: #bbcad4;
+}
+.tty-bar button {
+  cursor: pointer;
+  padding: 9px 14px;
+}
+.tty-bar button[hidden] {
+  display: none;
+}
+.tty-bar button:hover,
+.tty-bar button:focus-visible {
+  color: #111;
+  background: #d4e2de;
+}
+#boot[data-leaving] {
+  pointer-events: none;
+  animation: drain 0.5s ease-out both;
+}
+@keyframes drain {
   0% {
     clip-path: inset(0);
   }
-  45% {
-    clip-path: inset(49.6% 0);
-    filter: brightness(4);
+  40% {
+    clip-path: inset(65% 0 0);
+    box-shadow: inset 0 3px #92ffcc;
   }
   100% {
-    clip-path: inset(50% 50%);
-    filter: brightness(8);
+    clip-path: inset(100% 0 0);
   }
 }
-@keyframes assemble {
-  from {
-    transform: perspective(900px) rotateX(15deg) scale(0.84);
-    opacity: 0.1;
-    filter: blur(10px);
+@media (max-width: 680px) {
+  .tty-bar {
+    font-size: 12px;
+    gap: 0;
+    justify-content: space-between;
   }
-  to {
-    opacity: 1;
-    filter: none;
-    transform: none;
+  .tty-bar button,
+  .tty-host {
+    padding: 13px 8px;
   }
-}
-@media (max-width: 800px) {
-  #boot {
-    padding: 20px 5%;
-    font-size: clamp(11px, 2.7vw, 14px);
-  }
-  #boot .frame {
-    flex-direction: column;
-    justify-content: center;
-    align-items: stretch;
-    min-height: auto;
-  }
-  #boot .script {
-    flex: 0;
-  }
-  #boot canvas {
-    position: relative;
-    width: min(75%, 40vh);
-    margin: 10px auto;
-  }
-  #boot header span {
+  .tty-mode {
     display: none;
-  }
-  #boot h2 {
-    margin: 6px 0 18px;
-    font-size: 5.7vw;
-  }
-  #boot .crew p {
-    display: grid;
-    grid-template-columns: 7.1em 1fr;
-  }
-  #boot :is(header, footer) {
-    gap: 1em;
-  }
-}
-@media (max-height: 620px) {
-  #boot canvas {
-    display: none;
-  }
-  #boot {
-    padding-block: 10px;
-  }
-}
-
-#boot .spawn {
-  opacity: 0;
-  font-size: 0.85em;
-  letter-spacing: 0.08em;
-  color: #bea2d6;
-  transition: opacity 0.2s;
-}
-#boot .spawn.online {
-  opacity: 1;
-}
-#boot .spawn span {
-  color: #6bfce5;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .materialize .intro > *,
-  .materialize .evidence > * {
-    animation: compile 0.55s 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  }
-  .materialize .intro h1,
-  .materialize .evidence > a:nth-child(2) {
-    animation-delay: 0.52s;
-  }
-  .materialize .intro .bio,
-  .materialize .evidence > a:nth-child(3) {
-    animation-delay: 0.66s;
-  }
-  .materialize .actions,
-  .materialize .evidence > a:nth-child(4) {
-    animation-delay: 0.8s;
-  }
-  .materialize .replay,
-  .materialize .readout:last-child {
-    animation-delay: 0.92s;
-  }
-  @keyframes compile {
-    from {
-      clip-path: inset(0 100% 0 0);
-      transform: translateY(15px);
-      filter: brightness(2);
-    }
-    to {
-      clip-path: inset(-6px);
-      transform: none;
-      filter: none;
-    }
   }
 }
