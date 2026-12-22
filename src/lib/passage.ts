@@ -50,6 +50,7 @@ if (document.documentElement.dataset.arriving) play();
 // Older engines can still show the destination as it comes into view.
 if (
   !("onpagereveal" in window) &&
+  !document.documentElement.hasAttribute("data-reading") &&
   canvas &&
   !reduced.matches &&
   document.referrer &&

@@ -45,9 +45,31 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
       @view-transition { navigation: auto; }
     </style>
     <script is:inline>
+      // On history traversal the original referrer may no longer be the previous page.
+      function withinJournal() {
+        if (document.documentElement.dataset.page !== "papers") return false;
+        const from = window.navigation?.activation?.from?.url || document.referrer;
+        if (!from) return false;
+        const previous = new URL(from);
+        return previous.origin === location.origin && /^\/(papers|posts)(\/|$)/.test(previous.pathname);
+      }
+
+      // Mark older browsers before the canvas fallback runs.
+      if (!("onpagereveal" in window) && withinJournal()) {
+        document.documentElement.dataset.reading = "";
+      }
+
       // Register before the first paint, even if the route module arrives later.
       window.addEventListener("pagereveal", (event) => {
         const transition = event.viewTransition;
+        const reading = withinJournal();
+        document.documentElement.toggleAttribute("data-reading", reading);
+        if (reading) {
+          // Skipping before the first frame intentionally rejects the ready promise.
+          transition?.ready.catch(() => {});
+          transition?.skipTransition();
+          return;
+        }
         if (!transition || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         document.documentElement.dataset.arriving = "true";
         window.dispatchEvent(new Event("muja:arrive"));

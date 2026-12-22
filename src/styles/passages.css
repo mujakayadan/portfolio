@@ -40,6 +40,13 @@
     transform-origin: left center;
     animation-name: turn-leaf;
   }
+  /* Inside the journal only the new heading picks up the warm ink of the folios. */
+  [data-reading] :is(.journal-title, article > header) h1 {
+    animation: fresh-ink 340ms ease-out;
+  }
+  [data-reading] article > header {
+    animation: ink-rule 340ms ease-out;
+  }
   [data-page="arcade"]::view-transition-old(root) {
     animation-name: power-down;
   }
@@ -48,6 +55,17 @@
   }
   [data-page="system"]::view-transition-new(root) {
     animation-name: chip;
+  }
+}
+@keyframes fresh-ink {
+  from {
+    color: #a43521;
+    transform: translateY(3px);
+  }
+}
+@keyframes ink-rule {
+  from {
+    border-top-color: #c66c3e;
   }
 }
 @media (prefers-reduced-motion: reduce) {
