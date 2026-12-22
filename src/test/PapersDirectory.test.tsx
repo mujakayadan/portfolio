@@ -57,6 +57,11 @@ function checkOrder(expected: string[]) {
       expect(link.firstElementChild?.textContent).toBe(articles[i].dataset.folio);
     });
   }
+  expect(
+    screen
+      .getByRole("navigation", { name: "Publications" })
+      .querySelector('[aria-current="location"]'),
+  ).toHaveAttribute("title", expected[0]);
 }
 it("keeps both indexes in the same mixed order through engagement, date and category changes", () => {
   vi.mocked(fetchPopularArticles).mockReturnValueOnce(new Promise(() => {}));
@@ -79,6 +84,39 @@ it("keeps both indexes in the same mixed order through engagement, date and cate
   click("All");
   click("Most Engaged");
   checkOrder(["notes", "newest", "older"]);
+});
+
+it("tracks the reading position in either direction and reaches the final short paper", async () => {
+  vi.mocked(fetchPopularArticles).mockReturnValueOnce(new Promise(() => {}));
+  render(<PapersDirectory publications={publications} />);
+  const nav = screen.getByRole("navigation");
+  Object.defineProperty(nav, "offsetWidth", { value: 240 });
+  const cards = screen.getAllByRole("article");
+  const height = window.innerHeight;
+  let offset = 0;
+  cards.forEach((card, i) => {
+    vi.spyOn(card, "getBoundingClientRect").mockImplementation(
+      () => new DOMRect(0, height * (i * 0.5 - offset), 800, height * 0.45),
+    );
+  });
+  const check = async (position: number, title: string) => {
+    offset = position;
+    fireEvent.scroll(window);
+    await waitFor(() => {
+      const links = nav.querySelectorAll('[aria-current="location"]');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute("title", title);
+    });
+  };
+  try {
+    vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(4 * height);
+    await check(0.25, "newest");
+    await check(0, "older");
+    vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(height);
+    await check(0.5, "notes");
+  } finally {
+    vi.restoreAllMocks();
+  }
 });
 it("updates the index as soon as live engagement replaces the initial ranking", async () => {
   vi.mocked(fetchPopularArticles).mockResolvedValueOnce([stats("newest", 19, 2)]);

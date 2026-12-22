@@ -10,6 +10,30 @@ interface PublicationsIndexProps {
   onNavigate?: () => void;
 }
 
+function followCurrentLink(link: HTMLAnchorElement | null) {
+  const panel = link?.closest("aside");
+  if (!link || !panel) return;
+
+  // Scroll only the index. scrollIntoView would also move the reading position.
+  const reveal = () => {
+    if (!panel.clientHeight) return;
+    const item = link.getBoundingClientRect();
+    const bounds = panel.getBoundingClientRect();
+    // Leave room above the title for context and below it for upcoming papers.
+    const inset = Math.max(0, bounds.height - item.height) / 3;
+    const delta = item.top - bounds.top - inset;
+    const smooth =
+      Math.abs(delta) < bounds.height &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    panel.scrollTo({ top: panel.scrollTop + delta, behavior: smooth ? "smooth" : "instant" });
+  };
+  if (typeof ResizeObserver === "undefined") return reveal();
+  const observer = new ResizeObserver(reveal);
+  observer.observe(panel);
+  observer.observe(link);
+  return () => observer.disconnect();
+}
+
 export const PublicationsIndex = ({
   publications,
   ranked = false,
@@ -45,13 +69,14 @@ export const PublicationsIndex = ({
               return (
                 <li key={item.slug}>
                   <a
+                    ref={isActive ? followCurrentLink : undefined}
                     href={getDetailPath(item)}
                     title={itemTitle}
-                    aria-current={isActive ? "page" : undefined}
+                    aria-current={isActive ? (ranked ? "location" : "page") : undefined}
                     onClick={onNavigate}
                     className={`flex gap-3 py-3 transition-colors ${
                       ranked
-                        ? "text-[#203653] hover:bg-[#20365308]"
+                        ? "px-2.5 text-[#203653] hover:bg-[#20365308] aria-[current=location]:bg-[#b33e2614] aria-[current=location]:shadow-[inset_3px_0_#a43521] aria-[current=location]:text-[#902e1d]"
                         : isActive
                           ? "text-[#1D4ED8] font-semibold border-l-2 border-[#1D4ED8] pl-2.5"
                           : "text-[#5C5C58] hover:text-[#141413] border-l-2 border-transparent pl-2.5"
