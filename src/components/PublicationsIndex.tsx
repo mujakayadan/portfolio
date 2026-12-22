@@ -23,6 +23,7 @@ function followCurrentLink(link: HTMLAnchorElement | null) {
     const inset = Math.max(0, bounds.height - item.height) / 3;
     const delta = item.top - bounds.top - inset;
     const smooth =
+      link.getAttribute("aria-current") === "location" &&
       Math.abs(delta) < bounds.height &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     panel.scrollTo({ top: panel.scrollTop + delta, behavior: smooth ? "smooth" : "instant" });
