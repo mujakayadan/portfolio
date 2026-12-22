@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
@@ -19,6 +19,57 @@ interface PapersDirectoryProps {
   authorName?: string;
 }
 
+function ReadingIndex({
+  publications,
+  list,
+}: {
+  publications: PublicationEntry[];
+  list: RefObject<HTMLElement | null>;
+}) {
+  const nav = useRef<HTMLElement>(null);
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    const section = list.current;
+    if (!section) return;
+    const cards = Array.from(section.children);
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (!nav.current?.offsetWidth) return;
+      // Move the reading line down near the footer so even the last short card can reach it.
+      const remaining = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+      const line = Math.max(window.innerHeight * 0.4, window.innerHeight - remaining);
+      const next = cards.findIndex((card) => card.getBoundingClientRect().top > line);
+      setCurrent(next < 0 ? publications.length - 1 : Math.max(0, next - 1));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    observer?.observe(section);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [list, publications]);
+
+  return (
+    <nav ref={nav} aria-label="Publications">
+      <PublicationsIndex
+        publications={publications}
+        ranked
+        activeSlug={publications[current]?.slug}
+      />
+    </nav>
+  );
+}
+
 export const PapersDirectory = ({
   publications,
   initialPopular = [],
@@ -28,6 +79,7 @@ export const PapersDirectory = ({
   const [filter, setFilter] = useState<CategoryFilter>("all");
   const [sortBy, setSortBy] = useState<SortMode>("popular");
   const [mobileIndexOpen, setMobileIndexOpen] = useState(false);
+  const list = useRef<HTMLElement>(null);
   const [popularItems, setPopularItems] = useState<PopularArticleItem[]>(initialPopular);
 
   useEffect(() => {
@@ -96,9 +148,7 @@ export const PapersDirectory = ({
           <p className="text-xs font-semibold uppercase tracking-wider text-[#5C5C58] mb-3">
             Publications
           </p>
-          <nav aria-label="Publications">
-            <PublicationsIndex publications={filtered} ranked />
-          </nav>
+          <ReadingIndex publications={filtered} list={list} />
         </aside>
 
         <div className="min-w-0 max-w-5xl">
@@ -192,7 +242,7 @@ export const PapersDirectory = ({
             )}
           </header>
 
-          <section className="mt-8 space-y-6" aria-label="Publications">
+          <section ref={list} className="mt-8 space-y-6" aria-label="Publications">
             {filtered.map((entry, index) => {
               const variant =
                 entry.variants[entry.defaultLang] ?? entry.variants.en ?? entry.variants.tr;
