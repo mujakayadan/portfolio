@@ -45,20 +45,20 @@ export const PapersDirectory = ({
     [popularItems],
   );
 
-  const sortedPublications = useMemo(() => {
-    if (sortBy !== "popular" || popularMap.size === 0) return publications;
-    return [...publications].sort((a, b) => {
+  const filtered = useMemo(() => {
+    const entries = publications.filter(
+      (entry) =>
+        (filter === "all" || entry.kind === filter) && (entry.variants.en || entry.variants.tr),
+    );
+    if (sortBy === "latest") return entries.sort((a, b) => b.date.localeCompare(a.date));
+    return entries.sort((a, b) => {
       const aStats = popularMap.get(a.slug);
       const bStats = popularMap.get(b.slug);
       const scoreDiff = (bStats?.score ?? 0) - (aStats?.score ?? 0);
       if (scoreDiff !== 0) return scoreDiff;
       return (bStats?.views ?? 0) - (aStats?.views ?? 0);
     });
-  }, [publications, popularMap, sortBy]);
-
-  const filtered = sortedPublications.filter((entry) =>
-    filter === "all" ? true : entry.kind === filter,
-  );
+  }, [publications, popularMap, sortBy, filter]);
 
   return (
     <div className="journal">
@@ -89,14 +89,15 @@ export const PapersDirectory = ({
       </header>
       <div className="xl:grid xl:grid-cols-[260px_minmax(0,1fr)] xl:gap-10 items-start">
         <aside
+          key={`${filter}-${sortBy}`}
           aria-label="Publications index"
-          className="hidden xl:block sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-3"
+          className="hidden xl:block sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-3 [scrollbar-width:thin]"
         >
           <p className="text-xs font-semibold uppercase tracking-wider text-[#5C5C58] mb-3">
             Publications
           </p>
           <nav aria-label="Publications">
-            <PublicationsIndex publications={publications} />
+            <PublicationsIndex publications={filtered} ranked />
           </nav>
         </aside>
 
@@ -183,7 +184,8 @@ export const PapersDirectory = ({
                   Publications
                 </p>
                 <PublicationsIndex
-                  publications={publications}
+                  publications={filtered}
+                  ranked
                   onNavigate={() => setMobileIndexOpen(false)}
                 />
               </nav>
