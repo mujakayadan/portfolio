@@ -1,4 +1,5 @@
 ---
+import { publicationPreview } from "../../lib/discovery";
 import { PaperReader } from "../../components/PaperReader";
 import { allPublications, getEntryTitle } from "../../data/publications";
 import BaseLayout from "../../layouts/BaseLayout.astro";
@@ -19,13 +20,12 @@ interface Props {
 
 const { entry } = Astro.props;
 const title = getEntryTitle(entry);
-const defaultVariant = entry.variants[entry.defaultLang] ?? entry.variants.en ?? entry.variants.tr;
-const abstractSnippet = (defaultVariant?.abstract ?? title).slice(0, 220);
+const { description } = publicationPreview(entry);
 ---
 
 <BaseLayout
   title={`${title} — Muja Kayadan`}
-  description={abstractSnippet}
+  description={description}
   site="blog"
   activeSection="papers"
 >

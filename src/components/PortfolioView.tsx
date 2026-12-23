@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { demos } from "../data/demos";
 import type { Writing } from "../lib/chronology";
 import { derivePortfolioFacts, safeHttpUrl } from "../lib/portfolioFacts";
 import { formatPublicationDate } from "../lib/publicationDate";
@@ -240,6 +241,36 @@ export function PortfolioView({
           <SkillsSection skills={content.skills} />
         </section>
       )}
+      <section aria-label="Video walkthroughs" className="my-6">
+        <div className="section-head">
+          <h2>Video walkthroughs</h2>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {demos.map((demo) => (
+            <div key={demo.repo} className="rounded-xl border border-slate-700 p-4">
+              <strong>{demo.name}</strong>
+              <p className="my-2 text-sm text-slate-300">{demo.topic}</p>
+              <a className="text-cyan-300" href={`https://github.com/mujakayadan/${demo.repo}`}>
+                Source code
+              </a>
+              {" · "}
+              <a className="text-cyan-300" href={`https://www.youtube.com/watch?v=${demo.video}`}>
+                Watch on YouTube
+              </a>
+              <details className="mt-3">
+                <summary className="cursor-pointer">Play here</summary>
+                <iframe
+                  className="mt-3 aspect-video w-full"
+                  title={demo.topic}
+                  loading="lazy"
+                  src={`https://www.youtube-nocookie.com/embed/${demo.video}`}
+                  allowFullScreen
+                />
+              </details>
+            </div>
+          ))}
+        </div>
+      </section>
       <section id="contact">
         <ContactSection personal={content?.personal ?? null} />
       </section>
