@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { getDetailPath, getEntryTitle } from "../data/publications";
+import { formatPublicationDate } from "../lib/publicationDate";
 import type { PublicationEntry } from "../types/content";
 
 interface PublicationsIndexProps {
@@ -97,7 +98,7 @@ export const PublicationsIndex = ({
                       </span>
                       <span className="block text-[11px] text-[#5C5C58] mt-1 font-normal">
                         {ranked && (item.kind === "paper" ? "Paper · " : "Engineering · ")}
-                        {item.date}
+                        {formatPublicationDate(item.date)}
                       </span>
                     </span>
                   </a>

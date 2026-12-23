@@ -8,6 +8,7 @@ import {
   type Writing,
 } from "../lib/chronology";
 import { safeHttpUrl } from "../lib/portfolioFacts";
+import { formatPublicationDate } from "../lib/publicationDate";
 import type { YarbaPortfolioContent } from "../types/yarba";
 import { PointList } from "./PointList";
 import { ProjectLab } from "./ProjectLab";
@@ -27,7 +28,7 @@ function Moment({ r, data }: { r: RecordItem; data: YarbaPortfolioContent }) {
     <>
       <span className="moment-date">
         <b>{r.kind}</b>
-        {r.date}
+        {r.kind === "Research" ? formatPublicationDate(r.date) : r.date}
       </span>
       <span className="moment-title">
         {r.title}
@@ -254,7 +255,7 @@ export function Timeline({ data, writing }: { data: YarbaPortfolioContent; writi
                       <summary>
                         <span className="moment-date">
                           <b>Research</b>
-                          {batch[0].date.slice(0, 7)}
+                          {formatPublicationDate(batch[0].date)}
                         </span>
                         <span className="moment-title">
                           {batch.length} publications<small>Browse titles and open papers</small>

@@ -4,6 +4,7 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { getDetailPath, getEntryTitle } from "../data/publications";
+import { formatPublicationDate } from "../lib/publicationDate";
 import { trackActivity } from "../services/activityLogger";
 import type { PaperLanguageVariant, PublicationEntry, TocHeading } from "../types/content";
 import { PublicationsIndex } from "./PublicationsIndex";
@@ -239,13 +240,14 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
                     {entry.revision}
                   </span>
                 )}
-                <span>{entry.date}</span>
-                {entry.updatedAt && entry.updatedAt !== entry.date && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span>Updated {entry.updatedAt}</span>
-                  </>
-                )}
+                <span>{formatPublicationDate(entry.date)}</span>
+                {entry.updatedAt &&
+                  formatPublicationDate(entry.updatedAt) !== formatPublicationDate(entry.date) && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>Updated {formatPublicationDate(entry.updatedAt)}</span>
+                    </>
+                  )}
                 <span aria-hidden="true">·</span>
                 <span>{variant.readingTimeMinutes} min read</span>
               </div>
