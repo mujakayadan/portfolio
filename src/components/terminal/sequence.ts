@@ -17,10 +17,10 @@ export function sequence(
     at += pause;
     events.push({ at, text });
   }
-  function command(prompt: string, cmd: string) {
-    write(prompt, 265);
-    for (const char of cmd) write(char, char === " " ? 72 : 32 + Math.floor(Math.random() * 11));
-    write("\r\n", 150);
+  function command(prompt: string, cmd: string, pause = 210) {
+    write(prompt, pause);
+    for (const char of cmd) write(char, char === " " ? 62 : 27 + Math.floor(Math.random() * 11));
+    write("\r\n", 120);
   }
   // SSH lands on the hypervisor. The guest cannot accept connections until its
   // kernel has a valid root partition. Its serial log survives a failed boot.
@@ -30,9 +30,8 @@ export function sequence(
   write(`${guest}curl -Is https://mujakayadan.com\r\n`);
   write(`${ansi(91, "HTTP/2 502")}\r\n`, 370);
   write(`${ansi(90, "server: nginx")}\r\n\r\n`);
-  write(`${admin}${ansi(96, "Don't worry, Muja is here.")}\r\n\r\n`, 690);
-  at += 1250;
-  command(admin, "ssh muja@edge");
+  write(`${admin}${ansi(96, "Don't worry, Muja is here.")}\r\n\r\n`, 600);
+  command(admin, "ssh muja@edge", 2000);
   write(`${ansi(90, `Last login: ${new Date(Date.now() - 86400000).toUTCString()}`)}\r\n`, 170);
   // Read the message column on narrow terminals to keep device IDs together.
   const narrow = columns < 72;
@@ -72,8 +71,7 @@ export function sequence(
       "---[ end Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(0,0) ]---",
     ),
   );
-  at += 1030;
-  command(remote, `make restart ROOT=PARTUUID=${part}`);
+  command(remote, `make restart ROOT=PARTUUID=${part}`, 1080);
   write(
     `${ansi(90, "qemu-system-x86_64 -enable-kvm -kernel vm/bzImage -drive file=vm/root.raw,format=raw,if=virtio \\")}\r\n`,
     90,
@@ -87,11 +85,11 @@ export function sequence(
     90,
   );
   write(`${ansi(90, "./vm/wait-ready vm/ttyS0.log")}\r\n`, 60);
-  log("0.000000", "Linux version 6.6.31 (muja@edge) #1 SMP x86_64", 330);
-  log("0.414022", " vda: vda1 vda2", 320);
-  log("0.461058", ansi(92, "VFS: Mounted root (ext4 filesystem) readonly on device 254:2."), 260);
+  log("0.000000", "Linux version 6.6.31 (muja@edge) #1 SMP x86_64", 260);
+  log("0.414022", " vda: vda1 vda2", 240);
+  log("0.461058", ansi(92, "VFS: Mounted root (ext4 filesystem) readonly on device 254:2."), 220);
   log("0.470651", "Run /sbin/init as init process", 130);
-  write(`[  ${ansi(92, "OK")}  ] Reached target Multi-User System.\r\n`, 370);
+  write(`[  ${ansi(92, "OK")}  ] Reached target Multi-User System.\r\n`, 300);
   command(remote, "make -j4 publish");
   write(`${ansi(90, "./agents start atlas quill echo forge")}\r\n`, 65);
   const jobs = [
@@ -107,9 +105,9 @@ export function sequence(
     ["forge", "render", "/  /papers  /arcade  /system"],
   ];
   for (const [name, role, line] of jobs) {
-    write(ansi(96, name.padEnd(7)) + ansi(90, role.padEnd(10)), 200);
-    write(ansi(93, "..."), 70);
-    write(`\r\x1b[2K${ansi(96, name.padEnd(7))}${ansi(90, role.padEnd(10))}${line}\r\n`, 235);
+    write(ansi(96, name.padEnd(7)) + ansi(90, role.padEnd(10)), 155);
+    write(ansi(93, "..."), 60);
+    write(`\r\x1b[2K${ansi(96, name.padEnd(7))}${ansi(90, role.padEnd(10))}${line}\r\n`, 185);
   }
   write(`${ansi(92, "✓")} http://localhost:4321/\r\n`, 130);
   command(remote, "curl -Is localhost:4321");

@@ -163,10 +163,14 @@ describe("portfolio command interpreter", () => {
       expect(text).toContain("12 papers indexed");
       expect(text).toContain("200 OK");
       const error = script.events.find((e) => e.text.includes("\x1b[91mHTTP/2 502"));
-      const admin = script.events.find((e) => e.text.includes("Don't worry, Muja is here."));
+      const adminIndex = script.events.findIndex((e) =>
+        e.text.includes("Don't worry, Muja is here."),
+      );
+      const admin = script.events[adminIndex];
       expect(error).toBeDefined();
       expect(admin?.at).toBeGreaterThan(error?.at ?? Infinity);
       expect(admin?.text).toContain("admin@local");
+      expect(script.events[adminIndex + 1].at - admin.at).toBe(2000);
       expect(text.indexOf("admin@local")).toBeLessThan(text.indexOf("ssh muja@edge"));
       const partition = alternate ? "2c1a930f-02" : "54e2b718-02";
       const stages = [
@@ -189,8 +193,8 @@ describe("portfolio command interpreter", () => {
         last = index;
       }
       expect(text).not.toContain("git revert");
-      expect(script.duration).toBeGreaterThan(11500);
-      expect(script.duration).toBeLessThan(17500);
+      expect(script.duration).toBeGreaterThan(14000);
+      expect(script.duration).toBeLessThan(15700);
     }
   });
 });
