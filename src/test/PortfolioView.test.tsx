@@ -188,6 +188,7 @@ describe("PortfolioView", () => {
 
   it("renders gracefully with null YARBA content and a research fallback", () => {
     render(<PortfolioView paperCount={1} initialData={null} featuredPapers={[]} repos={[]} />);
+    expect(screen.getAllByRole("link", { name: "Watch on YouTube" })).toHaveLength(2);
 
     expect(screen.getByRole("link", { name: "Read research" })).toHaveAttribute("href", "/papers");
     expect(screen.queryByLabelText("Live runtime telemetry")).not.toBeInTheDocument();

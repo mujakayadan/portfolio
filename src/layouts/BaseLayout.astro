@@ -1,4 +1,6 @@
 ---
+import { demos } from "../data/demos";
+import { previewPath, serializeSchema } from "../lib/discovery";
 import "../styles/global.css";
 import "../styles/boot.css";
 import "../styles/passages.css";
@@ -34,6 +36,30 @@ const {
 const isEditorialSurface = activeSection === "papers" || site === "blog";
 const themeMode = isEditorialSurface ? "editorial" : "obsidian";
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakayadan.com").href;
+const image = new URL(previewPath(Astro.url.pathname), canonicalUrl).href;
+const schema = citation ? {
+  "@type": "ScholarlyArticle",
+  headline: citation.title,
+  author: citation.authors.map(name => ({ "@type": "Person", name })),
+  datePublished: citation.date,
+  identifier: citation.doi,
+  sameAs: citation.doi ? "https://doi.org/" + citation.doi : undefined,
+  encoding: citation.pdfUrl ? {
+    "@type": "MediaObject", encodingFormat: "application/pdf",
+    contentUrl: new URL(citation.pdfUrl, canonicalUrl).href
+  } : undefined
+} : Astro.url.pathname === "/" ? {
+  "@type": "ProfilePage",
+  mainEntity: {
+    "@type": "Person", name: "Muja Kayadan",
+    sameAs: ["https://github.com/mujakayadan", "https://www.linkedin.com/in/muja-kayadan/", "https://www.youtube.com/@MujaKayadan"]
+  },
+  mentions: demos.map(demo => ({
+    "@type": "SoftwareSourceCode", name: demo.name, description: demo.topic,
+    codeRepository: "https://github.com/mujakayadan/" + demo.repo
+  }))
+} : { "@type": Astro.url.pathname.startsWith("/posts/") ? "TechArticle" : "WebPage" };
+const jsonLd = serializeSchema({ "@context": "https://schema.org", ...schema, url: canonicalUrl, image, description, name: title });
 ---
 
 <!doctype html>
@@ -88,7 +114,14 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={image} />
+    <meta name="twitter:image:alt" content={title} />
+    <script is:inline type="application/ld+json" set:html={jsonLd}></script>
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
 
@@ -204,6 +237,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? "https://mujakaya
           >
             LinkedIn
           </a>
+          <a href="https://www.youtube.com/@MujaKayadan" rel="noopener noreferrer" target="_blank">YouTube</a>
         </div>
       </div>
     </footer>
