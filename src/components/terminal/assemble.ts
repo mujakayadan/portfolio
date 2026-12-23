@@ -1,3 +1,5 @@
+import { REVEAL_MS } from "./sequence";
+
 // The screen and the name are sampled in CSS pixels so the handoff follows
 // the active fonts, line wrapping and viewport, including on replay.
 type Point = { x: number; y: number };
@@ -111,7 +113,7 @@ export function assemble(dialog: HTMLDialogElement, surface: HTMLElement) {
   });
   // A shallow sweep across the terminal releases its glyphs in reading order.
   dialog.dataset.leaving = "true";
-  const duration = 2100;
+  const duration = REVEAL_MS;
   const animations: Animation[] = [];
   for (const node of document.querySelectorAll<HTMLElement>(
     ".masthead, #overview .intro > *, .evidence, .evidence > a, .studio > section:not(#overview)",
