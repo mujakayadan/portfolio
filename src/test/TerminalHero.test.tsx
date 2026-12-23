@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { runCommand } from "../components/terminal/commands";
 import { Editor, printable } from "../components/terminal/editor";
-import { sequence } from "../components/terminal/sequence";
+import { REVEAL_MS, sequence } from "../components/terminal/sequence";
 import type { GithubRepo } from "../types/github";
 import type { YarbaPortfolioContent } from "../types/yarba";
 
@@ -154,7 +154,7 @@ describe("portfolio command interpreter", () => {
     editor.input("aft\ncall");
     expect(editor.value).toBe("draft call");
   });
-  it("uses counts from the profile in a bounded replay", () => {
+  it("fits the full recovery and reveal into ten seconds on narrow and wide terminals", () => {
     for (const alternate of [true, false]) {
       const script = sequence(ctx, alternate, alternate ? 46 : 120);
       const text = script.events.map((e) => e.text).join("");
@@ -193,8 +193,10 @@ describe("portfolio command interpreter", () => {
         last = index;
       }
       expect(text).not.toContain("git revert");
-      expect(script.duration).toBeGreaterThan(14000);
-      expect(script.duration).toBeLessThan(15700);
+      expect(script.duration + REVEAL_MS).toBe(10_000);
+      const times = script.events.map((event) => event.at);
+      expect(times).toEqual([...times].sort((a, b) => a - b));
+      expect(times.at(-1)).toBe(script.duration - 600);
     }
   });
 });

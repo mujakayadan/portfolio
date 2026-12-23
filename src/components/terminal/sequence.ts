@@ -1,5 +1,9 @@
 import type { TerminalHeroProps } from "./commands";
 
+export const REVEAL_MS = 2100;
+const REPLAY_MS = 10_000 - REVEAL_MS;
+const SUCCESS_HOLD_MS = 600;
+
 export const ansi = (code: number, text: string) => `\x1b[${code}m${text}\x1b[0m`;
 export const guest = `${ansi(92, "guest@local")}:${ansi(94, "~")}$ `;
 const admin = `${ansi(92, "admin@local")}:${ansi(94, "~")}$ `;
@@ -31,6 +35,7 @@ export function sequence(
   write(`${ansi(91, "HTTP/2 502")}\r\n`, 370);
   write(`${ansi(90, "server: nginx")}\r\n\r\n`);
   write(`${admin}${ansi(96, "Don't worry, Muja is here.")}\r\n\r\n`, 600);
+  const recoveryStart = events.length;
   command(admin, "ssh muja@edge", 2000);
   write(`${ansi(90, `Last login: ${new Date(Date.now() - 86400000).toUTCString()}`)}\r\n`, 170);
   // Read the message column on narrow terminals to keep device IDs together.
@@ -114,5 +119,13 @@ export function sequence(
   write(`${ansi(92, "HTTP/1.1 200 OK")}\r\n`, 90);
   write("Content-Type: text/html; charset=utf-8\r\n\r\n");
   write(remote);
-  return { events, duration: at + 820 };
+  // Keep the opening and greeting at normal speed. Fit the recovery into the
+  // remaining time even when typing jitter or narrow screens add more delays.
+  const start = events[recoveryStart].at;
+  const scale = (REPLAY_MS - SUCCESS_HOLD_MS - start) / (at - start);
+  for (let i = recoveryStart; i < events.length; i++) {
+    const event = events[i];
+    event.at = start + Math.round((event.at - start) * scale);
+  }
+  return { events, duration: REPLAY_MS };
 }
