@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Writing } from "../lib/chronology";
 import { derivePortfolioFacts, safeHttpUrl } from "../lib/portfolioFacts";
+import { formatPublicationDate } from "../lib/publicationDate";
 import { trackActivity } from "../services/activityLogger";
 import { fetchPortfolioContent } from "../services/yarbaApi";
 import type { GithubFeed, GithubRepo } from "../types/github";
@@ -219,7 +220,7 @@ export function PortfolioView({
               ))}
               {featuredPapers.map((paper) => (
                 <a className="paper-line" key={paper.href} href={paper.href}>
-                  <time>{paper.date}</time>
+                  <time>{formatPublicationDate(paper.date)}</time>
                   {paper.title}
                   <span>↗</span>
                 </a>

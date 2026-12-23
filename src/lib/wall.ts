@@ -2,6 +2,7 @@ import type { GithubRepo } from "../types/github";
 import type { YarbaPortfolioContent } from "../types/yarba";
 import type { Writing } from "./chronology";
 import { safeHttpUrl } from "./portfolioFacts";
+import { formatPublicationDate } from "./publicationDate";
 
 export const districts = {
   roles: { name: "Roles", color: "#58f6ce", scale: "responsibilities" },
@@ -124,14 +125,15 @@ export function buildWall(
   }
   for (const paper of writing) {
     if (!paper.href.startsWith("/papers/")) continue;
+    const displayDate = formatPublicationDate(paper.date);
     items.push({
       kind: "papers",
       id: paper.href,
       title: paper.title,
-      value: paper.minutes ? `${paper.minutes} min read` : paper.date,
+      value: paper.minutes ? `${paper.minutes} min read` : displayDate,
       note: paper.tags?.slice(0, 2).join(" · ") ?? "",
       href: paper.href,
-      source: `Research · ${paper.date}`,
+      source: `Research · ${displayDate}`,
       weight: paper.minutes ?? 1,
     });
   }

@@ -4,6 +4,7 @@ import { PortfolioView } from "../components/PortfolioView";
 import { allPublications, getEntryTitle, getDetailPath } from "../data/publications";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { githubLogin } from "../lib/portfolioFacts";
+import { comparePublicationDatesDesc } from "../lib/publicationDate";
 import { fetchPublicActivity, fetchPublicRepos } from "../services/githubApi";
 import { fetchPortfolioContent } from "../services/yarbaApi";
 
@@ -12,7 +13,9 @@ const login = githubLogin(initialData);
 const [repos, activity] = login
   ? await Promise.all([fetchPublicRepos(login), fetchPublicActivity(login)])
   : [[], null];
-const papers = allPublications.filter((entry) => entry.kind === "paper");
+const papers = allPublications
+  .filter((entry) => entry.kind === "paper")
+  .sort(comparePublicationDatesDesc);
 const featuredPapers = papers.slice(0, 4).map((paper) => ({
   title: getEntryTitle(paper),
   href: getDetailPath(paper),

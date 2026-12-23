@@ -124,3 +124,19 @@ it("updates the index as soon as live engagement replaces the initial ranking", 
   checkOrder(["notes", "older", "newest"]);
   await waitFor(() => checkOrder(["newest", "older", "notes"]));
 });
+
+it("sorts Latest by full YYYY-MM-DD under the hood while displaying YYYY-MM without the day", () => {
+  vi.mocked(fetchPopularArticles).mockReturnValueOnce(new Promise(() => {}));
+  render(
+    <PapersDirectory
+      publications={[
+        entry("earlier-dec", "paper", "2026-12-20"),
+        entry("later-dec", "paper", "2026-12-22"),
+      ]}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Latest" }));
+  checkOrder(["later-dec", "earlier-dec"]);
+  expect(screen.queryByText(/2026-12-2[02]/)).toBeNull();
+  expect(screen.getAllByText("2026-12").length).toBeGreaterThanOrEqual(2);
+});

@@ -4,6 +4,7 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { getDetailPath } from "../data/publications";
+import { comparePublicationDatesDesc, formatPublicationDate } from "../lib/publicationDate";
 import { fetchPopularArticles } from "../services/yarbaApi";
 import type { PublicationEntry } from "../types/content";
 import type { PopularArticleItem } from "../types/yarba";
@@ -102,7 +103,7 @@ export const PapersDirectory = ({
       (entry) =>
         (filter === "all" || entry.kind === filter) && (entry.variants.en || entry.variants.tr),
     );
-    if (sortBy === "latest") return entries.sort((a, b) => b.date.localeCompare(a.date));
+    if (sortBy === "latest") return entries.sort(comparePublicationDatesDesc);
     return entries.sort((a, b) => {
       const aStats = popularMap.get(a.slug);
       const bStats = popularMap.get(b.slug);
@@ -267,7 +268,7 @@ export const PapersDirectory = ({
                           {entry.revision}
                         </span>
                       )}
-                      <span>{entry.date}</span>
+                      <span>{formatPublicationDate(entry.date)}</span>
                       <span aria-hidden="true">·</span>
                       <span>{variant.readingTimeMinutes} min read</span>
                       {stats && stats.views > 0 && (
