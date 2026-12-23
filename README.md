@@ -9,6 +9,10 @@
 - **CS Arcade (`/arcade`)**: Interactive engineering lab featuring original browser experiments and live YARBA-driven trivia.
 - **Research Papers & Blog (`/papers`, `/papers/<slug>`, `/posts/<slug>`)**: Warm editorial reading surface with full-text LaTeX-to-Markdown conversion (`scripts/latex-ast.mjs`, `scripts/import-papers.mjs`), KaTeX math rendering, BibTeX & DOI extraction, PDF figures (`poppler-utils`), and Google Scholar `citation_*` metadata.
 
+## Sharing and search
+
+The build generates 1200 × 630 PNG previews under `/social/`, metadata for social networks and JSON-LD for the profile, projects and papers. Edit publication summaries in `src/lib/discovery.ts` and walkthrough links in `src/data/demos.ts`. Paper titles and abstracts supply defaults. The homepage offers demos with source links and lazy-loaded YouTube players. The crawler policy in `public/robots.txt` points to the sitemap index.
+
 ## Documentation
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — Current-state topology, Mermaid diagrams, API contracts, and edge config.
