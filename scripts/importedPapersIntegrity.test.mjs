@@ -30,6 +30,37 @@ function collectMathExpressions(text) {
 }
 
 describe("importedPapers rendering integrity", () => {
+  it("imports each optimization study with its own PDF, tables and illustrations", () => {
+    const studies = [
+      ["orbital-optimization-geometry", 8],
+      ["symmetry-aware-residuals", 3],
+      ["cross-minibatch-residual-steering", 2],
+      ["temporal-residual-steering", 1],
+      ["continuation-aware-steering", 1],
+      ["residual-stability", 1],
+    ];
+    for (const [slug, count] of studies) {
+      const matches = importedPapers.filter((p) => p.slug === slug);
+      expect(matches, slug).toHaveLength(1);
+      const [study] = matches;
+      expect(study.repoUrl).toMatch(/\/physics-informed-optimization-geometry\/?$/);
+      const { abstract, headings, markdown, pdfUrl } = study.variants.en;
+      expect(abstract.length, slug).toBeGreaterThan(100);
+      expect(headings.length, slug).toBeGreaterThan(2);
+      expect(markdown, slug).toContain("| --- |");
+      const figures = markdown.match(/!\[[^\]]+\]\(\/papers\/[^)]+\)/g) ?? [];
+      expect(new Set(figures).size, slug).toBeGreaterThanOrEqual(count);
+      if (slug === "residual-stability") {
+        expect(pdfUrl).toBe(`/papers/${slug}/main.pdf`);
+        expect(study.citations.length).toBeGreaterThan(0);
+        for (const citation of study.citations) expect(citation.authors).not.toBe("Unknown");
+      } else {
+        expect(pdfUrl).toBe(`/papers/${slug}/manuscript.pdf`);
+        expect(study.doi).toBeUndefined();
+      }
+    }
+  });
+
   it("publishes the Plenum manuscript with its PDF, figures and usable citations", () => {
     const entries = importedPapers.filter((p) => p.slug === "plenum-evidence-exchange");
     expect(entries).toHaveLength(1);

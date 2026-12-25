@@ -33,6 +33,9 @@ const SKILL_LORA_BENCH_PAPER_DIR =
 
 const PLENUM_PAPER_DIR =
   process.env.PLENUM_PAPER_DIR ?? path.resolve(repoRoot, "..", "plenum", "paper");
+const OPTIMIZATION_PAPER_DIR =
+  process.env.OPTIMIZATION_PAPER_DIR ??
+  path.resolve(repoRoot, "..", "physics-informed-optimization-geometry", "paper");
 const PUBLIC_PAPERS_DIR = path.join(repoRoot, "public", "papers");
 const OUTPUT_FILE = path.join(repoRoot, "src", "generated", "papers.ts");
 
@@ -118,7 +121,7 @@ function extractAndExpandMacros(tex) {
     },
   );
   for (const [name, val] of macros.entries()) {
-    const re = new RegExp(`\\\\${name}(?:\\{\\}|\\b)`, "g");
+    const re = new RegExp(`\\\\${name}(?:\\{\\}|(?![A-Za-z@]))`, "g");
     cleaned = cleaned.replace(re, val);
   }
   return cleaned;
@@ -258,7 +261,10 @@ const IGNORED_COMMANDS = new Set([
   "par",
   "vspace",
   "hspace",
+  "begingroup",
+  "endgroup",
   "clearpage",
+  "newpage",
   "listoffigures",
   "listoftables",
   "maketitle",
@@ -495,11 +501,21 @@ function renderEnvironmentNode(env, ctx) {
     if (imgNode && ctx.copyFigure) {
       const pngName = ctx.copyFigure(imgNode.args[0]?.raw ?? "");
       if (pngName) {
-        return `\n![Figure ${figNum}: ${caption}](/papers/${ctx.slug}/${pngName})\n\n*Figure ${figNum}: ${caption}*\n`;
+        const description = ctx.figureAlt?.[figNum - 1];
+        if (
+          description !== undefined &&
+          (typeof description !== "string" || /[[\]\r\n]/.test(description))
+        )
+          throw new Error("Invalid figure description");
+        const label = caption ? `Figure ${figNum}: ${caption}` : `Figure ${figNum}`;
+        const image = `![${description ?? label}](/papers/${ctx.slug}/${pngName})`;
+        return caption ? `\n${image}\n\n*${label}*\n` : `\n\n${image}\n\n`;
       }
     }
     return "";
   }
+
+  if (name === "tabular") return `\n\n${convertTabularAstToMarkdown(rawBody, ctx)}\n\n`;
 
   if (name === "table" || name === "table*") {
     const tableNum = ctx.envNumbers?.get(env) ?? 1;
@@ -781,6 +797,37 @@ function collectAstLabels(nodes, state) {
   }
 }
 
+// In these short papers the title is a typeset block and diagrams are inline
+// TikZ. The author exports matching, ordered figures alongside the manuscript.
+function prepareGeometryManuscript(source) {
+  const start = source.search(/\\(?:begin\{abstract\}|section\*\{Abstract\})/);
+  if (start < 0) throw new Error("Missing optimization manuscript abstract");
+  let figure = 0;
+  const body = source
+    .slice(start)
+    .replace(
+      /\\section\*\{Abstract\}([\s\S]*?)(?=\\section\{)/,
+      "\\begin{abstract}$1\\end{abstract}\n",
+    )
+    .replace(
+      /\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g,
+      () => `\\begin{figure}\\includegraphics{figures/tikz-${++figure}.pdf}\\end{figure}`,
+    )
+    .replace(
+      /^\\fig\{([\w-]+)\}\{[.\d]+\}\{(.+)\}$/gm,
+      "\\begin{figure}\\includegraphics{figures/$1.pdf}\\caption{$2}\\end{figure}",
+    )
+    .replace(/\\captionof\{table\}/g, "\\textit")
+    .replace(/\\tagline\{[^{}]*\\quad[^{}]*\}/g, "")
+    .replace(/\\tagline\{/g, "\\subsection{")
+    .replace(/\\norm\b\s*(\{(?:[^{}]|\{[^{}]*\})*\}|\\[a-zA-Z]+|\w)/g, "\\lVert $1\\rVert ")
+    .replace(
+      /\\ip\b\s*(\{(?:[^{}]|\{[^{}]*\})*\}|\\[a-zA-Z]+|\w)\s*(\{(?:[^{}]|\{[^{}]*\})*\}|\\[a-zA-Z]+|\w)/g,
+      "\\langle $1,$2\\rangle ",
+    );
+  return `\\begin{document}\n${body}`;
+}
+
 export function convertLatexDocument({
   texPath,
   baseDir,
@@ -794,6 +841,7 @@ export function convertLatexDocument({
   let raw = stripComments(fs.readFileSync(texPath, "utf8"));
   raw = expandInputs(raw, baseDir);
   raw = extractAndExpandMacros(raw);
+  if (paperMetadata?.geometryManuscript) raw = prepareGeometryManuscript(raw);
 
   const rawTitle = extractCommandArg(raw, /\\title\{/) ?? paperMetadata.fallbackTitle;
   const title = convertInlineLatex(rawTitle.replace(/\\\\/g, " "), { preserveMath: false })
@@ -858,7 +906,7 @@ export function convertLatexDocument({
     const destPng = path.join(figurePublicDir, pngName);
 
     const candidatePng = path.resolve(figureSourceDir, `${baseName}.png`);
-    const candidatePdf = path.resolve(baseDir, imgRef);
+    const candidatePdf = path.resolve(baseDir, path.extname(imgRef) ? imgRef : `${imgRef}.pdf`);
     if (fs.existsSync(candidatePng)) {
       fs.copyFileSync(candidatePng, destPng);
       return pngName;
@@ -877,6 +925,7 @@ export function convertLatexDocument({
     envNumbers: labelState.envNumbers,
     resolveCite,
     copyFigure,
+    figureAlt: paperMetadata?.figureAlt,
     slug,
   });
 
@@ -942,7 +991,7 @@ export function convertLatexDocument({
   };
 }
 
-function importMonorepoPapers(papersRoot) {
+function importMonorepoPapers(papersRoot, options) {
   if (!fs.existsSync(papersRoot)) return [];
   const entries = fs
     .readdirSync(papersRoot, { withFileTypes: true })
@@ -956,12 +1005,12 @@ function importMonorepoPapers(papersRoot) {
     const metaPath = path.join(paperDir, "meta.json");
     if (!fs.existsSync(metaPath)) continue;
 
-    results.push(importMetadataPaper(paperDir, dirName));
+    results.push(importMetadataPaper(paperDir, dirName, options));
   }
   return results;
 }
 
-function importMetadataPaper(paperDir, dirName) {
+function importMetadataPaper(paperDir, dirName, { geometryPaper = false } = {}) {
   const meta = JSON.parse(fs.readFileSync(path.join(paperDir, "meta.json"), "utf8"));
   const slug = meta.slug ?? dirName;
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error("Invalid paper slug");
@@ -982,7 +1031,9 @@ function importMetadataPaper(paperDir, dirName) {
     .join(" and ");
 
   const texPath = path.join(paperDir, meta.texFile ?? "main.tex");
-  const doi = typeof meta.doi === "string" && meta.doi ? meta.doi : extractDoiFromTex(texPath);
+  // The optimization manuscripts cite other papers with DOIs in the body.
+  const explicitDoi = typeof meta.doi === "string" && meta.doi ? meta.doi : undefined;
+  const doi = explicitDoi ?? (geometryPaper ? undefined : extractDoiFromTex(texPath));
 
   const converted = convertLatexDocument({
     texPath,
@@ -992,7 +1043,11 @@ function importMetadataPaper(paperDir, dirName) {
     figureSourceDir: path.join(paperDir, "figures"),
     figurePublicDir: path.join(PUBLIC_PAPERS_DIR, slug),
     pdfMap: { source: meta.pdfFile ?? "main.pdf", dest: meta.pdfFile ?? "main.pdf" },
-    paperMetadata: { fallbackTitle: meta.title ?? slug },
+    paperMetadata: {
+      fallbackTitle: meta.title ?? slug,
+      geometryManuscript: geometryPaper && meta.texFile === "manuscript.tex",
+      figureAlt: meta.figureAlt,
+    },
   });
 
   const updatedAt =
@@ -1317,6 +1372,7 @@ function main() {
       },
     },
     importMetadataPaper(PLENUM_PAPER_DIR, "plenum-evidence-exchange"),
+    ...importMonorepoPapers(OPTIMIZATION_PAPER_DIR, { geometryPaper: true }),
     ...monorepoPapers,
     {
       slug: "egg-sexing-shape-index",
