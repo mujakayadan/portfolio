@@ -5,7 +5,7 @@
 ## Surfaces
 
 - **Portfolio (`/`)** leads with engineering results, work history and the searchable YARBA collection, recent GitHub repositories, and links to research. The first visit plays a fictional recovery in a browser-local xterm.js emulator. The 10-second intro holds the greeting for two seconds, speeds through the recovery log, and ends with the portfolio reveal. Ctrl+C or Ctrl+X skips the intro. Take over opens the interactive shell, Esc closes it, and Ctrl+backtick reopens it. Type help, grep a skill, ask a question or open a section. Commands are restricted to the portfolio. No SSH or system shell is exposed. Reduced motion and direct section links bypass the replay. Games run on `/arcade`.
-- **System Topology (`/system`)**: Interactive architecture explainer mapping YARBA API endpoints, the 10 upstream paper repositories, Zenodo DOIs, GitHub public repos, zero-dep LaTeX AST ingestion, Astro 7 SSG, AWS S3 + CloudFront edge delivery, and end-to-end request tracing.
+- **System Topology (`/system`)**: Interactive architecture explainer mapping YARBA API endpoints, the 11 upstream paper repositories, Zenodo DOIs, GitHub public repos, zero-dep LaTeX AST ingestion, Astro 7 SSG, AWS S3 + CloudFront edge delivery, and end-to-end request tracing.
 - **CS Arcade (`/arcade`)**: Interactive engineering lab featuring original browser experiments and live YARBA-driven trivia.
 - **Research Papers & Blog (`/papers`, `/papers/<slug>`, `/posts/<slug>`)**: Warm editorial reading surface with full-text LaTeX-to-Markdown conversion (`scripts/latex-ast.mjs`, `scripts/import-papers.mjs`), KaTeX math rendering, BibTeX & DOI extraction, PDF figures (`poppler-utils`), and Google Scholar `citation_*` metadata.
 
@@ -28,6 +28,8 @@ pnpm run dev
 ```
 
 The Plenum study comes from `../plenum/paper` or `PLENUM_PAPER_DIR`. CI and deployment check out `mujakayadan/feat/experiment-papers` from `mujakayadan/plenum`. Publishing a paper update there dispatches `paper-updated` to this repository.
+
+The six optimization studies use `../physics-informed-optimization-geometry/paper`. Set `OPTIMIZATION_PAPER_DIR` to the root paper directory in a different checkout. Each study has its own `meta.json`, TeX source and PDF. For the typeset `manuscript.tex` papers, export inline TikZ diagrams in document order as `figures/tikz-1.pdf`, `figures/tikz-2.pdf` and so on, with matching `figureAlt` descriptions in metadata. Supply a DOI only in the study’s own metadata. CI and deployment import the same pinned research revision. Update both checkout refs together when publishing a new revision.
 
 ## Project demos and AI calls
 
@@ -56,7 +58,7 @@ node scripts/generate-yarba-types.mjs --spec ./openapi.json --emit
 
 ## Reusable Upstream Paper Validation CI
 
-Upstream paper repositories invoke `.github/workflows/validate-paper-reusable.yml` on pull requests and `.github/workflows/notify-paper-updated.yml` on merge:
+Participating paper repositories invoke `.github/workflows/validate-paper-reusable.yml` on pull requests and `.github/workflows/notify-paper-updated.yml` on merge:
 
 ```yaml
 name: Validate Paper for Portfolio
