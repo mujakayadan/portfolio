@@ -82,6 +82,7 @@ export const UPSTREAM_PAPER_REPOS: readonly string[] = [
   "cinema-narrative-gnn",
   "skill-lora-bench",
   "plenum",
+  "physics-informed-optimization-geometry",
 ];
 
 export const SYSTEM_LAYERS: readonly SystemLayerMeta[] = [
@@ -94,8 +95,8 @@ export const SYSTEM_LAYERS: readonly SystemLayerMeta[] = [
 export const SYSTEM_NODES: readonly SystemNode[] = [
   {
     id: "paper-repos",
-    label: "10 Upstream Paper Repos",
-    shortLabel: "10 Paper Repos",
+    label: `${UPSTREAM_PAPER_REPOS.length} Upstream Paper Repos`,
+    shortLabel: `${UPSTREAM_PAPER_REPOS.length} Paper Repos`,
     sublabel: "LaTeX + BibTeX + Figures",
     layer: "sources",
     status: "live",
@@ -106,7 +107,7 @@ export const SYSTEM_NODES: readonly SystemNode[] = [
     width: 196,
     height: 76,
     summary:
-      "Independent research repositories holding LaTeX manuscripts, BibTeX bibliographies, and source figures. Each repo gates PRs with the reusable validator and dispatches deploy events on merge.",
+      "Independent research repositories holding LaTeX manuscripts, BibTeX bibliographies, and source figures. The site checks every imported paper and builds the optimization series from a pinned revision.",
     details: [
       { label: "Dispatch trigger", value: "notify-paper-updated", tag: "CI" },
       { label: "PR validation", value: "validate-paper-reusable", tag: "CI" },
@@ -277,7 +278,7 @@ export const SYSTEM_NODES: readonly SystemNode[] = [
     width: 196,
     height: 82,
     summary:
-      "Converts ASTs from all 10 upstream repositories into Markdown with two-pass cross-references, tables, and BibTeX citations, extracts PDF figures via poppler-utils, emits src/generated/papers.ts and public/papers/, and enforces zero leaked LaTeX macros or tabular specs. Math blocks compile under KaTeX throwOnError in importedPapersIntegrity.test.mjs and validate-paper-reusable.yml.",
+      "Converts ASTs from the upstream repositories into Markdown with two-pass cross-references, tables, and BibTeX citations, extracts PDF figures via poppler-utils, emits src/generated/papers.ts and public/papers/, and enforces zero leaked LaTeX macros or tabular specs. Math blocks compile under KaTeX throwOnError in importedPapersIntegrity.test.mjs and validate-paper-reusable.yml.",
     details: [
       { label: "Importer script", value: "scripts/import-papers.mjs", tag: "FILE" },
       { label: "Figure tooling", value: "poppler-utils for PDF figure extraction", tag: "CFG" },

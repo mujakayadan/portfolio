@@ -14,6 +14,30 @@ const summaries: Record<string, [string, string]> = {
     "Reviewing wildlife camera events",
     "Follow a wildlife camera pipeline from edge detection and object tracking to a dashboard for human review.",
   ],
+  "residual-stability": [
+    "Which optimizer corrections keep helping?",
+    "Test whether comparing opposite rotations at two points in training identifies changes that still help held-out examples after 24 updates.",
+  ],
+  "continuation-aware-steering": [
+    "How far can an optimizer see ahead?",
+    "A three-step forecast classified 81% of held-out gains correctly on CIFAR-10. At twelve steps, accuracy fell to 48.7%.",
+  ],
+  "temporal-residual-steering": [
+    "When should AdamW change direction?",
+    "Test whether agreement with earlier gradients can guide the timing of a correction. Gradient averaging won on both image datasets.",
+  ],
+  "cross-minibatch-residual-steering": [
+    "Can another batch guide AdamW?",
+    "A second batch can improve immediate validation loss while preserving the first batch's loss derivative. Follow the effect through training.",
+  ],
+  "symmetry-aware-residuals": [
+    "What happens inside an AdamW step?",
+    "Separate a scale symmetry, a loss gradient and the remaining motion. Measure how much each changes predictions on unseen images.",
+  ],
+  "orbital-optimization-geometry": [
+    "Angular momentum in neural optimization",
+    "Follow optimizer trajectories on synthetic landscapes and test when controlling angular momentum helps or hinders training.",
+  ],
   "physics-informed-optimization-geometry": [
     "Geometry for machine learning optimizers",
     "Explore physics-inspired optimization methods through Lean proofs and multi-seed PyTorch experiments.",

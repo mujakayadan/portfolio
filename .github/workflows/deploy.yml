@@ -81,6 +81,15 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/physics-informed-optimization-geometry
+          ref: 36213735dca15309736ed0c03dc603ddd3d814a7
+          path: physics-informed-optimization-geometry
+          sparse-checkout: paper
+          persist-credentials: false
+          fetch-depth: 0
+
       - name: Install poppler-utils
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
@@ -99,6 +108,7 @@ jobs:
 
       - name: Import upstream papers
         env:
+          OPTIMIZATION_PAPER_DIR: ${{ github.workspace }}/physics-informed-optimization-geometry/paper
           PLENUM_PAPER_DIR: ${{ github.workspace }}/plenum/paper
           MONARCHY_PAPER_DIR: ${{ github.workspace }}/monarchy-vs-democracy/paper
           GENOFORMER_PAPER_DIR: ${{ github.workspace }}/genoformer/paper
