@@ -1,24 +1,28 @@
 ---
-import { publicationPreview } from "../../lib/discovery";
 import { PaperReader } from "../../components/PaperReader";
 import { allPublications, getEntryTitle } from "../../data/publications";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { publicationPreview } from "../../lib/discovery";
+import { fetchPopularArticles } from "../../services/yarbaApi";
 import type { PublicationEntry } from "../../types/content";
+import type { PopularArticleItem } from "../../types/yarba";
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
+  const initialPopular = await fetchPopularArticles({ days: 30, site: "blog" });
   return allPublications
     .filter((entry) => entry.kind === "paper")
     .map((entry) => ({
       params: { slug: entry.slug },
-      props: { entry },
+      props: { entry, initialPopular },
     }));
 }
 
 interface Props {
   entry: PublicationEntry;
+  initialPopular: PopularArticleItem[];
 }
 
-const { entry } = Astro.props;
+const { entry, initialPopular } = Astro.props;
 const title = getEntryTitle(entry);
 const defaultVariant = entry.variants[entry.defaultLang] ?? entry.variants.en ?? entry.variants.tr;
 const { description } = publicationPreview(entry);
@@ -37,5 +41,10 @@ const { description } = publicationPreview(entry);
     pdfUrl: defaultVariant?.pdfUrl,
   }}
 >
-  <PaperReader client:load entry={entry} publications={allPublications} />
+  <PaperReader
+    client:load
+    entry={entry}
+    publications={allPublications}
+    initialPopular={initialPopular}
+  />
 </BaseLayout>

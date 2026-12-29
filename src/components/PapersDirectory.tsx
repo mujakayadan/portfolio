@@ -3,7 +3,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { getDetailPath } from "../data/publications";
+import { getDetailPath, sortPublicationsByEngagement } from "../data/publications";
 import { comparePublicationDatesDesc, formatPublicationDate } from "../lib/publicationDate";
 import { fetchPopularArticles } from "../services/yarbaApi";
 import type { PublicationEntry } from "../types/content";
@@ -104,13 +104,7 @@ export const PapersDirectory = ({
         (filter === "all" || entry.kind === filter) && (entry.variants.en || entry.variants.tr),
     );
     if (sortBy === "latest") return entries.sort(comparePublicationDatesDesc);
-    return entries.sort((a, b) => {
-      const aStats = popularMap.get(a.slug);
-      const bStats = popularMap.get(b.slug);
-      const scoreDiff = (bStats?.score ?? 0) - (aStats?.score ?? 0);
-      if (scoreDiff !== 0) return scoreDiff;
-      return (bStats?.views ?? 0) - (aStats?.views ?? 0);
-    });
+    return sortPublicationsByEngagement(entries, popularMap);
   }, [publications, popularMap, sortBy, filter]);
 
   return (
