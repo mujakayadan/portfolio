@@ -3,15 +3,18 @@ import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { getDetailPath, getEntryTitle } from "../data/publications";
+import { getDetailPath, getEntryTitle, sortPublicationsByEngagement } from "../data/publications";
 import { formatPublicationDate } from "../lib/publicationDate";
 import { trackActivity } from "../services/activityLogger";
+import { fetchPopularArticles } from "../services/yarbaApi";
 import type { PaperLanguageVariant, PublicationEntry, TocHeading } from "../types/content";
+import type { PopularArticleItem } from "../types/yarba";
 import { PublicationsIndex } from "./PublicationsIndex";
 
 interface PaperReaderProps {
   entry: PublicationEntry;
   publications?: PublicationEntry[];
+  initialPopular?: PopularArticleItem[];
 }
 
 interface LightboxImage {
@@ -45,13 +48,39 @@ const resolveHeadingId = (text: string, headings: TocHeading[]): string => {
   return match ? match.id : fallbackSlug(text);
 };
 
-export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
+export const PaperReader = ({
+  entry,
+  publications = [],
+  initialPopular = [],
+}: PaperReaderProps) => {
   const [selectedLang, setSelectedLang] = useState<"en" | "tr">(entry.defaultLang);
   const [copiedBibtex, setCopiedBibtex] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeHeadingId, setActiveHeadingId] = useState<string>("");
   const [lightboxImage, setLightboxImage] = useState<LightboxImage | null>(null);
   const [mobileIndexOpen, setMobileIndexOpen] = useState(false);
+  const [popularItems, setPopularItems] = useState<PopularArticleItem[]>(initialPopular);
+
+  useEffect(() => {
+    if (publications.length === 0) return;
+    const controller = new AbortController();
+    void fetchPopularArticles({ days: 30, site: "blog", signal: controller.signal }).then(
+      (items) => {
+        if (items.length > 0) setPopularItems(items);
+      },
+    );
+    return () => controller.abort();
+  }, [publications.length]);
+
+  const popularMap = useMemo(
+    () => new Map(popularItems.map((item) => [item.slug, item])),
+    [popularItems],
+  );
+
+  const orderedPublications = useMemo(
+    () => sortPublicationsByEngagement(publications, popularMap),
+    [publications, popularMap],
+  );
 
   useEffect(() => {
     setSelectedLang(entry.defaultLang);
@@ -139,15 +168,16 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
     }
   };
 
-  const hasPublications = publications.length > 0;
+  const hasPublications = orderedPublications.length > 0;
 
   const { prevEntry, nextEntry } = useMemo(() => {
-    const idx = publications.findIndex((item) => item.slug === entry.slug);
+    const idx = orderedPublications.findIndex((item) => item.slug === entry.slug);
     return {
-      prevEntry: idx > 0 ? publications[idx - 1] : undefined,
-      nextEntry: idx >= 0 && idx < publications.length - 1 ? publications[idx + 1] : undefined,
+      prevEntry: idx > 0 ? orderedPublications[idx - 1] : undefined,
+      nextEntry:
+        idx >= 0 && idx < orderedPublications.length - 1 ? orderedPublications[idx + 1] : undefined,
     };
-  }, [publications, entry.slug]);
+  }, [orderedPublications, entry.slug]);
 
   if (!variant) {
     return null;
@@ -196,7 +226,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
                 Publications
               </p>
               <PublicationsIndex
-                publications={publications}
+                publications={orderedPublications}
                 activeSlug={entry.slug}
                 preferredLang={selectedLang}
                 onNavigate={() => setMobileIndexOpen(false)}
@@ -222,7 +252,7 @@ export const PaperReader = ({ entry, publications = [] }: PaperReaderProps) => {
               </p>
               <nav aria-label="Publications">
                 <PublicationsIndex
-                  publications={publications}
+                  publications={orderedPublications}
                   activeSlug={entry.slug}
                   preferredLang={selectedLang}
                 />
