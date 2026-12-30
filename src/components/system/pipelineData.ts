@@ -81,6 +81,7 @@ export const UPSTREAM_PAPER_REPOS: readonly string[] = [
   "llm-token-economy",
   "cinema-narrative-gnn",
   "skill-lora-bench",
+  "LLM-Chess-Eval",
   "plenum",
   "physics-informed-optimization-geometry",
 ];

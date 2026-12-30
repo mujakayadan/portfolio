@@ -31,6 +31,9 @@ const SKILL_LORA_BENCH_PAPER_DIR =
   process.env.SKILL_LORA_BENCH_PAPER_DIR ??
   path.resolve(repoRoot, "..", "skill-lora-bench", "paper");
 
+const CHESS_PAPER_DIR =
+  process.env.CHESS_PAPER_DIR ??
+  path.resolve(repoRoot, "..", "LLM-Chess-Eval", "studies", "knockout", "paper");
 const PLENUM_PAPER_DIR =
   process.env.PLENUM_PAPER_DIR ?? path.resolve(repoRoot, "..", "plenum", "paper");
 const OPTIMIZATION_PAPER_DIR =
@@ -1371,6 +1374,7 @@ function main() {
         },
       },
     },
+    importMetadataPaper(CHESS_PAPER_DIR, "llm-chess-knockout"),
     importMetadataPaper(PLENUM_PAPER_DIR, "plenum-evidence-exchange"),
     ...importMonorepoPapers(OPTIMIZATION_PAPER_DIR, { geometryPaper: true }),
     ...monorepoPapers,
