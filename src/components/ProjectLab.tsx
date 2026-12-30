@@ -175,8 +175,8 @@ function Chess() {
       <div>
         <h3>Beat the benchmark</h3>
         <p>
-          Can you give check in one move with the white rook? This puzzle uses the benchmark’s
-          three-strike rule. Every try starts from the same position.
+          Can you give check in one move with the white rook? Three illegal moves end this puzzle.
+          Every try starts from the same position.
         </p>
         <output aria-live="polite">{explanation}</output>
         <p>Illegal moves · {attempts} / 3</p>

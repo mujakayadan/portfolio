@@ -48,7 +48,7 @@ flowchart LR
 
 ## 2. Paper Ingestion & CI Gate Flow
 
-All 12 upstream research repositories (`papers`, `monarchy-vs-democracy`, `genoformer`, `fairfield-wildlife`, `rf-energy-harvesting`, `egg-sexing`, `llm-token-economy`, `cinema-narrative-gnn`, `skill-lora-bench`, `plenum`, `physics-informed-optimization-geometry`, `LLM-Chess-Eval`) feed a single deterministic ingestion pipeline.
+All 12 upstream research repositories (`papers`, `monarchy-vs-democracy`, `genoformer`, `fairfield-wildlife`, `rf-energy-harvesting`, `egg-sexing`, `llm-token-economy`, `cinema-narrative-gnn`, `skill-lora-bench`, `plenum`, `physics-informed-optimization-geometry`, `llm-chess-eval`) feed a single deterministic ingestion pipeline.
 
 ```mermaid
 flowchart TD
