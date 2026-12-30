@@ -87,6 +87,16 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Check out the chess knockout paper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/LLM-Chess-Eval
+          ref: ${{ github.event_name == 'pull_request' && 'dev' || 'main' }}
+          path: LLM-Chess-Eval
+          sparse-checkout: studies/knockout/paper
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Install poppler-utils
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
@@ -105,6 +115,7 @@ jobs:
 
       - name: Import upstream papers
         env:
+          CHESS_PAPER_DIR: ${{ github.workspace }}/LLM-Chess-Eval/studies/knockout/paper
           OPTIMIZATION_PAPER_DIR: ${{ github.workspace }}/physics-informed-optimization-geometry/paper
           PLENUM_PAPER_DIR: ${{ github.workspace }}/plenum/paper
           MONARCHY_PAPER_DIR: ${{ github.workspace }}/monarchy-vs-democracy/paper
