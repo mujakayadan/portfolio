@@ -33,7 +33,7 @@ const SKILL_LORA_BENCH_PAPER_DIR =
 
 const CHESS_PAPER_DIR =
   process.env.CHESS_PAPER_DIR ??
-  path.resolve(repoRoot, "..", "LLM-Chess-Eval", "studies", "knockout", "paper");
+  path.resolve(repoRoot, "..", "llm-chess-eval", "studies", "knockout", "paper");
 const PLENUM_PAPER_DIR =
   process.env.PLENUM_PAPER_DIR ?? path.resolve(repoRoot, "..", "plenum", "paper");
 const OPTIMIZATION_PAPER_DIR =
