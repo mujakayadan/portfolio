@@ -30,6 +30,19 @@ function collectMathExpressions(text) {
 }
 
 describe("importedPapers rendering integrity", () => {
+  it("preserves the chess example, results and downloads in the knockout paper", () => {
+    const matches = importedPapers.filter((paper) => paper.slug === "llm-chess-knockout");
+    expect(matches).toHaveLength(1);
+    const [paper] = matches;
+    const { markdown, pdfUrl } = paper.variants.en;
+    expect(pdfUrl).toBe("/papers/llm-chess-knockout/main.pdf");
+    expect(markdown).toContain("/papers/llm-chess-knockout/queen.png");
+    expect(markdown).toContain("/papers/llm-chess-knockout/coverage.png");
+    expect(markdown).toContain("10.Qxg4");
+    expect(markdown.match(/^\| --- \|/gm)?.length).toBeGreaterThanOrEqual(4);
+    expect(paper.citations.length).toBeGreaterThanOrEqual(2);
+  });
+
   it("imports each optimization study with its own PDF, tables and illustrations", () => {
     const studies = [
       ["orbital-optimization-geometry", 8],

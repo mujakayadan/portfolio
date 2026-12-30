@@ -5,7 +5,7 @@
 ## Surfaces
 
 - **Portfolio (`/`)** leads with engineering results, work history and the searchable YARBA collection, recent GitHub repositories, and links to research. The first visit plays a fictional recovery in a browser-local xterm.js emulator. The 10-second intro holds the greeting for two seconds, speeds through the recovery log, and ends with the portfolio reveal. Ctrl+C or Ctrl+X skips the intro. Take over opens the interactive shell, Esc closes it, and Ctrl+backtick reopens it. Type help, grep a skill, ask a question or open a section. Commands are restricted to the portfolio. No SSH or system shell is exposed. Reduced motion and direct section links bypass the replay. Games run on `/arcade`.
-- **System Topology (`/system`)**: Interactive architecture explainer mapping YARBA API endpoints, the 11 upstream paper repositories, Zenodo DOIs, GitHub public repos, zero-dep LaTeX AST ingestion, Astro 7 SSG, AWS S3 + CloudFront edge delivery, and end-to-end request tracing.
+- **System Topology (`/system`)**: Interactive architecture explainer mapping YARBA API endpoints, the 12 upstream paper repositories, Zenodo DOIs, GitHub public repos, zero-dep LaTeX AST ingestion, Astro 7 SSG, AWS S3 + CloudFront edge delivery, and end-to-end request tracing.
 - **CS Arcade (`/arcade`)**: Interactive engineering lab featuring original browser experiments and live YARBA-driven trivia.
 - **Research Papers & Blog (`/papers`, `/papers/<slug>`, `/posts/<slug>`)**: Warm editorial reading surface with full-text LaTeX-to-Markdown conversion (`scripts/latex-ast.mjs`, `scripts/import-papers.mjs`), KaTeX math rendering, BibTeX & DOI extraction, PDF figures (`poppler-utils`), and Google Scholar `citation_*` metadata.
 
@@ -26,6 +26,8 @@ pnpm install
 pnpm run import:papers
 pnpm run dev
 ```
+
+The [chess knockout study](https://mujakayadan.com/papers/llm-chess-knockout) uses `../LLM-Chess-Eval/studies/knockout/paper` or `CHESS_PAPER_DIR`. Pull requests check the paper from the chess repository’s `dev` branch. Builds on `main` and deployments use the published paper from the default branch. The chess workflow sends `paper-updated` when the validated paper reaches main.
 
 The Plenum study comes from `../plenum/paper` or `PLENUM_PAPER_DIR`. CI and deployment check out `mujakayadan/feat/experiment-papers` from `mujakayadan/plenum`. Publishing a paper update there dispatches `paper-updated` to this repository.
 
