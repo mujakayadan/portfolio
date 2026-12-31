@@ -212,7 +212,7 @@ export const SYSTEM_NODES: readonly SystemNode[] = [
       { label: "Greeting timing", value: "public/persona/hello.json", tag: "FILE" },
     ],
     notes:
-      "When configured, a separate call service sends microphone recordings to ElevenLabs for transcription and selects approved voice clips. Bedrock can provide additional written detail. The browser can also use text chat.",
+      "When configured, a separate call service sends microphone recordings to ElevenLabs for transcription and selects approved voice clips. Bedrock answers questions from public notes. Live mode can stream short answers in an AI voice with timed mouth movement. The browser can also use text chat.",
   },
   {
     id: "gh-workflows",

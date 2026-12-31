@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { matchesPlayback, VoiceTurns } from "../components/chat/voiceTurns";
 
-function fixture() {
+function fixture(endPause?: number) {
   const start = vi.fn(),
     send = vi.fn<(clip: Blob) => void>();
-  const turns = new VoiceTurns(start, send);
+  const turns = new VoiceTurns(start, send, endPause);
   const feed = (count: number, voice = false, playing = false, echo = false) => {
     for (let i = 0; i < count; i++)
       turns.push(new Int16Array(320).fill(voice ? 1700 : 0), voice, playing, echo);
@@ -13,6 +13,16 @@ function fixture() {
 }
 
 describe("hands-free voice turns", () => {
+  it("waits 380 ms in live mode and preserves shorter hesitations", () => {
+    const { feed, send } = fixture(19);
+    feed(20, true);
+    feed(18);
+    feed(10, true);
+    feed(18);
+    expect(send).not.toHaveBeenCalled();
+    feed(1);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
   it("keeps one detector open and interrupts before sending each question", () => {
     const { feed, start, send } = fixture();
     for (let i = 1; i <= 2; i++) {

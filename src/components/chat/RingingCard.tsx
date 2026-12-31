@@ -7,7 +7,9 @@ interface RingingCardProps {
   onChat: () => void;
 }
 export function RingingCard({ animate, onAnswer, onDecline, onChat }: RingingCardProps) {
-  const voice = Boolean(import.meta.env.PUBLIC_CALL_API_URL);
+  const voice = Boolean(
+    import.meta.env.PUBLIC_CALL_LIVE_URL || import.meta.env.PUBLIC_CALL_API_URL,
+  );
   return (
     <section aria-label="Incoming call from muja.agent" className="incoming muja-panel-enter">
       <div className="caller">
@@ -49,9 +51,11 @@ export function RingingCard({ animate, onAnswer, onDecline, onChat }: RingingCar
         </button>
       )}
       <p className="call-note" id="answer-policy">
-        {voice
-          ? "Answer + mic keeps your mic on so you can interrupt. Speech clips up to 15s go to ElevenLabs. Your camera stays off."
-          : "Your camera stays off. Choose Talk for browser voice input."}
+        {import.meta.env.PUBLIC_CALL_LIVE_URL
+          ? "AI voice · ElevenLabs processes spoken questions up to 15s and selected replies. Your camera stays off."
+          : voice
+            ? "Answer + mic keeps your mic on so you can interrupt. Speech clips up to 15s go to ElevenLabs. Your camera stays off."
+            : "Your camera stays off. Choose Talk for browser voice input."}
       </p>
     </section>
   );

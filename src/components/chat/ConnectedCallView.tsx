@@ -5,6 +5,7 @@ import {
 } from "../../services/portfolioChatApi";
 import { CallWaveform } from "./CallWaveform";
 import { Icon } from "./Icon";
+import { packets, playLive, type Reply } from "./live";
 import mouthTracks from "./mouthTracks.json";
 import { StudioPortrait, type Timing } from "./StudioPortrait";
 import { useQuestionRecorder } from "./useQuestionRecorder";
@@ -14,15 +15,10 @@ import "../../styles/call.css";
 import { prompts, type Tour, tours } from "./types";
 
 const tracks: Record<string, string> = mouthTracks;
-const endpoint = import.meta.env.PUBLIC_CALL_API_URL;
+const live = import.meta.env.PUBLIC_CALL_LIVE_URL;
+const endpoint = live || import.meta.env.PUBLIC_CALL_API_URL;
 
 type Clip = Tour | "hello";
-interface Reply {
-  question: string;
-  answer: string;
-  clip?: string;
-  source?: string;
-}
 interface Props {
   animate: boolean;
   intro: Clip;
@@ -132,11 +128,12 @@ export function ConnectedCallView({
     setAnswer("");
     try {
       let result: Reply;
+      let stream: ReturnType<typeof packets> | undefined;
       if (endpoint) {
         if (!session.current) session.current = crypto.randomUUID();
         const response = await fetch(endpoint, {
           method: "POST",
-          signal: AbortSignal.any([signal, AbortSignal.timeout(19000)]),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(live ? 32000 : 19000)]),
           headers: {
             "X-Call-Session": session.current,
             "X-Call-Topic": topic.current.join(","),
@@ -158,7 +155,12 @@ export function ConnectedCallView({
           }
           throw new Error();
         }
-        result = await response.json();
+        if (live && response.body) {
+          stream = packets(response.body);
+          const first = await stream.next();
+          if (first.done || !first.value.reply) throw new Error();
+          result = first.value.reply;
+        } else result = await response.json();
       } else if (typeof value === "string") {
         const reply = await sendPortfolioChatMessage({
           message: value,
@@ -180,6 +182,16 @@ export function ConnectedCallView({
       if (result.clip && /^[a-z]{2,24}$/.test(result.clip)) {
         const path = `/persona/replies/${result.clip}`;
         topic.current = [...topic.current.slice(-3), result.source ?? result.clip];
+        setBusy(false);
+        if (stream && result.clip === "more") {
+          const played = await playLive(
+            stream,
+            signal,
+            (url, track) => speak(url, track, signal),
+            setTiming,
+          );
+          if (signal.aborted || played) return;
+        } else if (stream) void stream.return();
         speak(`${path}.mp3`, tracks[`replies/${result.clip}`], signal);
       } else setError("Text reply · voice unavailable");
     } catch (e) {
@@ -473,11 +485,13 @@ export function ConnectedCallView({
             </button>
           </div>
           <p id="mic-policy" className="call-note">
-            {endpoint
-              ? micOn
-                ? "Hands-free · Speak to interrupt. Speech goes to ElevenLabs in clips up to 15s. Camera off."
-                : "Turn on your mic for hands-free calls. Speech clips up to 15s go to ElevenLabs. Camera off."
-              : "Recorded voice · Text replies via YARBA. Talk uses browser speech recognition. Camera off."}
+            {live
+              ? "AI voice · ElevenLabs processes speech clips up to 15s and selected replies. Camera off."
+              : endpoint
+                ? micOn
+                  ? "Hands-free · Speak to interrupt. Speech goes to ElevenLabs in clips up to 15s. Camera off."
+                  : "Turn on your mic for hands-free calls. Speech clips up to 15s go to ElevenLabs. Camera off."
+                : "Recorded voice · Text replies via YARBA. Talk uses browser speech recognition. Camera off."}
           </p>
         </div>
       )}

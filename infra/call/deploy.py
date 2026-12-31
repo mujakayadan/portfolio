@@ -9,6 +9,7 @@ ROOT = Path(__file__).parent
 STACK = "portfolio-voice"
 REGION = "us-east-1"
 KEY = "/portfolio/call/scribe"
+VOICE_KEY = "/portfolio/call/voice"
 PROFILE_KEY = "/portfolio/call/yarba"
 
 
@@ -159,9 +160,93 @@ def template(source):
         ),
     }
     resources["Quota"]["DeletionPolicy"] = "Retain"
+    origins = resources["Api"]["Properties"]["CorsConfiguration"]["AllowOrigins"]
+    live = {"Fn::GetAtt": ["Live", "Arn"]}
+    live_actions = [
+        {"Effect": "Allow", "Action": "lambda:InvokeFunction", "Resource": function},
+        {
+            "Effect": "Allow",
+            "Action": "ssm:GetParameters",
+            "Resource": [
+                {
+                    "Fn::Sub": "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter"
+                    + key
+                }
+                for key in (KEY, VOICE_KEY)
+            ],
+        },
+        {
+            "Effect": "Allow",
+            "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+            "Resource": {"Fn::GetAtt": ["LiveLogs", "Arn"]},
+        },
+    ]
+    resources.update(
+        LiveLogs=resource(
+            "Logs::LogGroup",
+            LogGroupName="/aws/lambda/portfolio-voice-live",
+            RetentionInDays=7,
+        ),
+        LiveRole=resource(
+            "IAM::Role",
+            AssumeRolePolicyDocument=resources["Role"]["Properties"][
+                "AssumeRolePolicyDocument"
+            ],
+            Policies=[
+                {
+                    "PolicyName": "LiveOnly",
+                    "PolicyDocument": {
+                        "Version": "2012-10-17",
+                        "Statement": live_actions,
+                    },
+                }
+            ],
+        ),
+        Live=resource(
+            "Lambda::Function",
+            FunctionName="portfolio-voice-live",
+            Runtime="nodejs24.x",
+            Handler="index.handler",
+            Code={"ZipFile": (ROOT / "live.cjs").read_text(encoding="utf8")},
+            MemorySize=512,
+            Timeout=32,
+            ReservedConcurrentExecutions=4,
+            Role={"Fn::GetAtt": ["LiveRole", "Arn"]},
+            Environment={"Variables": {"TURN": function, "ORIGINS": ",".join(origins)}},
+        ),
+        LiveUrl=resource(
+            "Lambda::Url",
+            TargetFunctionArn=live,
+            AuthType="NONE",
+            InvokeMode="RESPONSE_STREAM",
+            Cors={
+                "AllowOrigins": origins,
+                "AllowMethods": ["POST"],
+                "AllowHeaders": ["content-type", "x-call-session", "x-call-topic"],
+                "MaxAge": 600,
+            },
+        ),
+        LiveUrlInvoke=resource(
+            "Lambda::Permission",
+            FunctionName=live,
+            Principal="*",
+            Action="lambda:InvokeFunctionUrl",
+            FunctionUrlAuthType="NONE",
+        ),
+        LiveInvoke=resource(
+            "Lambda::Permission",
+            FunctionName=live,
+            Principal="*",
+            Action="lambda:InvokeFunction",
+            InvokedViaFunctionUrl=True,
+        ),
+    )
     return {
         "Resources": resources,
-        "Outputs": {"URL": {"Value": {"Fn::Sub": "${Api.ApiEndpoint}/turn"}}},
+        "Outputs": {
+            "LiveURL": {"Value": {"Fn::GetAtt": ["LiveUrl", "FunctionUrl"]}},
+            "URL": {"Value": {"Fn::Sub": "${Api.ApiEndpoint}/turn"}},
+        },
     }
 
 
@@ -188,6 +273,15 @@ def deploy():
             Value=os.environ["YARBA_PORTFOLIO_TOKEN"],
             Overwrite=False,
         )
+    try:
+        ssm.get_parameter(Name=VOICE_KEY)
+    except ssm.exceptions.ParameterNotFound:
+        ssm.put_parameter(
+            Name=VOICE_KEY,
+            Type="SecureString",
+            Value=os.environ["ELEVENLABS_VOICE_ID"],
+            Overwrite=False,
+        )
     options = dict(StackName=STACK, TemplateBody=body, Capabilities=["CAPABILITY_IAM"])
     try:
         cf.create_stack(**options)
@@ -204,7 +298,8 @@ def deploy():
         cf.get_waiter(f"stack_{action}_complete").wait(
             StackName=STACK, WaiterConfig={"Delay": 5, "MaxAttempts": 90}
         )
-    print(cf.describe_stacks(StackName=STACK)["Stacks"][0]["Outputs"][0]["OutputValue"])
+    for output in cf.describe_stacks(StackName=STACK)["Stacks"][0]["Outputs"]:
+        print(output["OutputKey"], output["OutputValue"])
 
 
 if __name__ == "__main__":
