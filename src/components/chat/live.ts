@@ -1,11 +1,5 @@
-interface Alignment {
-  characters: string[];
-  character_start_times_seconds: number[];
-  character_end_times_seconds: number[];
-}
 interface Packet {
   audio?: string;
-  alignment?: Alignment;
   reply?: Reply;
   done?: boolean;
   fallback?: boolean;
@@ -42,34 +36,6 @@ export async function* packets(body: ReadableStream<Uint8Array>) {
   }
 }
 
-export function timing(track: string, a: Alignment) {
-  const frames = Array.from(track);
-  for (let i = 0; i < a.characters.length; i++) {
-    const start = Math.round(a.character_start_times_seconds[i] * 50);
-    const end = Math.round(a.character_end_times_seconds[i] * 50);
-    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end < start || end > 3000)
-      continue;
-    const c = a.characters[i].toLowerCase();
-    const pose = [
-      "pbm",
-      "lndt",
-      "szjc",
-      "khg",
-      "e",
-      "a",
-      "w",
-      "ur",
-      "o",
-      "iy",
-      "x",
-      "fv",
-    ].findIndex((group) => group.includes(c));
-    while (frames.length < end) frames.push("0");
-    frames.fill(Math.max(0, pose).toString(16), start, end);
-  }
-  return frames.join("");
-}
-
 function wait(target: EventTarget, name: string, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const cleanup = () => {
@@ -95,12 +61,10 @@ function wait(target: EventTarget, name: string, signal: AbortSignal) {
 export async function playLive(
   parts: AsyncGenerator<Packet, void>,
   signal: AbortSignal,
-  start: (url: string, track: string) => void,
-  update: (track: string) => void,
+  start: (url: string) => void,
 ) {
   let source: MediaSource | undefined;
   let buffer: SourceBuffer | undefined;
-  let track = "";
   const chunks: Uint8Array<ArrayBuffer>[] = [];
   function url(value: Blob | MediaSource) {
     const link = URL.createObjectURL(value);
@@ -113,7 +77,6 @@ export async function playLive(
       if (part.fallback) throw new Error("Voice unavailable");
       if (!part.audio) continue;
       const bytes = Uint8Array.from(atob(part.audio), (c) => c.charCodeAt(0));
-      if (part.alignment) track = timing(track, part.alignment);
       if (
         !source &&
         typeof MediaSource !== "undefined" &&
@@ -125,12 +88,11 @@ export async function playLive(
           "sourceopen",
           AbortSignal.any([signal, AbortSignal.timeout(3000)]),
         );
-        start(url(source), track);
+        start(url(source));
         await opened;
         buffer = source.addSourceBuffer("audio/mpeg");
       }
       if (buffer) {
-        update(track);
         buffer.appendBuffer(bytes);
         await wait(buffer, "updateend", AbortSignal.any([signal, AbortSignal.timeout(3000)]));
       } else chunks.push(bytes);
@@ -141,7 +103,7 @@ export async function playLive(
       return true;
     }
     if (!chunks.length) return false;
-    start(url(new Blob(chunks, { type: "audio/mpeg" })), track);
+    start(url(new Blob(chunks, { type: "audio/mpeg" })));
     return true;
   } catch {
     if (source?.readyState === "open" && !buffer?.updating) source.endOfStream();

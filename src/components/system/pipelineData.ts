@@ -205,14 +205,13 @@ export const SYSTEM_NODES: readonly SystemNode[] = [
     width: 196,
     height: 72,
     summary:
-      "The browser combines studio footage with tracked mouth positions, timed voice clips and captions. Each project demo opens a narrated walkthrough.",
+      "The browser combines a circular portrait, voice clips and captions. Each project demo opens a narrated walkthrough.",
     details: [
-      { label: "Studio footage", value: "public/persona/studio.mp4", tag: "FILE" },
-      { label: "Speech poses", value: "public/persona/speech.webp", tag: "FILE" },
+      { label: "Studio portrait", value: "public/persona/studio.webp", tag: "FILE" },
       { label: "Greeting timing", value: "public/persona/hello.json", tag: "FILE" },
     ],
     notes:
-      "When configured, a separate call service sends microphone recordings to ElevenLabs for transcription and selects approved voice clips. Bedrock answers questions from public notes. Live mode can stream short answers in an AI voice with timed mouth movement. The browser can also use text chat.",
+      "When configured, a separate call service sends microphone recordings to ElevenLabs for transcription and selects approved voice clips. Bedrock answers questions from public notes. Live mode can stream short answers in an AI voice. The browser can also use text chat.",
   },
   {
     id: "gh-workflows",

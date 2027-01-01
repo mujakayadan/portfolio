@@ -6,15 +6,12 @@ import {
 import { CallWaveform } from "./CallWaveform";
 import { Icon } from "./Icon";
 import { packets, playLive, type Reply } from "./live";
-import mouthTracks from "./mouthTracks.json";
-import { StudioPortrait, type Timing } from "./StudioPortrait";
 import { useQuestionRecorder } from "./useQuestionRecorder";
 import { useSpeechInput } from "./useSpeechInput";
 import "../../styles/call.css";
 
 import { prompts, type Tour, tours } from "./types";
 
-const tracks: Record<string, string> = mouthTracks;
 const live = import.meta.env.PUBLIC_CALL_LIVE_URL;
 const endpoint = live || import.meta.env.PUBLIC_CALL_API_URL;
 
@@ -69,7 +66,6 @@ export function ConnectedCallView({
   const [answer, setAnswer] = useState("");
   const [input, setInput] = useState("");
   const [error, setError] = useState("");
-  const [timing, setTiming] = useState<Timing>();
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -91,10 +87,9 @@ export function ConnectedCallView({
     setBusy(true);
     return controller.signal;
   }
-  function speak(src: string, alignment: Timing | undefined, signal: AbortSignal) {
+  function speak(src: string, signal: AbortSignal) {
     const player = audio.current;
     if (!player || signal.aborted) return;
-    setTiming(alignment);
     setReady(true);
     player.src = src;
     void player.play().catch(() => {
@@ -112,7 +107,7 @@ export function ConnectedCallView({
       const data = await response.json();
       if (signal.aborted) return;
       setAnswer(data.text);
-      speak(`/persona/${id}.mp3`, tracks[id], signal);
+      speak(`/persona/${id}.mp3`, signal);
     } catch {
       if (!signal.aborted) setError("Introduction unavailable. Ask a question below.");
     } finally {
@@ -184,15 +179,10 @@ export function ConnectedCallView({
         topic.current = [...topic.current.slice(-3), result.source ?? result.clip];
         setBusy(false);
         if (stream && result.clip === "more") {
-          const played = await playLive(
-            stream,
-            signal,
-            (url, track) => speak(url, track, signal),
-            setTiming,
-          );
+          const played = await playLive(stream, signal, (url) => speak(url, signal));
           if (signal.aborted || played) return;
         } else if (stream) void stream.return();
-        speak(`${path}.mp3`, tracks[`replies/${result.clip}`], signal);
+        speak(`${path}.mp3`, signal);
       } else setError("Text reply · voice unavailable");
     } catch (e) {
       if (signal.aborted) return;
@@ -296,9 +286,6 @@ export function ConnectedCallView({
       data-typing={typing}
       aria-label="Connected call with muja.agent"
     >
-      <div className="camera">
-        <StudioPortrait audio={audio} animate={animate} timing={timing} />
-      </div>
       <audio
         ref={audio}
         muted={muted}
@@ -342,6 +329,9 @@ export function ConnectedCallView({
           </button>
         )}
       </header>
+      <div className="call-portrait">
+        <img src="/persona/studio.webp" width="156" height="156" alt="" />
+      </div>
       {!compact && (
         <div className="call-body">
           <div className="voice-line">
@@ -389,7 +379,7 @@ export function ConnectedCallView({
                 <input
                   ref={field}
                   placeholder="Type a question…"
-                  aria-label="Video call question"
+                  aria-label="Voice call question"
                   value={input}
                   disabled={listening}
                   maxLength={400}

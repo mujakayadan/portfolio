@@ -38,7 +38,6 @@ async function* packets(reply, credentials, signal) {
         if (part.audio_base64)
           yield `${JSON.stringify({
             audio: part.audio_base64,
-            alignment: part.normalized_alignment ?? part.alignment,
           })}\n`;
       }
     } catch {

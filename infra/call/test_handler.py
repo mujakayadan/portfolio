@@ -110,7 +110,6 @@ class Calls(unittest.TestCase):
         from pathlib import Path
 
         library = json.loads(Path("infra/call/answers.json").read_text(encoding="utf8"))
-        tracks = json.loads(Path("src/components/chat/mouthTracks.json").read_text())
         for name, text in library.items():
             clip = Path("public/persona/replies") / name
             self.assertTrue(clip.with_suffix(".mp3").stat().st_size)
@@ -120,4 +119,3 @@ class Calls(unittest.TestCase):
                 ],
                 text,
             )
-            self.assertRegex(tracks["replies/" + name], "^[0-9ab]+$")

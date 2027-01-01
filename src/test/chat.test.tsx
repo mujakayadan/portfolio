@@ -69,7 +69,7 @@ describe("SharedChat call-bot", () => {
     expect(screen.queryByRole("button", { name: "Type" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Expand" }));
     fireEvent.click(screen.getByRole("button", { name: "Type" }));
-    fireEvent.change(screen.getByLabelText("Video call question"), {
+    fireEvent.change(screen.getByLabelText("Voice call question"), {
       target: { value: "Walk through your research" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
@@ -98,7 +98,11 @@ describe("SharedChat call-bot", () => {
 
     expect(await screen.findByText("AI introduction")).toBeVisible();
     expect(connected.querySelector("audio")).toHaveAttribute("src", "/persona/hello.mp3");
-    expect(connected.querySelector("video")).toHaveAttribute("src", "/persona/studio.mp4");
+    expect(connected.querySelector(".call-portrait img")).toHaveAttribute(
+      "src",
+      "/persona/studio.webp",
+    );
+    expect(connected.querySelector("video,canvas")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Mute speaker" }));
     expect(screen.getByRole("button", { name: "Unmute speaker" })).toHaveAttribute(
       "aria-pressed",
@@ -110,7 +114,7 @@ describe("SharedChat call-bot", () => {
     expect(screen.getByRole("region", { name: "AI Assistant Chat" })).toBeVisible();
 
     // Replay greeting: chat -> connected -> chat via Text chat
-    fireEvent.click(screen.getByRole("button", { name: "Join video call" }));
+    fireEvent.click(screen.getByRole("button", { name: "Join voice call" }));
     expect(screen.getByRole("region", { name: /Connected call with muja\.agent/i })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Text chat" }));
     expect(screen.getByRole("region", { name: "AI Assistant Chat" })).toBeVisible();

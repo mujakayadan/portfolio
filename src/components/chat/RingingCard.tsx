@@ -18,7 +18,7 @@ export function RingingCard({ animate, onAnswer, onDecline, onChat }: RingingCar
           {animate && <span aria-hidden="true" className="muja-ring-pulse-1" />}
         </div>
         <h2>Muja Kayadan</h2>
-        <p>AI twin · Video call</p>
+        <p>AI twin · Voice call</p>
       </div>
       <div className="handset">
         <button type="button" aria-label="Decline call" onClick={onDecline}>

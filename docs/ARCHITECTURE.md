@@ -13,7 +13,7 @@ flowchart LR
     Zenodo["Zenodo DOIs\n(Metadata & HTML Abstracts)"]
     GitHubAPI["GitHub Public Repos API\napi.github.com/users/<login>/repos"]
     YarbaAPI["YARBA API\napi.yarba.app"]
-    Persona["Ops-Persona Assets\npublic/persona/studio.mp4 + timed audio"]
+    Persona["Ops-Persona Assets\npublic/persona/studio.webp + timed audio"]
   end
 
   subgraph Ingestion["02 // CI & Ingestion"]
@@ -91,7 +91,7 @@ sequenceDiagram
     Y-->>V: PopularArticleItem[]
   end
   opt Interactive Call / Chat
-    V->>P: Load studio.mp4, speech.webp and timed audio
+    V->>P: Load studio.webp and timed audio
     V->>Y: POST /api/v1/public/portfolio/chat {subdomain, message, conversation_id, history}
     Y-->>V: {response, conversation_id}
   end
@@ -103,7 +103,7 @@ When PUBLIC_CALL_API_URL is set, API Gateway routes typed questions or mono 16 k
 
 DynamoDB atomically reserves quota before paid work. Limits are 6 turns per minute and 30 per UTC day per IP (IPv6 /64), 16 per client session per UTC day, 100 daily and 1,500 monthly across the site. Speech has separate caps of 480 seconds daily and 5,400 monthly, rounded up per turn. Failed calls consume reservations. Session IDs are replaceable and origin checks cannot authenticate callers. Gateway throttling supplements the global caps. Cloud infrastructure costs can still accrue after quotas are exhausted.
 
-PUBLIC_CALL_LIVE_URL selects the Node Lambda response stream. Its function URL accepts POST from the same production origins. The wrapper invokes the quota-checked turn Lambda once with the request context. It emits a caption, then newline-delimited MP3 chunks and character times for eligible replies. Playback starts with MediaSource on supported browsers. Other browsers wait for a complete MP3. Character timing drives approximate 50 Hz mouth poses. Interruption cancels browser consumption and pauses playback. Provider work may still be billed. Native echo cancellation handles streamed audio.
+PUBLIC_CALL_LIVE_URL selects the Node Lambda response stream. Its function URL accepts POST from the same production origins. The wrapper invokes the quota-checked turn Lambda once with the request context. It emits a caption, then newline-delimited MP3 chunks for eligible replies. Playback starts with MediaSource on supported browsers. Other browsers wait for a complete MP3. Interruption cancels browser consumption and pauses playback. Provider work may still be billed. Native echo cancellation handles streamed audio.
 
 The server accepts synthesis decisions only from the turn Lambda. Fixed supplemental answers and short generated answers with a retrieval hit can qualify. Generated text must pass length, vocabulary, number and phrase screens against public excerpts. This heuristic cannot guarantee factual correctness. Visitor text and voice IDs cannot be submitted directly for synthesis. The wrapper reads the encrypted /portfolio/call/voice and /portfolio/call/scribe parameters, caches them for five minutes and limits concurrent invocations to four. Each eligible turn can synthesize up to 320 characters. The function URL bypasses Gateway throttling and shares the DynamoDB limits. Text generation and transcription complete before audio streaming starts.
 

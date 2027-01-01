@@ -139,7 +139,7 @@ export function PortfolioView({
                 className="rounded-full"
                 alt=""
               />{" "}
-              AI video call
+              AI voice call
             </button>
           </div>
           <button

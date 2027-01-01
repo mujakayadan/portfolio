@@ -89,7 +89,7 @@ export function runCommand(
       { text: "  skills       — skill categories from YARBA" },
       { text: "  trace        — request path across YARBA -> SSG -> CloudFront" },
       { text: "  papers       — indexed research archive summary" },
-      { text: "  call         — start an AI video call" },
+      { text: "  call         — start an AI voice call" },
       { text: "  open <page>  — projects, experience, contact, papers, system, arcade" },
       { text: "  exit         — return to the site (Esc)" },
       { text: "  clear        — wipe terminal buffer", tone: "muted" },
