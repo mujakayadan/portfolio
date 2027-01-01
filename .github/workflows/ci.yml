@@ -97,6 +97,16 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Check out the idiolect paper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/idiolect
+          ref: ${{ github.event_name == 'pull_request' && 'dev' || 'main' }}
+          path: idiolect
+          sparse-checkout: paper
+          fetch-depth: 0
+          persist-credentials: false
+
       - name: Install poppler-utils
         run: sudo apt-get update && sudo apt-get install -y poppler-utils
 
@@ -115,6 +125,7 @@ jobs:
 
       - name: Import upstream papers
         env:
+          IDIOLECT_PAPER_DIR: ${{ github.workspace }}/idiolect/paper
           CHESS_PAPER_DIR: ${{ github.workspace }}/llm-chess-eval/studies/knockout/paper
           OPTIMIZATION_PAPER_DIR: ${{ github.workspace }}/physics-informed-optimization-geometry/paper
           PLENUM_PAPER_DIR: ${{ github.workspace }}/plenum/paper

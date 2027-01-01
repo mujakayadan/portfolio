@@ -36,6 +36,8 @@ const CHESS_PAPER_DIR =
   path.resolve(repoRoot, "..", "llm-chess-eval", "studies", "knockout", "paper");
 const PLENUM_PAPER_DIR =
   process.env.PLENUM_PAPER_DIR ?? path.resolve(repoRoot, "..", "plenum", "paper");
+const IDIOLECT_PAPER_DIR =
+  process.env.IDIOLECT_PAPER_DIR ?? path.resolve(repoRoot, "..", "idiolect", "paper");
 const OPTIMIZATION_PAPER_DIR =
   process.env.OPTIMIZATION_PAPER_DIR ??
   path.resolve(repoRoot, "..", "physics-informed-optimization-geometry", "paper");
@@ -1376,6 +1378,7 @@ function main() {
     },
     importMetadataPaper(CHESS_PAPER_DIR, "llm-chess-knockout"),
     importMetadataPaper(PLENUM_PAPER_DIR, "plenum-evidence-exchange"),
+    importMetadataPaper(IDIOLECT_PAPER_DIR, "factorized-idiolects"),
     ...importMonorepoPapers(OPTIMIZATION_PAPER_DIR, { geometryPaper: true }),
     ...monorepoPapers,
     {
