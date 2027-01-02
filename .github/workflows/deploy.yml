@@ -103,6 +103,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: mujakayadan/idiolect
+          ref: ca1b4a34cc1132c9cc714d086f69cecb8c6216c9
           path: idiolect
           sparse-checkout: paper
           fetch-depth: 0
