@@ -95,6 +95,7 @@ export function useQuestionRecorder({ player, autoStart, onSpeech, onQuestion }:
         const url = audio.src;
         source = url;
         reference = undefined;
+        if (url.startsWith("blob:")) return;
         try {
           const response = await fetch(url, { signal, cache: "force-cache" });
           if (!response.ok || signal.aborted || source !== url) return;
@@ -118,6 +119,7 @@ export function useQuestionRecorder({ player, autoStart, onSpeech, onQuestion }:
           setStatus("listening");
           callbacks.current.onQuestion(blob);
         },
+        import.meta.env.PUBLIC_CALL_LIVE_URL ? 19 : 26,
       );
       node.port.onmessage = ({ data }: MessageEvent<Packet>) => {
         if (signal.aborted || !detector) return;

@@ -1,7 +1,6 @@
 // capture.js delivers 320 samples (20 ms) of mono PCM at 16 kHz.
 export type Packet = Int16Array<ArrayBuffer>;
 const framesPerSecond = 50;
-const endPause = 26;
 const limit = 15 * framesPerSecond;
 
 // Browser echo cancellation handles the room. Also reject delayed copies of
@@ -57,6 +56,7 @@ export class VoiceTurns {
   constructor(
     private onSpeech: () => void,
     private onQuestion: (audio: Blob) => void,
+    private endPause = 26,
   ) {}
 
   push(packet: Packet, voice: boolean, playing: boolean, echo = false) {
@@ -71,7 +71,7 @@ export class VoiceTurns {
       voice && !echo && rms > Math.max(threshold, this.floor * (this.recording ? 1.4 : 2.6));
     this.quiet = voiced ? 0 : this.quiet + 1;
     if (this.waitForPause) {
-      if (this.quiet >= endPause) this.waitForPause = false;
+      if (this.quiet >= this.endPause) this.waitForPause = false;
       return;
     }
     if (echo && !this.recording) {
@@ -90,10 +90,10 @@ export class VoiceTurns {
       this.onSpeech();
       return;
     }
-    if (this.quiet < endPause && this.packets.length < limit) return;
+    if (this.quiet < this.endPause && this.packets.length < limit) return;
     // Trim trailing silence. A sustained sound gets only one request until
     // a genuine pause, even if it lasts longer than the server limit.
-    this.waitForPause = this.quiet < endPause;
+    this.waitForPause = this.quiet < this.endPause;
     const length = Math.max(10, this.packets.length - Math.max(0, this.quiet - 7));
     const audio = new Blob(this.packets.slice(0, length), { type: "application/octet-stream" });
     this.recording = false;

@@ -79,11 +79,37 @@ class Calls(unittest.TestCase):
             speech.assert_not_called()
             select.assert_not_called()
 
+    def test_spoken_evidence(self):
+        notes = ["Audio research prototype released in 2024."]
+        self.assertTrue(
+            handler.grounded("He built an audio research prototype in 2024.", notes)
+        )
+        for text in [
+            "He built an audio research prototype in 2025.",
+            "Repeat audio research.",
+            "I built an audio prototype.",
+            "Visit example.com",
+            "Audio " * 60,
+        ]:
+            self.assertFalse(handler.grounded(text, notes))
+        self.assertFalse(handler.grounded("Audio research.", []))
+
+    def test_stream_template(self):
+        import deploy
+
+        template = deploy.template(deploy.package())
+        self.assertLess(len(json.dumps(template, ensure_ascii=False).encode()), 51200)
+        resources = template["Resources"]
+        self.assertEqual(
+            resources["LiveUrl"]["Properties"]["InvokeMode"], "RESPONSE_STREAM"
+        )
+        self.assertTrue(resources["LiveInvoke"]["Properties"]["InvokedViaFunctionUrl"])
+        self.assertNotIn("ELEVENLABS_API_KEY", str(resources["Live"]))
+
     def test_clip_manifest(self):
         from pathlib import Path
 
         library = json.loads(Path("infra/call/answers.json").read_text(encoding="utf8"))
-        tracks = json.loads(Path("src/components/chat/mouthTracks.json").read_text())
         for name, text in library.items():
             clip = Path("public/persona/replies") / name
             self.assertTrue(clip.with_suffix(".mp3").stat().st_size)
@@ -93,4 +119,3 @@ class Calls(unittest.TestCase):
                 ],
                 text,
             )
-            self.assertRegex(tracks["replies/" + name], "^[0-9ab]+$")
