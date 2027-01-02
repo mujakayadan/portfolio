@@ -84,21 +84,22 @@
   color: #dae1eb;
   margin: 2px 0 30px;
 }
-.camera {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  z-index: -2;
+.call-portrait {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: 8px 0;
 }
-.camera canvas {
-  display: block;
-  width: 100%;
-  height: min(78%, 390px);
-  margin-top: 24px;
+.call-portrait img {
+  width: 156px;
+  height: auto;
+  aspect-ratio: 1;
   object-fit: cover;
-  object-position: 50% 29%;
-  background: url(/persona/studio.webp) center 29% / cover;
-  mask-image: linear-gradient(transparent, #000 9%, #000 78%, transparent);
+  border-radius: 50%;
+  border: 1px solid #ffffff59;
+  box-shadow:
+    0 0 0 5px #ffffff0a,
+    0 8px 24px #0004;
 }
 .camera-header,
 .voice-line,
@@ -164,7 +165,7 @@
 }
 .call-body {
   margin-top: auto;
-  padding: 48px 16px 14px;
+  padding: 12px 16px 14px;
   background: linear-gradient(transparent, #0b1018b3 19%, #0c121be8 46%, #0b1019 90%);
 }
 .voice-line {
@@ -296,10 +297,8 @@
   height: 194px;
   border-radius: 20px;
 }
-.compact .camera canvas {
-  height: 100%;
-  margin: 0;
-  mask-image: none;
+.compact .call-portrait img {
+  width: 104px;
 }
 .compact .camera-header {
   padding: 8px;
@@ -349,15 +348,15 @@
 .assistant-dock[data-short] .captions {
   max-height: 44px;
 }
-.assistant-dock[data-short] .video-call:not(.compact) .camera {
-  opacity: 0.4;
+.assistant-dock[data-short] .video-call:not(.compact) .call-portrait img {
+  width: 72px;
 }
 @media (max-height: 500px) {
   .call-body {
     padding-top: 10px;
   }
-  .video-call:not(.compact) .camera {
-    opacity: 0.45;
+  .video-call:not(.compact) .call-portrait img {
+    width: 64px;
   }
 }
 

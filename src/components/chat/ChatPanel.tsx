@@ -77,7 +77,7 @@ const shortcuts = [
   },
   { name: "/fit", label: "Match a role", prompt: "How does Muja’s experience fit this role? " },
   { name: "/life", label: "Beyond work", prompt: "What does Muja enjoy outside of work?" },
-  { name: "/video", label: "Join video call", prompt: "" },
+  { name: "/video", label: "Join voice call", prompt: "" },
 ];
 
 function CopyReply({ text }: { text: string }) {
@@ -224,8 +224,8 @@ export function ChatPanel({
         <button
           type="button"
           onClick={onReplayGreeting}
-          title="Join video call"
-          aria-label="Join video call"
+          title="Join voice call"
+          aria-label="Join voice call"
         >
           <Icon name="video" />
           Video

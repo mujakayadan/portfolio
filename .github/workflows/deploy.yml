@@ -93,9 +93,18 @@ jobs:
       - name: Check out the chess knockout paper
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: mujakayadan/LLM-Chess-Eval
-          path: LLM-Chess-Eval
+          repository: mujakayadan/llm-chess-eval
+          path: llm-chess-eval
           sparse-checkout: studies/knockout/paper
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check out the idiolect paper
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mujakayadan/idiolect
+          path: idiolect
+          sparse-checkout: paper
           fetch-depth: 0
           persist-credentials: false
 
@@ -117,7 +126,8 @@ jobs:
 
       - name: Import upstream papers
         env:
-          CHESS_PAPER_DIR: ${{ github.workspace }}/LLM-Chess-Eval/studies/knockout/paper
+          IDIOLECT_PAPER_DIR: ${{ github.workspace }}/idiolect/paper
+          CHESS_PAPER_DIR: ${{ github.workspace }}/llm-chess-eval/studies/knockout/paper
           OPTIMIZATION_PAPER_DIR: ${{ github.workspace }}/physics-informed-optimization-geometry/paper
           PLENUM_PAPER_DIR: ${{ github.workspace }}/plenum/paper
           MONARCHY_PAPER_DIR: ${{ github.workspace }}/monarchy-vs-democracy/paper
@@ -139,6 +149,7 @@ jobs:
         run: pnpm --dir portfolio run build
         env:
           PUBLIC_CALL_API_URL: ${{ vars.PUBLIC_CALL_API_URL }}
+          PUBLIC_CALL_LIVE_URL: ${{ vars.PUBLIC_CALL_LIVE_URL }}
           PUBLIC_YARBA_API_URL: ${{ secrets.PUBLIC_YARBA_API_URL }}
           PUBLIC_YARBA_PORTFOLIO_SUBDOMAIN: ${{ secrets.PUBLIC_YARBA_PORTFOLIO_SUBDOMAIN }}
           PUBLIC_YARBA_PORTFOLIO_TOKEN: ${{ secrets.PUBLIC_YARBA_PORTFOLIO_TOKEN }}

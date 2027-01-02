@@ -13,7 +13,7 @@ flowchart LR
     Zenodo["Zenodo DOIs\n(Metadata & HTML Abstracts)"]
     GitHubAPI["GitHub Public Repos API\napi.github.com/users/<login>/repos"]
     YarbaAPI["YARBA API\napi.yarba.app"]
-    Persona["Ops-Persona Assets\npublic/persona/studio.mp4 + timed audio"]
+    Persona["Ops-Persona Assets\npublic/persona/studio.webp + timed audio"]
   end
 
   subgraph Ingestion["02 // CI & Ingestion"]
@@ -48,7 +48,7 @@ flowchart LR
 
 ## 2. Paper Ingestion & CI Gate Flow
 
-All 12 upstream research repositories (`papers`, `monarchy-vs-democracy`, `genoformer`, `fairfield-wildlife`, `rf-energy-harvesting`, `egg-sexing`, `llm-token-economy`, `cinema-narrative-gnn`, `skill-lora-bench`, `plenum`, `physics-informed-optimization-geometry`, `LLM-Chess-Eval`) feed a single deterministic ingestion pipeline.
+All 12 upstream research repositories (`papers`, `monarchy-vs-democracy`, `genoformer`, `fairfield-wildlife`, `rf-energy-harvesting`, `egg-sexing`, `llm-token-economy`, `cinema-narrative-gnn`, `skill-lora-bench`, `plenum`, `physics-informed-optimization-geometry`, `llm-chess-eval`) feed a single deterministic ingestion pipeline.
 
 ```mermaid
 flowchart TD
@@ -91,19 +91,23 @@ sequenceDiagram
     Y-->>V: PopularArticleItem[]
   end
   opt Interactive Call / Chat
-    V->>P: Load studio.mp4, speech.webp and timed audio
+    V->>P: Load studio.webp and timed audio
     V->>Y: POST /api/v1/public/portfolio/chat {subdomain, message, conversation_id, history}
     Y-->>V: {response, conversation_id}
   end
 ```
 
-With the mic enabled, the browser processes 20 ms frames locally with libfvad. It requests echo cancellation and compares speech candidates against the decoded playback audio to reject delayed copies. Confirmed speech pauses the player and aborts the previous browser request. Server work already started may still consume quota. Only detected turns are uploaded, with a short lead-in to preserve the opening consonant. A 520 ms pause ends a turn. At 15 seconds the detector waits for silence before accepting another turn.
+With the mic enabled, the browser processes 20 ms frames locally with libfvad. It requests echo cancellation and compares speech candidates against the decoded playback audio to reject delayed copies. Five voiced frames in the last eight during playback trigger interruption in as little as 100 ms. Opening the typing panel or submitting a new question cancels the pending reply. Confirmed speech pauses the player and aborts the previous browser request. Server work already started may still consume quota. Only detected turns are uploaded, with a short lead-in to preserve the opening consonant. The client waits for 380 ms of silence in live mode or 520 ms in clip mode. At 15 seconds the detector waits for silence before accepting another turn.
 
-When PUBLIC_CALL_API_URL is set, API Gateway routes typed questions or mono 16 kHz PCM to the portfolio-voice Lambda in us-east-1. ElevenLabs transcribes speech. Direct matches skip inference. For other questions, the worker loads the public YARBA profile with /portfolio/call/yarba from Parameter Store and caches it for up to five minutes. It ranks public sections by question terms, carries a source ID for follow-ups and sends selected excerpts to Amazon Nova Micro for a written answer. Shared profileExtras.json supplies owner-confirmed and GitHub facts in both modes. The client can play only prerecorded clips. No public synthesis endpoint exists. Text chat remains separate.
+When PUBLIC_CALL_API_URL is set, API Gateway routes typed questions or mono 16 kHz PCM to the portfolio-voice Lambda in us-east-1. ElevenLabs transcribes speech. Direct matches skip inference. For other questions, the worker loads the public YARBA profile with /portfolio/call/yarba from Parameter Store and caches it for up to five minutes. It ranks public sections by question terms, carries a source ID for follow-ups and sends selected excerpts to Amazon Nova Micro for a written answer. Shared profileExtras.json supplies owner-confirmed and GitHub facts in both modes. Direct replies use recorded clips. Text chat remains separate.
 
 DynamoDB atomically reserves quota before paid work. Limits are 6 turns per minute and 30 per UTC day per IP (IPv6 /64), 16 per client session per UTC day, 100 daily and 1,500 monthly across the site. Speech has separate caps of 480 seconds daily and 5,400 monthly, rounded up per turn. Failed calls consume reservations. Session IDs are replaceable and origin checks cannot authenticate callers. Gateway throttling supplements the global caps. Cloud infrastructure costs can still accrue after quotas are exhausted.
 
-For an emergency shutdown, disable the POST /turn route in API Gateway, clear PUBLIC_CALL_API_URL and rebuild the site. Restore the route with the stack configuration before re-enabling calls. Rotate the encrypted /portfolio/call/scribe parameter and recycle the Lambda runtime after a key change.
+PUBLIC_CALL_LIVE_URL selects the Node Lambda response stream. Its function URL accepts POST from the same production origins. The wrapper invokes the quota-checked turn Lambda once with the request context. It emits a caption, then forwards raw provider audio as newline-delimited base64 MP3 chunks for eligible replies. Playback starts with MediaSource on supported browsers. Other browsers wait for a complete MP3. Interruption cancels browser consumption and pauses playback. Provider work may still be billed. Native echo cancellation handles streamed audio.
+
+The server accepts synthesis decisions only from the turn Lambda. Fixed supplemental answers and short generated answers with a retrieval hit can qualify. Generated text must pass length, vocabulary, number and phrase screens against public excerpts. This heuristic cannot guarantee factual correctness. Visitor text and voice IDs cannot be submitted directly for synthesis. The wrapper reads the encrypted /portfolio/call/voice and /portfolio/call/scribe parameters, caches them for five minutes and uses the regional shared Lambda concurrency pool. Each streaming request also invokes the turn function, so simultaneous requests can exhaust capacity. Each eligible turn can synthesize up to 320 characters. The function URL bypasses Gateway throttling and shares the DynamoDB limits. Text generation and transcription complete before audio streaming starts.
+
+For emergency shutdown disable the Live function URL and the POST /turn route, clear PUBLIC_CALL_LIVE_URL and PUBLIC_CALL_API_URL and rebuild the site. Restore the route with the stack configuration before re-enabling calls. Rotate the encrypted /portfolio/call/scribe parameter and recycle the Lambda runtime after a key change.
 
 ## 4. API Contracts & Surface Map
 
