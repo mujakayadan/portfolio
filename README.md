@@ -27,6 +27,8 @@ pnpm run import:papers
 pnpm run dev
 ```
 
+The idiolect study uses `../idiolect/paper` or `IDIOLECT_PAPER_DIR`. Its checkout must include `meta.json`, `main.tex` and `main.pdf`. Pin the same revision in both CI and deployment when updating the paper.
+
 The [chess knockout study](https://mujakayadan.com/papers/llm-chess-knockout) uses `../llm-chess-eval/studies/knockout/paper` or `CHESS_PAPER_DIR`. Pull requests check the paper from the chess repository’s `dev` branch. Builds on `main` and deployments use the published paper from the default branch. The chess workflow sends `paper-updated` when the validated paper reaches main.
 
 The Plenum study comes from `../plenum/paper` or `PLENUM_PAPER_DIR`. CI and deployment check out `mujakayadan/feat/experiment-papers` from `mujakayadan/plenum`. Publishing a paper update there dispatches `paper-updated` to this repository.
