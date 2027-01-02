@@ -116,12 +116,12 @@ const subjects: [RegExp, Card][] = [
     /LLM Chess/i,
     [
       "Illegal instruction",
-      "A language model invents a third illegal chess move in my benchmark. What happens next?",
+      "A model has three attempts to play a legal move. All three are illegal. What happens next?",
       "It forfeits",
       "It gets a new queen",
       "It appeals to Stockfish",
       "The board gets wider",
-      "Three illegal moves end the game. A convincing explanation earns zero points.",
+      "The tournament sets the attempt limit. The model forfeits when it runs out of tries.",
     ],
   ],
   [
