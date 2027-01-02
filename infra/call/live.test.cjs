@@ -59,13 +59,13 @@ test("return caption before provider access and support fallback", async () => {
 });
 test("stream only the screened server answer across provider chunk splits", async (t) => {
   let text;
-  t.mock.method(globalThis, "fetch", async (_, options) => {
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.match(url, /\/stream\?/);
     text = JSON.parse(options.body).text;
     return new Response(
       new ReadableStream({
         start(c) {
-          for (const s of ['{"audio_ba', 'se64":"YQ=="}\n{"audio_base64":"Yg=="}'])
-            c.enqueue(new TextEncoder().encode(s));
+          for (const s of ["a", "b"]) c.enqueue(new TextEncoder().encode(s));
           c.close();
         },
       }),

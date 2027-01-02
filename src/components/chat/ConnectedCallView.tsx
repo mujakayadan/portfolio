@@ -75,6 +75,7 @@ export function ConnectedCallView({
     task.current?.abort();
     task.current = null;
     audio.current?.pause();
+    setReady(false);
     setBusy(false);
     setPlaying(false);
   }
@@ -83,7 +84,6 @@ export function ConnectedCallView({
     const controller = new AbortController();
     task.current = controller;
     setError("");
-    setReady(false);
     setBusy(true);
     return controller.signal;
   }
@@ -207,7 +207,6 @@ export function ConnectedCallView({
     autoStart: handsFree && Boolean(endpoint),
     onSpeech: () => {
       interrupt();
-      setReady(false);
       setError("");
       setQuestion("");
       setAnswer("");
@@ -293,6 +292,7 @@ export function ConnectedCallView({
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onError={() => {
+          if (!task.current) return;
           setPlaying(false);
           setError("Audio unavailable. Read the caption below.");
         }}
@@ -373,7 +373,7 @@ export function ConnectedCallView({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (!busy && !listening) void ask(input.trim());
+                  if (!listening) void ask(input.trim());
                 }}
               >
                 <input
@@ -387,7 +387,7 @@ export function ConnectedCallView({
                 />
                 <button
                   type="submit"
-                  disabled={busy || listening || !input.trim()}
+                  disabled={listening || !input.trim()}
                   aria-label="Send question"
                 >
                   <Icon name="send" />
@@ -398,7 +398,7 @@ export function ConnectedCallView({
                   <button
                     key={label}
                     type="button"
-                    disabled={listening || busy}
+                    disabled={listening}
                     onClick={() => void ask(prompt)}
                   >
                     {label}
@@ -448,6 +448,7 @@ export function ConnectedCallView({
               onClick={() => {
                 mic.stop();
                 if (speech.isListening) speech.stopListening();
+                if (!typing) interrupt();
                 setTyping(!typing);
               }}
               aria-expanded={typing}

@@ -6,7 +6,7 @@ async function* speech(answer, voice, key, signal) {
   if (!/^[a-zA-Z0-9_-]{8,80}$/.test(voice) || !key || !answer || answer.length > 320)
     throw new Error("Invalid speech request");
   const response = await fetch(
-    `https://api.elevenlabs.io/v1/text-to-speech/${voice}/stream/with-timestamps?output_format=mp3_44100_128`,
+    `https://api.elevenlabs.io/v1/text-to-speech/${voice}/stream?output_format=mp3_44100_128`,
     {
       method: "POST",
       signal,
@@ -16,16 +16,12 @@ async function* speech(answer, voice, key, signal) {
     },
   );
   if (!response.ok || !response.body) throw new Error(`Speech status ${response.status}`);
-  let pending = "",
-    size = 0;
-  for await (const text of response.body.pipeThrough(new TextDecoderStream())) {
-    size += text.length;
-    if (size > 1600000) throw new Error("Response too long");
-    const lines = (pending + text).split("\n");
-    pending = lines.pop();
-    for (const line of lines) if (line.trim()) yield JSON.parse(line);
+  let size = 0;
+  for await (const bytes of response.body) {
+    size += bytes.length;
+    if (size > 1100000) throw new Error("Response too long");
+    if (bytes.length) yield Buffer.from(bytes).toString("base64");
   }
-  if (pending.trim()) yield JSON.parse(pending);
 }
 
 async function* packets(reply, credentials, signal) {
@@ -34,11 +30,8 @@ async function* packets(reply, credentials, signal) {
   if (speak === true && display.clip === "more") {
     try {
       const { voice, key } = await credentials();
-      for await (const part of speech(display.answer, voice, key, signal)) {
-        if (part.audio_base64)
-          yield `${JSON.stringify({
-            audio: part.audio_base64,
-          })}\n`;
+      for await (const audio of speech(display.answer, voice, key, signal)) {
+        yield JSON.stringify({ audio }) + "\n";
       }
     } catch {
       yield '{"fallback":true}\n';
