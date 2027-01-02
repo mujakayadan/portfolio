@@ -210,7 +210,6 @@ def template(source):
             Code={"ZipFile": (ROOT / "live.cjs").read_text(encoding="utf8")},
             MemorySize=512,
             Timeout=32,
-            ReservedConcurrentExecutions=4,
             Role={"Fn::GetAtt": ["LiveRole", "Arn"]},
             Environment={"Variables": {"TURN": function, "ORIGINS": ",".join(origins)}},
         ),
